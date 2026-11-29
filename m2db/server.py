@@ -84,36 +84,82 @@ def times(v):
     return "once" if n == 1 else f"{n:,} times" if isinstance(n, int) else f"{n} times"
 
 
-def req_text(r):
-    """A plain sentence built only from the requirement row's own fields."""
-    ent = entity_name(r["entity"])
+def part_obj(o):
+    """A sentence part that links to an object page."""
+    return {"t": o["name"], "uid": o["uid"], "type": o["type"], "id": o["id"]}
+
+
+def part_ent(eid):
+    """A sentence part that links to a skill/entity page (plain text if it is not an entity)."""
+    known = q1("SELECT name FROM entities WHERE id=?", eid) if eid else None
+    if known:
+        return {"t": known["name"], "entity": eid}
+    return {"t": (eid or "").split(":")[-1]}
+
+
+def parts_text(parts):
+    return "".join(p["t"] for p in parts)
+
+
+def tidy(parts):
+    """Drop empty parts and merge neighbouring plain text."""
+    out = []
+    for part in parts:
+        if not part or not part.get("t"):
+            continue
+        if len(part) == 1 and out and len(out[-1]) == 1:
+            out[-1] = {"t": out[-1]["t"] + part["t"]}
+        else:
+            out.append(part)
+    return out
+
+
+def req_parts(r):
+    """A plain sentence, as linkable parts, built only from the requirement row's own fields."""
     tgt = summary(r["target_uid"])
+    ent = r["entity"]
     if r["type"] == "Level" and ent:
-        return f"{ent} level {r['level']}"
+        return tidy([part_ent(ent), {"t": f" level {r['level']}"}])
     data = json.loads(r["data"]) if isinstance(r["data"], str) else (r["data"] or {})
     stat = (data.get("Statistic") or "").split(":")[-1]
-    fields = {"target": tgt["name"] if tgt else "", "entity": ent or "", "level": r["level"],
-              "n": times(r["value"]),
+    fields = {"level": str(r["level"]), "n": times(r["value"]),
               "count": f"{int(r['value']):,} tasks" if r["value"] is not None else "tasks"}
     tpl = STATISTIC_PHRASES.get(stat) if tgt else None
     if tpl is None and tgt:
         tpl = TYPE_PHRASES.get(r["type"])
     if tpl:
-        text = tpl.format(**fields).strip()
+        parts = []
+        for chunk in re.split(r"(\{\w+\})", tpl):
+            if chunk == "{target}":
+                parts.append(part_obj(tgt))
+            elif chunk == "{entity}":
+                parts.append(part_ent(ent))
+            elif chunk.startswith("{"):
+                parts.append({"t": fields.get(chunk[1:-1], "")})
+            else:
+                parts.append({"t": chunk})
         if r["type"] == "ShopPurchase" and r["value"] and r["value"] > 1:
-            text += f" {times(r['value'])}"
-        return text
+            parts.append({"t": f" {times(r['value'])}"})
+        parts = tidy(parts)
+        if parts and len(parts[-1]) == 1:
+            parts[-1] = {"t": parts[-1]["t"].rstrip()}
+        return tidy(parts)
     words = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", stat or r["type"]).lower().capitalize()
-    parts = [words + ":" if (tgt or ent) else words]
+    parts = [{"t": words + (": " if (tgt or ent) else "")}]
     if tgt:
-        parts.append(tgt["name"])
+        parts.append(part_obj(tgt))
     elif ent:
-        parts.append(ent)
+        parts.append(part_ent(ent))
     if r["level"] is not None:
-        parts.append(f"level {r['level']}")
+        parts.append({"t": f" level {r['level']}"})
     if r["value"] is not None:
-        parts.append(f"x {int(r['value']):,}" if float(r["value"]).is_integer() else f"x {r['value']}")
-    return " ".join(parts)
+        v = r["value"]
+        parts.append({"t": f" x {int(v):,}" if float(v).is_integer() else f" x {v}"})
+    return tidy(parts)
+
+
+def req_text(r):
+    return parts_text(req_parts(r))
 
 
 def requirements_for(uid, fields=None):
@@ -122,7 +168,8 @@ def requirements_for(uid, fields=None):
     for r in rows:
         if fields and r["field"] not in fields:
             continue
-        r["text"] = req_text(r)
+        r["parts"] = req_parts(r)
+        r["text"] = parts_text(r["parts"])
         r["target"] = summary(r["target_uid"])
         r["entity_name"] = entity_name(r["entity"])
         r["data"] = json.loads(r["data"])
@@ -163,7 +210,7 @@ def item_tree(item_uid, depth, path=(), max_sources=8):
         src = summary(s["source_uid"])
         s["source"] = src
         s["source_entity_name"] = entity_name(src["entity"]) if src else None
-        s["requirements"] = [{"text": r["text"], "field": r["field"], "is_or": r["is_or"]}
+        s["requirements"] = [{"text": r["text"], "parts": r["parts"], "field": r["field"], "is_or": r["is_or"]}
                              for r in requirements_for(s["source_uid"], GATING_FIELDS)]
         s["locations"] = locations_for(s["source_uid"]) if src and src["type"] == "Enemy" else []
         inputs = q("""SELECT item_uid, quantity, detail, json_path FROM item_uses
@@ -248,6 +295,8 @@ def api_object(uid):
     out["requirements"] = requirements_for(uid)
     out["modifiers"] = q("SELECT * FROM modifiers WHERE object_uid=? ORDER BY id LIMIT 400", uid)
     for m in out["modifiers"]:
+        m["text"] = m["description"]
+        m["parts"] = json.loads(m["description_parts"]) if m["description_parts"] else None
         known = q1("SELECT name FROM entities WHERE id=?", m["target_entity"]) if m["target_entity"] else None
         m["target_entity_name"] = known["name"] if known else None
         m["target_entity_known"] = bool(known)
@@ -349,7 +398,8 @@ def api_skill_links(eid, p):
         src = q1(f"SELECT * FROM {r['derived_from_table']} WHERE id=?", r["derived_from_id"])
         r["json_path"] = src["json_path"] if src else None
         if r["derived_from_table"] == "requirements" and src:
-            r["text"] = req_text(src)
+            r["parts"] = req_parts(src)
+            r["text"] = parts_text(r["parts"])
             r["level"] = src["level"]
     return {"total": total, "rows": rows}
 
@@ -448,37 +498,53 @@ def inputs_of(uid):
 
 
 def price_of(uid):
-    return q("""SELECT o.name AS currency, c.qty_min, c.qty_max, c.json_path FROM currency_amounts c
-                JOIN objects o ON o.uid=c.currency_uid WHERE c.object_uid=? AND c.role='consume'""", uid)
+    return q("""SELECT o.name AS currency, c.currency_uid, c.qty_min, c.qty_max, c.json_path
+                FROM currency_amounts c JOIN objects o ON o.uid=c.currency_uid
+                WHERE c.object_uid=? AND c.role='consume'""", uid)
 
 
-def headline_for(way, opt):
-    """One plain sentence for the best option of a way. Built only from fields of that option."""
-    src, skill, lvl = opt["source"]["name"], opt["skill"], opt["level"]
-    who = f"{skill} level {lvl}" if skill and lvl else (skill or "")
-    ing = ", ".join(f"{fmt_qty(i['quantity'])} x {i['item']['name']}" for i in opt["inputs"][:4])
+def headline_parts(way, opt):
+    """One plain sentence for the best option of a way, as linkable parts."""
+    src = part_obj(opt["source"])
+    lvl = opt["level"]
+    ent = opt["source"]["entity"]
+    who = []
+    if opt["skill"]:
+        who = [part_ent(ent)] + ([{"t": f" level {lvl}"}] if lvl else [])
+    cost = []
+    for c in opt["price"]:
+        cost += [{"t": ", " if cost else ""}, {"t": f"{fmt_qty(c['qty_min'])} "},
+                 {"t": c["currency"], "uid": c["currency_uid"], "type": "Currency"}]
+    if cost and opt["inputs"]:
+        cost.append({"t": " and "})
+    for n, i in enumerate(opt["inputs"][:4]):
+        cost += [{"t": ", " if n else ""}, {"t": f"{fmt_qty(i['quantity'])} x "}, part_obj(i["item"])]
     if len(opt["inputs"]) > 4:
-        ing += f" and {len(opt['inputs']) - 4} more"
-    price = ", ".join(f"{fmt_qty(c['qty_min'])} {c['currency']}" for c in opt["price"])
-    cost = " and ".join(x for x in (price, ing) if x)
+        cost.append({"t": f" and {len(opt['inputs']) - 4} more"})
     pct = fmt_pct(opt["chance_estimate"])
-    odds = "" if pct in (None, "always") else f", about {pct} each time"
+    rare = pct not in (None, "always")
+    T = lambda text: {"t": text}
     if way == "make":
         if opt["method"] == "upgrade":
-            return f"Upgrade from {cost}" if cost else f"Upgrade ({src})"
-        return f"{who}: {src}" + (f" from {cost}" if cost else "")
-    if way == "gather":
-        return f"{who}: {src}{odds}" if who else f"{src}{odds}"
-    if way == "fight":
-        where = f" in {opt['locations'][0]['name']}" if opt["locations"] else ""
+            parts = [T("Upgrade from ")] + cost if cost else [T("Upgrade ("), src, T(")")]
+        else:
+            parts = who + [T(": "), src] + ([T(" from ")] + cost if cost else [])
+    elif way == "gather":
+        parts = (who + [T(": ")] if who else []) + [src] + ([T(f", about {pct} each time")] if rare else [])
+    elif way == "fight":
         if opt["method"] == "dungeon_reward":
-            return f"Complete {src}" + ("" if pct in (None, "always") else f", about {pct} per completion")
-        return f"{src}{where}" + (", every kill" if pct == "always" else (f", about {pct} per kill" if pct else ""))
-    if way == "buy":
-        return f"{src}" + (f" for {cost}" if cost else "")
-    if way == "open":
-        return f"{src}" + ("" if pct in (None, "always") else f", about {pct} per open")
-    return f"{labels.METHODS.get(opt['method'], opt['method'])}: {src}"
+            parts = [T("Complete "), src] + ([T(f", about {pct} per completion")] if rare else [])
+        else:
+            where = [T(" in "), part_obj(opt["locations"][0])] if opt["locations"] else []
+            odds = ", every kill" if pct == "always" else (f", about {pct} per kill" if pct else "")
+            parts = [src] + where + [T(odds)]
+    elif way == "buy":
+        parts = [src] + ([T(" for ")] + cost if cost else [])
+    elif way == "open":
+        parts = [src] + ([T(f", about {pct} per open")] if rare else [])
+    else:
+        parts = [T(labels.METHODS.get(opt["method"], opt["method"]) + ": "), src]
+    return tidy(parts)
 
 
 def api_item_guide(uid):
@@ -498,7 +564,8 @@ def api_item_guide(uid):
             "chance": s["chance"], "weight": s["weight"], "weight_share": s["weight_share"],
             "roll_chance": s["roll_chance"], "roll_chance_field": s["roll_chance_field"],
             "list_label": s["table_label"], "detail": s["detail"], "json_path": s["json_path"],
-            "other_requirements": [{"text": r["text"], "is_or": r["is_or"], "json_path": r["json_path"]} for r in reqs
+            "other_requirements": [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"],
+                                    "json_path": r["json_path"]} for r in reqs
                                    if not (r["type"] == "Level" and r["entity"] == src["entity"])],
             "inputs": inputs_of(s["source_uid"]), "price": price_of(s["source_uid"]),
             "locations": locations_for(s["source_uid"]) if src["type"] == "Enemy" else [],
@@ -512,7 +579,8 @@ def api_item_guide(uid):
             continue
         opts.sort(key=lambda o: (-(o["listed"] or 0), -(o["chance_estimate"] or 0), o["level"] or 0, o["source"]["name"]))
         groups.append({"key": w["key"], "label": w["label"], "blurb": w["blurb"], "count": len(opts), "options": opts})
-        headline.append({"way": w["key"], "verb": w["verb"], "text": headline_for(w["key"], opts[0]),
+        hp = headline_parts(w["key"], opts[0])
+        headline.append({"way": w["key"], "verb": w["verb"], "text": parts_text(hp), "parts": hp,
                          "more": len(opts) - 1})
     return {"item": item, "unknown": not groups, "headline": headline, "groups": groups,
             "note": "Sentences and chance estimates are composed by the explorer from values in the game's "

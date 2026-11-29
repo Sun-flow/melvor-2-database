@@ -110,6 +110,7 @@ CREATE INDEX rq_target ON requirements(target_uid);
 CREATE TABLE modifiers (
   id INTEGER PRIMARY KEY, object_uid INTEGER, scope TEXT, stats_type TEXT, stat_name TEXT,
   value REAL, target_entity TEXT, context TEXT, description TEXT, description_basis TEXT,
+  description_parts TEXT,
   source_file_id INTEGER, json_path TEXT);
 CREATE INDEX md_obj ON modifiers(object_uid);
 CREATE INDEX md_target ON modifiers(target_entity);
@@ -430,7 +431,7 @@ class Loader:
                 self.rows["modifiers"].append(
                     (o["uid"], "global", None, node["StatGroup"], num(node["Value"]), None,
                      None, self.global_desc(node), "game template (GlobalModifierDescriptions)"
-                     if self.global_desc(node) else None, self.sfid, jpath))
+                     if self.global_desc(node) else None, None, self.sfid, jpath))
             # currency amount
             if isinstance(node.get("Currency"), str) and \
                     any(k in node for k in ("Quantity", "MinQuantity", "MaxQuantity")):
@@ -630,28 +631,41 @@ class Loader:
             subs = [(len(c), t) for c, t in options if c <= nonnull]
             if subs:
                 tpl = max(subs)[1]
-        desc = None
+        desc, parts = None, []
         if tpl:
             def rep(m):
                 expr, fmt = m.group(1), m.group(2)
                 if expr == "Value":
                     return self.fmt_value(num(node.get("Value")), fmt)
-                parts = expr.split(".")
-                if parts[0] == "LocalContext" and len(parts) >= 2:
-                    if parts[1] == "Component":
+                names = expr.split(".")
+                if names[0] == "LocalContext" and len(names) >= 2:
+                    if names[1] == "Component":
                         e = self.entities.get(target_entity)
-                        return e["name"] if e else str(target_entity)
-                    v = lc.get(parts[1])
+                        return {"t": e["name"], "entity": target_entity} if e else str(target_entity)
+                    v = lc.get(names[1])
                     mm = REF_RE.match(v) if isinstance(v, str) else None
                     if mm:
-                        uid, _, _ = self.resolve(o["type"], parts[1], "", mm.group(1), target_entity)
-                        return self.objects[uid - 1]["name"] if uid else mm.group(1)
+                        uid, _, _ = self.resolve(o["type"], names[1], "", mm.group(1), target_entity)
+                        if not uid:
+                            return mm.group(1)
+                        t = self.objects[uid - 1]
+                        return {"t": t["name"], "uid": uid, "type": t["type"]}
                 return m.group(0)
-            desc = re.sub(r"\{([^{}:]+)(?::([^{}]*))?\}", rep, tpl)
+            # Keep the sentence both as text and as parts, so pages can link the names in it.
+            pos = 0
+            for m in re.finditer(r"\{([^{}:]+)(?::([^{}]*))?\}", tpl):
+                parts.append({"t": tpl[pos:m.start()]})
+                piece = rep(m)
+                parts.append(piece if isinstance(piece, dict) else {"t": piece})
+                pos = m.end()
+            parts.append({"t": tpl[pos:]})
+            parts = [p for p in parts if p["t"]]
+            desc = "".join(p["t"] for p in parts)
         self.rows["modifiers"].append(
             (o["uid"], "component", st["StatsType"].split(":")[-1], st["Name"], num(node.get("Value")),
              target_entity, json.dumps({k: v for k, v in lc.items() if v is not None}),
-             desc, "game template (ComponentModifierDescriptions)" if desc else None, self.sfid, jpath))
+             desc, "game template (ComponentModifierDescriptions)" if desc else None,
+             json.dumps(parts) if desc and any(len(p) > 1 for p in parts) else None, self.sfid, jpath))
 
     # ---------- ownership inference ----------
     def infer_owners(self):
@@ -866,7 +880,7 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
     for table, n in simple.items():
         db.executemany(f"INSERT INTO {table} VALUES ({','.join('?' * n)})", L.rows[table])
     auto = {"item_sources": 14, "item_uses": 7, "currency_amounts": 8, "requirements": 11,
-            "modifiers": 11, "edges": 6, "entity_refs": 5, "unresolved_refs": 8, "skill_links": 8}
+            "modifiers": 12, "edges": 6, "entity_refs": 5, "unresolved_refs": 8, "skill_links": 8}
     for table, n in auto.items():
         db.executemany(f"INSERT INTO {table} VALUES (NULL,{','.join('?' * n)})", L.rows[table])
     # shop category comes from the subcategory object where the file gives one

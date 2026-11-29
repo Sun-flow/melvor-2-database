@@ -562,6 +562,7 @@ pages say "bonus".
 | `context` | The bonus's conditions in the game's data (a category, an item, an effect), as JSON text. |
 | `description` | The sentence for the bonus, for example `+2% Input Preservation chance in Herblore`. Filled in from the game's own templates. Empty for 5 rows where no template matches. |
 | `description_basis` | Which of the game's template lists the sentence came from. |
+| `description_parts` | The same sentence split into pieces, as JSON text, so the web pages can turn each skill, item or other name in it into a link. Empty when the sentence names nothing. |
 
 ### `edges`
 

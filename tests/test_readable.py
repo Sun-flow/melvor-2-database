@@ -122,3 +122,54 @@ class ReadableLayer(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(os.path.isfile(DB) and os.path.isfile(RAW), "build the database first")
+class LinkedSentences(unittest.TestCase):
+    """Sentences the explorer writes are returned as parts so every name in them can be a link."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.db = sqlite3.connect(DB)
+        server.DB_PATH = DB.replace(os.sep, "/")
+
+    def check_parts(self, parts, text):
+        self.assertEqual("".join(p["t"] for p in parts), text)
+        for p in parts:
+            if "uid" in p:
+                row = self.db.execute("SELECT name, type FROM objects WHERE uid=?", (p["uid"],)).fetchone()
+                self.assertEqual(row, (p["t"], p["type"]))
+            if "entity" in p:
+                row = self.db.execute("SELECT name FROM entities WHERE id=?", (p["entity"],)).fetchone()
+                self.assertEqual(row, (p["t"],))
+
+    def test_headline_links_skill_source_ingredients_and_place(self):
+        uid = self.db.execute("SELECT uid FROM objects WHERE type='Item' AND name='Rune Sword'").fetchone()[0]
+        guide = server.api_item_guide(uid)
+        for line in guide["headline"]:
+            self.check_parts(line["parts"], line["text"])
+        make = next(h for h in guide["headline"] if h["way"] == "make")
+        self.assertEqual([p["t"] for p in make["parts"] if "entity" in p], ["Smithing"])
+        self.assertEqual({p["type"] for p in make["parts"] if "uid" in p}, {"ArtisanRecipe", "Item"})
+        fight = next(h for h in guide["headline"] if h["way"] == "fight")
+        self.assertEqual([p["type"] for p in fight["parts"] if "uid" in p], ["Enemy", "CombatArea"])
+
+    def test_requirement_sentences_link_their_targets(self):
+        rows = self.db.execute("SELECT DISTINCT object_uid FROM requirements WHERE target_uid IS NOT NULL LIMIT 400").fetchall()
+        linked = 0
+        for (uid,) in rows:
+            for r in server.requirements_for(uid):
+                self.check_parts(r["parts"], r["text"])
+                if r["target_uid"]:
+                    self.assertIn(r["target_uid"], [p.get("uid") for p in r["parts"]])
+                    linked += 1
+                if r["type"] == "Level" and r["entity_name"]:
+                    self.assertEqual(r["parts"][0].get("entity"), r["entity"])
+        self.assertGreater(linked, 20)
+
+    def test_bonus_sentences_link_the_names_in_them(self):
+        rows = self.db.execute("""SELECT description, description_parts FROM modifiers
+                                  WHERE description_parts IS NOT NULL""").fetchall()
+        self.assertGreater(len(rows), 1000)
+        for text, parts in rows:
+            self.check_parts(json.loads(parts), text)

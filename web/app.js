@@ -174,6 +174,12 @@
     if (opt && opt.kind) out.push(' ', h('span', { class: 'muted small' }, typeLabel(o)));
     return out;
   }
+  // A sentence from the API as linkable parts: plain text, object links and skill links.
+  function rich(x) {
+    if (!x || !Array.isArray(x.parts)) return x ? x.text || '' : '';
+    return x.parts.map((p) => (p.uid != null ? objLink({ uid: p.uid, type: p.type, id: p.id || '', name: p.t })
+      : p.entity ? skillLink(p.entity, p.t) : p.t));
+  }
   function skillLink(id, name) {
     if (!id) return null;
     return h('a', { href: '#/skill/' + id, 'data-dtitle': id }, name || id.split(':').pop());
@@ -468,7 +474,7 @@
         const hit = want && g.term.toLowerCase() === want;
         if (hit) target = dt;
         return h('div', { class: 'gl-row' + (hit ? ' hit' : '') }, dt,
-          h('dd', null, g.text,
+          h('dd', null, rich(g),
             h('div', { class: 'gl-data', 'data-view': 'data' },
               h('div', null, h('span', { class: 'lbl' }, 'Name in the data '), h('code', null, g.data_name)),
               h('div', null, h('span', { class: 'lbl' }, 'Basis '), g.basis))));
@@ -568,7 +574,7 @@
   }
   function reqInline(reqs) {
     return reqs.map((r, i) => [i ? h('span', { class: 'muted' }, r.is_or ? ' or ' : ', ') : null,
-      h('span', { class: 'req' }, r.text),
+      h('span', { class: 'req' }, rich(r)),
       r.field && r.field !== 'Requirements' ? h('span', { class: 'muted small', 'data-view': 'data' }, ' [' + r.field + ']') : null,
       srcTag(r.json_path)]);
   }
@@ -674,7 +680,7 @@
   }
   function headlineList(g, jump) {
     return h('ul', { class: 'headline' }, g.headline.map((x) => h('li', null,
-      h('b', { class: 'verb' }, x.verb), h('span', { class: 'htext' }, x.text,
+      h('b', { class: 'verb' }, x.verb), h('span', { class: 'htext' }, rich(x),
         x.more ? [' ', jump ? h('button', { type: 'button', class: 'linkbtn', onclick: () => jump(x.way) }, '+' + plural(x.more, 'more way'))
           : h('span', { class: 'muted' }, '+' + plural(x.more, 'more way'))] : null))));
   }
@@ -780,7 +786,7 @@
   const UI_FIELDS = { HighlightRequirements: 1, DisplayRequirements: 1, PriorityRequirements: 1 };
   function requirementsTable(reqs, cap) {
     return table([
-      { h: 'Requirement', c: (r) => [r.text, r.is_or ? [' ', h('span', { class: 'chip k', 'data-dtitle': 'is_or flag set' }, 'or')] : null] },
+      { h: 'Requirement', c: (r) => [rich(r), r.is_or ? [' ', h('span', { class: 'chip k', 'data-dtitle': 'is_or flag set' }, 'or')] : null] },
       { h: 'About', c: (r) => (r.target ? objLink(r.target, { kind: true }) : r.entity ? skillLink(r.entity, r.entity_name) : '') },
       { h: 'Field', cls: 'mono', dv: true, c: (r) => r.field },
       { h: 'Type', cls: 'mono', dv: true, c: (r) => r.type },
@@ -802,7 +808,7 @@
     if (!mods || !mods.length) return null;
     const rawStat = (m) => (m.stats_type || '?') + '.' + (m.stat_name || '?') + ' = ' + String(m.value);
     return section('Bonuses it gives', [mods.length >= 400 ? mods.length + ' (only the first 400 are shown)' : mods.length, gloss('Bonus')], table([
-      { h: 'Bonus', c: (m) => (m.description != null ? m.description
+      { h: 'Bonus', c: (m) => (m.description != null ? rich(m)
         : [splitWords(m.stat_name || '?') + ': ' + String(m.value), ' ', h('span', { class: 'muted small' }, '(the game\'s data has no sentence for this one)')]) },
       { h: 'Applies to', c: (m) => (!m.target_entity ? '' : m.target_entity_known === false
         ? h('span', { class: 'muted', 'data-dtitle': 'Value as written in the game file; not an entity in EntityConfig' }, m.target_entity.split(':').pop())
@@ -1091,7 +1097,7 @@
     return table([
       { h: 'What', c: (r) => objLink(r.object, { kind: true }) },
       anyVia ? { h: 'Through', c: (r) => (r.via ? objLink(r.via, { kind: true }) : '') } : null,
-      anyText ? { h: 'Needs', c: (r) => r.text || '' } : null,
+      anyText ? { h: 'Needs', c: (r) => rich(r) } : null,
       { h: 'From → To', dv: true, c: (r) => (r.from_name || '(none)') + ' → ' + (r.to_name || '(none)') },
       { h: 'Detail', cls: 'mono', dv: true, c: (r) => r.detail || '' },
       { h: 'Derived from', cls: 'mono', dv: true, c: (r) => r.derived_from_table + '#' + r.derived_from_id },
@@ -1129,7 +1135,7 @@
     const sigs = groupBy(opts, (u) => gating(u).map((r) => (r.is_or ? 'or ' : '') + r.text).join(' | '));
     const sentence = (reqs) => (reqs.length
       ? h('p', { class: 'unlock' }, 'You need ', reqs.map((r, i) => [i ? (r.is_or ? ' or ' : ' and ') : null,
-        r.entity && r.type === 'Level' ? [skillLink(r.entity, r.entity_name), ' level ' + num(r.level)] : h('b', null, r.text)]), '.')
+        r.entity && r.type === 'Level' ? [skillLink(r.entity, r.entity_name), ' level ' + num(r.level)] : rich(r)]), '.')
       : h('p', { class: 'unlock' }, 'The game\'s data lists no requirement for it.'));
     let player;
     if (!opts.length) player = h('p', { class: 'muted' }, 'Nothing in the game\'s data says how ' + e.name + ' is unlocked.');
