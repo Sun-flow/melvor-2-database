@@ -137,9 +137,19 @@ CREATE VIEW skills AS SELECT * FROM entities WHERE is_skill = 1;
 -- Readable views: plain column names, no joins needed.
 CREATE VIEW how_to_get AS
   SELECT i.name AS item, i.id AS item_id,
-         CASE s.method WHEN 'monster_drop' THEN 'Fight' WHEN 'dungeon_reward' THEN 'Fight'
-           WHEN 'craft' THEN 'Make' WHEN 'upgrade' THEN 'Make' WHEN 'skill_action' THEN 'Gather'
-           WHEN 'shop' THEN 'Buy' WHEN 'open_container' THEN 'Open' ELSE 'Earn' END AS way,
+         CASE WHEN s.method = 'craft' AND src.type = 'FarmingRecipe' THEN 'Farming'
+              WHEN s.method = 'craft' THEN 'Crafting'
+              WHEN s.method = 'upgrade' THEN 'Upgrading'
+              WHEN s.method = 'skill_action' AND src.type = 'ThievingRecipe' THEN 'Thieving'
+              WHEN s.method = 'skill_action' AND src.type = 'RanchingAnimal' THEN 'Ranching'
+              WHEN s.method = 'skill_action' THEN 'Gathering'
+              WHEN s.method = 'monster_drop' THEN 'Combat'
+              WHEN s.method = 'dungeon_reward' THEN 'Dungeon rewards'
+              WHEN s.method = 'shop' THEN 'Shop'
+              WHEN s.method = 'open_container' THEN 'Containers'
+              WHEN s.method = 'quest_reward' THEN 'Quest rewards'
+              WHEN s.method = 'event' THEN 'Random events'
+              ELSE 'Skill reward modes' END AS way,
          s.method, src.name AS source, src.type AS source_type,
          (SELECT name FROM entities e WHERE e.id = src.entity) AS skill,
          (SELECT max(r.level) FROM requirements r WHERE r.object_uid = src.uid AND r.type = 'Level'
@@ -251,6 +261,16 @@ class Loader:
                 })
                 self.by_type_id[(t, o["Id"])] = uid
                 self.types_of_id[o["Id"]].append(t)
+
+    def name_upgrades(self):
+        """An ItemUpgrade has no name in the file; call it after the item it produces."""
+        for o in self.objects:
+            if o["type"] == "ItemUpgrade" and o["name_is_id"]:
+                m = REF_RE.match(o["raw"].get("UpgradedItem") or "")
+                uid = self.by_type_id.get(("Item", m.group(1))) if m else None
+                if uid:
+                    o["name"] = self.objects[uid - 1]["name"]
+                    o["name_is_id"] = 2   # 2 = name composed by the loader, not given by the game
 
     def load_entities(self):
         memberships = collections.defaultdict(set)
@@ -476,6 +496,8 @@ class Loader:
         q = num(entry.get("Quantity"))
         qmin = num(entry.get("MinQuantity")) if entry.get("MinQuantity") is not None else q
         qmax = num(entry.get("MaxQuantity")) if entry.get("MaxQuantity") is not None else q
+        if key == "UpgradedItem" and num(o["raw"].get("QuantityPerUpgrade")) is not None:
+            qmin = qmax = o["raw"]["QuantityPerUpgrade"]
         if role == "produce":
             table_id = None
             is_table = entry and len(parents) >= 2 and isinstance(parents[-2], list) and (
@@ -493,6 +515,12 @@ class Loader:
                     list_key = segs[-2] if len(segs) >= 2 else ""
                     if list_key == "Table" and num(holder.get("Chance")) is not None:
                         roll, roll_field = holder["Chance"], "Chance"
+                    elif list_key == "Collectables":
+                        # A reward mode rolls one of three weighted outcomes; this list is one of them.
+                        ws = [num(o["raw"].get(k)) for k in ("BonusXpWeight", "BonusSaleValueWeight", "CollectableWeight")]
+                        if all(w is not None for w in ws) and sum(ws) > 0:
+                            roll = ws[2] / sum(ws)
+                            roll_field = "CollectableWeight / (BonusXpWeight + BonusSaleValueWeight + CollectableWeight)"
                     elif list_key in ROLL_CHANCE_FIELD and num(o["raw"].get(ROLL_CHANCE_FIELD[list_key])) is not None:
                         roll_field = ROLL_CHANCE_FIELD[list_key]
                         roll = o["raw"][roll_field]
@@ -693,6 +721,69 @@ class Loader:
                 o["entity_basis"] = f"loader rule: every {o['type']} is combat data"
                 self.owner[o["uid"]] = o["entity"]
 
+    def fill_owners(self):
+        """Give an owner to objects the game's lists never name, from their own data.
+
+        Every rule records its basis, so Data view can show the owner was derived.
+        """
+        ents_by_short = {e.split(":")[1]: e for e in self.entities}
+        own_levels = collections.defaultdict(set)
+        for r in self.rows["requirements"]:
+            if r[2] == "Level" and r[1] in GATING_FIELDS and r[3] in self.entities:
+                own_levels[r[0]].add(r[3])
+        by_type = collections.defaultdict(set)
+        for o in self.objects:
+            if o["entity"]:
+                by_type[o["type"]].add(o["entity"])
+
+        def assign(o, entity, basis):
+            o["entity"], o["entity_basis"] = entity, basis
+            self.owner[o["uid"]] = entity
+
+        for o in self.objects:
+            if o["entity"] or o["type"] in SHARED_TYPES:
+                continue
+            t = o["type"]
+            if t.endswith("Recipe") and len(own_levels.get(o["uid"], ())) == 1:
+                assign(o, next(iter(own_levels[o["uid"]])), "derived: its only level requirement is in this skill")
+            elif t == "MasteryGuildTask":
+                short = o["id"].split("Task")[0]
+                if short in ents_by_short:
+                    assign(o, ents_by_short[short], "derived: the task's id starts with this skill's name")
+            elif len(by_type.get(t, ())) == 1:
+                assign(o, next(iter(by_type[t])), f"derived: every other {t} belongs to this entity")
+
+    def name_tasks(self):
+        """A Mastery Guild task has no name in the file; describe it by its goal."""
+        for o in self.objects:
+            if o["type"] != "MasteryGuildTask" or not o["name_is_id"]:
+                continue
+            goal = next((g for g in (o["raw"].get(k) for k in ("Goal", "ConditionGoal", "TriggerGoal"))
+                         if isinstance(g, dict) and isinstance(g.get("Data"), dict)), None)
+            if goal is None:
+                continue
+            data = goal["Data"]
+            comp = data.get("Component") if isinstance(data.get("Component"), dict) else {}
+            label = (data.get("Statistic") if isinstance(data.get("Statistic"), str) else None) or goal.get("Type", "")
+            words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", label.split(":")[-1]).lower()
+            words = words[:1].upper() + words[1:]
+            targets = []
+            for k, v in data.items():
+                m = REF_RE.match(v) if isinstance(v, str) and k not in NON_OBJECT_KEYS else None
+                if m:
+                    uid, _, _ = self.resolve(o["type"], k, "", m.group(1), comp.get("Entity"))
+                    if uid:
+                        targets.append(self.objects[uid - 1]["name"])
+            n = next((num(data.get(k)) for k in ("MaxProgress", "Value", "Count", "Level")
+                      if num(data.get(k)) is not None), None)
+            name = words + (": " + ", ".join(targets[:2]) if targets else "")
+            if n is not None:
+                name += f" x {int(n):,}" if float(n).is_integer() else f" x {n}"
+            if goal.get("Type", "").endswith(":Level") and comp.get("Entity") in self.entities and n is not None:
+                name = f"{self.entities[comp['Entity']]['name']} level {int(n)}"
+            if words:
+                o["name"], o["name_is_id"] = name, 2
+
     # ---------- is the object reachable from the game's own lists? ----------
     def mark_in_game(self):
         """An object counts as in the game when an EntityConfig list names it, or when
@@ -833,10 +924,13 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
     L = Loader(data, 1)
     L.build_templates()
     L.load_objects()
+    L.name_upgrades()
     L.load_entities()
     L.collect_path_values()
     L.process()
     L.infer_owners()
+    L.fill_owners()
+    L.name_tasks()
     L.mark_in_game()
     L.typed_tables()
     L.skill_links()

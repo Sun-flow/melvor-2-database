@@ -3,54 +3,102 @@
 Every internal term the explorer replaces with plainer wording, in the form
 `[ native view -> player view ]`. The native view is what the game's data file or the
 database calls a thing, and is what Data view still shows. The player view is the
-explorer's own wording.
+explorer's own wording. Trees show how a page section is laid out: each branch is a
+sub-section, and `row:` lists the columns of its table.
 
 This file is generated. Regenerate it with `python -m m2db.termmap` after changing
-`m2db/labels.py`, the requirement phrases in `m2db/server.py`, or the page wording
-list in `m2db/termmap.py`.
+`m2db/labels.py`, the requirement phrases in `m2db/server.py`, or the hand-written
+lists in `m2db/termmap.py`.
 
-## Ways to get an item
+## Acquisition: where an item comes from
 
-The loader's source category (`item_sources.method`) and the group and label players see.
+`item_sources.method` is the loader's category; the explorer splits it further by the type of the source.
+
+* **Acquisition** `[ item_sources -> Acquisition ]`
+   * **Crafting** `[ method = craft: a *Recipe with Ingredients.Items (except FarmingRecipe) -> Crafting ]`
+      * row: Recipe | From | Ingredients | Makes | XP | Time
+   * **Upgrading** `[ method = upgrade: ItemUpgrade.UpgradedItem -> Upgrading ]`
+      * row: Upgraded from, plus materials | Makes | Also needs | Upgrade
+   * **Farming** `[ method = craft on a FarmingRecipe -> Farming ]`
+      * row: Crop | From | Planting cost | Harvest | XP
+   * **Ranching** `[ method = skill_action on a RanchingAnimal -> Ranching ]`
+      * row: Animal | From | Chance | Amount
+   * **Gathering** `[ method = skill_action: Woodcutting/Mining/Fishing recipes, HuntingAnimal, Agility courses -> Gathering ]`
+      * row: Node | From | Given as | Chance | Amount
+   * **Thieving** `[ method = skill_action on a ThievingRecipe -> Thieving ]`
+      * row: Target | From | Loot list | Chance | Amount
+   * **Combat** `[ method = monster_drop: Enemy.Drops -> Combat ]`
+      * row: Monster | Zone | Chance per kill | Amount
+      * **Dungeon rewards** `[ method = dungeon_reward: Dungeon.Rewards -> Dungeon rewards ]`
+         * row: Dungeon | Chance per completion | Amount | Needs
+   * **Shop** `[ method = shop: ShopPurchase.Provides.Items -> Shop ]`
+      * row: Purchase | Cost | Gives | Description | Buy limit | Needs
+   * **Containers** `[ method = open_container: Item with the Openable capability -> Containers ]`
+      * row: Container | Chance per container | Amount | Container comes from
+   * **Quest rewards** `[ method = quest_reward: Quest.Rewards.Items -> Quest rewards ]`
+      * row: Quest | Part of | Amount
+   * **Random events** `[ method = event: AstrologyItemEvent, FiremakingEvent -> Random events ]`
+      * row: Event | From | Chance | Amount | Needs
+   * **Skill reward modes** `[ method = reward_mode: SacrificialAnvilRewardMode, AstralOfferingsRewardMode -> Skill reward modes ]`
+      * row: Mode | From | Chance | Amount | Needs
+
+Names for the list an item sits in inside its source (first part of `item_sources.detail`), shown in the "Given as" and "Loot list" columns:
 
 ```
-[ craft -> Make it: Made with a recipe ]
-[ upgrade -> Make it: Upgraded from another item ]
-[ skill_action -> Gather it: Gathered with a skill ]
-[ monster_drop -> Fight for it: Dropped by a monster ]
-[ dungeon_reward -> Fight for it: Dungeon completion reward ]
-[ shop -> Buy it: Bought in the shop ]
-[ open_container -> Open it from a container: Found inside a container ]
-[ quest_reward -> Earn it as a reward: Quest reward ]
-[ event -> Earn it as a reward: Given by a random event ]
-[ reward_mode -> Earn it as a reward: Given by a skill's reward mode ]
+[ CommonDropTable -> Common loot ]
+[ CompletionDropTable -> Completion loot ]
+[ CompletionRewards -> Completion reward ]
+[ ExtraProducts -> Species extra ]
+[ JunkItem -> Junk catch ]
+[ Product -> Main product ]
+[ Products -> Product ]
+[ RandomObstacleProducts -> Random obstacle reward ]
+[ RandomProducts -> Catch ]
+[ RandomProductsPerCut -> Bonus per cut ]
+[ RandomProductsPerHit -> Bonus per hit ]
+[ RareDropTable -> Rare loot ]
+[ SpecialProducts -> Special catch ]
+[ SurveyingProducts -> Surveying find ]
+[ TimedCompletionRewards -> Timed completion reward ]
 ```
 
-The same groups as one-word verbs, used in answer lines and in the `how_to_get` view:
+## Uses: what an item is for
 
-```
-[ craft, upgrade -> Make ]
-[ skill_action -> Gather ]
-[ monster_drop, dungeon_reward -> Fight ]
-[ shop -> Buy ]
-[ open_container -> Open ]
-[ quest_reward, event, reward_mode -> Earn ]
-```
+`item_uses.role` plus the type of the object using the item.
 
-## Connections between skills
+* **Uses** `[ item_uses -> Uses ]`
+   * **Crafting ingredient** `[ role = consume on a *Recipe (Ingredients) -> Crafting ingredient ]`
+   * **Farming cost** `[ role = consume on a FarmingRecipe (Ingredients, AutomationCosts) -> Farming cost ]`
+   * **Upgrade material** `[ role = consume on an ItemUpgrade (Costs) -> Upgrade material ]`
+   * **Shop cost** `[ role = consume on a ShopPurchase (Costs) -> Shop cost ]`
+   * **Quest hand-in** `[ role = consume on a Quest (Steps[].TasksInOrder[].Costs) -> Quest hand-in ]`
+   * **Spell rune cost** `[ role = consume under RuneCosts (MagicSpell, Imbuement) -> Spell rune cost ]`
+   * **Animal feed** `[ role = consume under Eats / Treats (RanchingAnimal) -> Animal feed ]`
+   * **Building cost** `[ role = consume on a RanchingEnclosure or its upgrade (Costs) -> Building cost ]`
+   * **Entry cost** `[ role = consume on an Agility object (EntryCost, ShortcutCosts) -> Entry cost ]`
+   * **Other cost** `[ role = consume anywhere else -> Other cost ]`
+   * **Unlocks a skill or page** `[ role = requirement on a *NavigationOption (a skill or page) -> Unlocks a skill or page ]`
+   * **Needed to unlock** `[ role = requirement on anything else (under any *Requirements) -> Needed to unlock ]`
+   * **Part of an equipment set** `[ role = reference on an EquipmentSetBonus (Items) -> Part of an equipment set ]`
+   * **Task and quest goals** `[ role = reference under a Goal (MasteryGuildTask, Quest) -> Task and quest goals ]`
+   * **Upgrade chain** `[ role = reference on an ItemUpgrade (RootItems) -> Upgrade chain ]`
+   * **Mentioned by** `[ role = reference anywhere else (bonus context, preferred bait ...) -> Mentioned by ]`
 
-`skill_links.kind` and its label.
+## Requirements: what you need first
 
-```
-[ level_requirement -> Level gates (one: level gate) ]
-[ object_requirement -> Other gates (one: other gate) ]
-[ modifier -> Bonuses (one: bonus) ]
-[ item_flow -> Items supplied (one: item supplied) ]
-```
+`requirements.type`, grouped by what the player has to go and do.
 
-## Requirement sentences
+* **What you need** `[ requirements -> What you need ]`
+   * **Skill levels** `[ Level, AgilityTechniqueLevel, AgilityNumTechniquesLevel -> Skill levels ]`
+   * **Quests** `[ QuestComplete, QuestStepActive, QuestTaskGoalActive -> Quests ]`
+   * **Shop purchases** `[ ShopPurchase -> Shop purchases ]`
+   * **Kills and completions** `[ EnemyStatistic, DungeonStatistic, SlayerMasterStatistic, AgilityCourseStatistic, HuntingAnimalStatistic, HuntingAnimalSpecies, FarmingRecipe, ItemStatistic, CurrencyStatistic -> Kills and completions ]`
+   * **Mastery Guild rank** `[ MasteryGuildRank -> Mastery Guild rank ]`
+   * **Equipment and toolbelt** `[ EquipmentItemEquipped, ToolbeltItemEquipped -> Equipment and toolbelt ]`
+   * **Astrology** `[ AstrologyMajorNodeUnlocked, AstrologyEventStatistic, Astrology* -> Astrology ]`
+   * **Other** `[ every other requirement type -> Other ]`
 
-A requirement is stored as a type plus data. `{target}` is the object it names, `{entity}` the skill, `{n}` a count such as "5 times".
+Sentences. `{target}` is the object the requirement names, `{entity}` the skill, `{n}` a count such as "5 times". Every name in a sentence is a link.
 
 ```
 [ Level -> {entity} level {level} ]
@@ -71,12 +119,26 @@ A requirement is stored as a type plus data. `{target}` is the object it names, 
 [ any other type (e.g. ItemStatistic, QuestStepActive) -> <type or statistic name split into words>: {target} x {value} ]
 ```
 
+## Connections between skills
+
+`skill_links.kind` and its label.
+
+```
+[ level_requirement -> Level gates (one: level gate) ]
+[ object_requirement -> Other gates (one: other gate) ]
+[ modifier -> Bonuses (one: bonus) ]
+[ item_flow -> Items supplied (one: item supplied) ]
+```
+
 ## Any page
 
 ```
 [ objects.type (e.g. ArtisanRecipe) -> plain kind (e.g. Smithing recipe) ]
 [ objects.ref / id (MelvorBase:RuneSword) -> hidden; the name only (Rune Sword) ]
-[ objects.entity ("Owner entity") -> Belongs to ]
+[ objects.entity ("Owner entity") on an object page -> Part of ]
+[ objects.entity in a Uses table -> Used in ]
+[ objects.entity in an Acquisition table -> From ]
+[ objects.type as a table column ("Kind") -> dropped; shown as a small note only when one activity has rows of different kinds ]
 [ objects.about_entity -> Is about ]
 [ objects.in_game = 0 -> Not listed in the game ]
 [ json_path ("src") -> Found at (Data view only) ]
@@ -95,19 +157,12 @@ A requirement is stored as a type plus data. `{target}` is the object it names, 
 ## Item page
 
 ```
-[ item_sources (acquisition tree) -> How to get it ]
-[ item_sources.method grouped -> Make it / Gather it / Fight for it / Buy it / Open it from a container / Earn it as a reward ]
+[ item_sources -> Acquisition ]
+[ item_uses -> Uses ]
 [ no rows in item_sources -> Unknown: nothing in the game's data produces this item ]
 [ items.sells_for_quantity + sells_for_currency (SellsFor) -> Sells for ]
 [ items.capabilities (Equipment, Weapon, Toolbelt ...) -> Item features ]
-[ item_uses ("Used in") -> What it is used for ]
-[ item_uses.role = consume -> Ingredient or cost for ]
-[ item_uses.role = requirement -> Required by ]
-[ item_uses.role = reference -> Mentioned by ]
-[ inputs of a source (Ingredients.Items) -> Uses ]
-[ other_requirements of a source -> Also needs ]
-[ qty_min / qty_max -> Amount ("3 at a time", "25-100") ]
-[ locations of a monster source -> Where ]
+[ qty_min / qty_max -> Amount ("3", "25-100") ]
 ```
 
 ## Chances
@@ -120,11 +175,6 @@ A requirement is stored as a type plus data. `{target}` is the object it names, 
 [ item_sources.chance (entry Chance) -> Chance given for this entry ]
 [ item_sources.weight_share -> Share of its drop list ]
 [ drop_tables.roll_chance -> Chance the list is rolled ]
-[ method = monster_drop -> per kill ]
-[ method = dungeon_reward -> per completion ]
-[ method = open_container -> per container opened ]
-[ method = shop -> per purchase ]
-[ any other method -> each time ]
 ```
 
 ## Monster page
@@ -186,7 +236,7 @@ The name a concept has in the data, and the word the glossary page uses.
 [ Currency -> Currency ]
 [ no rows in item_sources -> Unknown ]
 [ objects.in_game = 0 -> Not listed in the game ]
-[ objects.entity, objects.entity_basis -> Belongs to ]
+[ objects.entity, objects.entity_basis -> Part of ]
 [ json_path -> Found at ]
 ```
 

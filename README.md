@@ -9,8 +9,8 @@ Nothing is uploaded anywhere and the game is not changed.
 
 ## What you can do with it
 
-- **How do I get this item?** Every way the game's data gives it: make it, gather it,
-  fight for it, buy it, open it from a container, or earn it as a reward.
+- **How do I get this item?** Every source in the game's data, sorted by activity:
+  crafting, gathering, combat, the shop, containers, quests and more.
 - **What do I need first?** The skill level, the ingredients, the price.
 - **What does this monster drop, and how often?**
 - **What does this skill unlock, level by level?** Both inside the skill and elsewhere.
@@ -62,16 +62,23 @@ Things to know:
 sentences. Data view adds the detail behind them: the game's internal names, and where
 in the game's data file each fact was read from, so you can check it.
 
-**Ways to get an item.** The explorer sorts every source into six groups:
+**Acquisition.** The explorer sorts every source of an item by the activity it belongs to.
+Each category is a table with the columns that suit it:
 
-| Group | Meaning |
+| Category | Meaning |
 | --- | --- |
-| Make | A recipe or an upgrade turns other items into this one. |
-| Gather | A skill action gives it without needing other items first. |
-| Fight | A monster drops it, or a dungeon rewards it. |
-| Buy | A shop purchase includes it. |
-| Open | Another item can be opened and may contain it. |
-| Earn | A quest, an event or a skill's reward mode hands it out. |
+| Crafting | A recipe turns other items into this one. |
+| Upgrading | An upgrade turns another item into this one. |
+| Farming | A crop grows into it. Planting has a cost. |
+| Ranching | A ranch animal produces it over time. |
+| Gathering | A skill action gives it without using up other items. |
+| Thieving | It can be stolen from a target. |
+| Combat | A monster drops it. Dungeon rewards are listed here too. |
+| Shop | A shop purchase includes it. |
+| Containers | Another item can be opened and may contain it. |
+| Quest rewards | A quest rewards it. |
+| Random events | An event that can happen while training a skill hands it out. |
+| Skill reward modes | An optional mode of a crafting skill can pay it out. |
 
 **Unknown.** If an item is marked Unknown, the game's data file contains nothing that
 produces it. It may be unfinished, or handed out by the game's program code instead of

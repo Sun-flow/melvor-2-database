@@ -75,7 +75,7 @@ class ReadableLayer(unittest.TestCase):
         recipe = next(r for r in self.doc["Objects"]["ArtisanRecipe"] if r["Id"] == "RuneSword")
         level = next(r["Data"]["Level"] for r in recipe["Requirements"] if r["Type"] == "MelvorBase:Level")
         rows = self.q("SELECT way, skill, level_required FROM how_to_get WHERE item_id='RuneSword' AND method='craft'")
-        self.assertEqual(rows, [("Make", "Smithing", level)])
+        self.assertEqual(rows, [("Crafting", "Smithing", level)])
 
     # ----- labels -----
     def test_every_type_and_method_has_a_plain_label(self):
@@ -85,7 +85,9 @@ class ReadableLayer(unittest.TestCase):
             self.assertTrue(lab["types"][t])
         methods = {m for (m,) in self.q("SELECT DISTINCT method FROM item_sources")}
         self.assertEqual(methods - set(lab["methods"]), set())
-        self.assertEqual(methods - set(labels.WAY_OF_METHOD), set())
+        for (method, typ) in self.q("""SELECT DISTINCT s.method, o.type FROM item_sources s
+                                       JOIN objects o ON o.uid=s.source_uid"""):
+            self.assertIn(labels.category_of(method, typ), labels.CATEGORY_BY_KEY)
         for entry in lab["glossary"]:
             self.assertTrue(entry["term"] and entry["text"] and entry["basis"])
 
@@ -148,10 +150,10 @@ class LinkedSentences(unittest.TestCase):
         guide = server.api_item_guide(uid)
         for line in guide["headline"]:
             self.check_parts(line["parts"], line["text"])
-        make = next(h for h in guide["headline"] if h["way"] == "make")
+        make = next(h for h in guide["headline"] if h["way"] == "crafting")
         self.assertEqual([p["t"] for p in make["parts"] if "entity" in p], ["Smithing"])
         self.assertEqual({p["type"] for p in make["parts"] if "uid" in p}, {"ArtisanRecipe", "Item"})
-        fight = next(h for h in guide["headline"] if h["way"] == "fight")
+        fight = next(h for h in guide["headline"] if h["way"] == "combat")
         self.assertEqual([p["type"] for p in fight["parts"] if "uid" in p], ["Enemy", "CombatArea"])
 
     def test_requirement_sentences_link_their_targets(self):

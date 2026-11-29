@@ -58,29 +58,38 @@ How to read the results:
 
 **Answers:** "How do I get this?", "What do I need first?" and "What is it used for?"
 
-### Ways to get it
+### Acquisition
 
-The top of an item page gives one line for each way the item can be obtained, showing
-the best option for that way. For *Rune Sword*:
+The top of an item page gives one line for each category the item can come from,
+showing the best option in that category. For *Rune Sword*:
 
-- **Make:** Smithing level 58: Rune Sword from 2 x Runite Bar
-- **Fight:** Phantasm Knight in Mausoleum, about 15% per kill
+- **Crafting:** Smithing level 58: Rune Sword from 2 x Runite Bar
+- **Combat:** Phantasm Knight in Mausoleum, about 15% per kill
 
-Below that, each way is listed in full. *Coal* is a good example of an item with many
-sources: 5 ways to gather it, 6 monsters that drop it, 2 containers, and 2 quests.
+Every name in those lines is a link: the skill, the recipe, the ingredient, the monster
+and the zone.
 
-The six ways:
+Below that, each category is a table. *Coal* is a good example of an item with many
+sources: 2 gathering nodes, 3 thieving targets, 6 monsters, 2 containers and 2 quests.
 
-| Way | What it means | What the line tells you |
+The categories, and what each table shows:
+
+| Category | What it means | Columns |
 | --- | --- | --- |
-| Make | A recipe or an upgrade turns other items into this one. | The skill and level, and the ingredients. |
-| Gather | A skill action gives it without needing other items first. | The skill and level, and the chance if it is not certain. |
-| Fight | A monster drops it, or a dungeon rewards it. | The monster, where it is found, and the chance per kill. |
-| Buy | A shop purchase includes it. | The purchase and its price. |
-| Open | Another item can be opened and may contain it. | The container and the chance per open. |
-| Earn | A quest, a random event or a skill's reward mode hands it out. | The quest or event. |
+| Crafting | A recipe turns other items into this one. | Recipe, skill and level, ingredients, amount made, XP, time. |
+| Upgrading | An upgrade turns another item into this one. | What it is upgraded from plus materials, anything else needed. |
+| Farming | A crop grows into it. Planting has a cost. | Crop, skill and level, planting cost, harvest, XP. |
+| Ranching | A ranch animal produces it over time. | Animal, skill and level, chance, amount. |
+| Gathering | A skill action gives it without using up other items. | Node, skill and level, how it is given, chance, amount. |
+| Thieving | It can be stolen from a target. | Target, skill and level, which loot list, chance, amount. |
+| Combat | A monster drops it. | Monster, zone, chance per kill, amount. Dungeon completion rewards are listed underneath. |
+| Shop | A shop purchase includes it. | Purchase, cost, what it gives, description, buy limit, anything else needed. |
+| Containers | Another item can be opened and may contain it. | Container, chance per container, amount, where the container comes from. |
+| Quest rewards | A quest rewards it. | Quest, the part of the story it belongs to, amount. |
+| Random events | An event that can happen while training a skill hands it out. | Event, skill, chance, amount, anything needed. |
+| Skill reward modes | An optional mode of a crafting skill can pay it out. | Mode, skill, chance, amount, anything needed. |
 
-Within one way, options are ordered with the most likely first. When chances are
+Within one category, rows are ordered with the most likely first. When chances are
 equal, the lowest level requirement comes first.
 
 ### Chance figures
@@ -119,10 +128,16 @@ that produces the item: no recipe, drop, purchase, container or reward. The item
 unfinished, or the game may hand it out from its program code instead of its data. The
 explorer does not guess. *Lava Rune* is one of 18 such items in the current data.
 
-### What it is used for
+### Uses
 
-The rest of the page lists where the item is spent or needed: recipes that use it as an
-ingredient, shop purchases and upgrades that cost it, and things that require it.
+The Uses section mirrors Acquisition: it lists where the item is spent or needed, sorted
+by activity. The categories are crafting ingredient, farming cost, upgrade material,
+shop cost, quest hand-in, spell rune cost, animal feed, building cost, entry cost,
+needed to unlock, part of an equipment set, task and quest goals, and upgrade chain.
+Anything that merely names the item is collected under "Mentioned by".
+
+Each table says what uses the item, which skill or part of the game that is in ("Used in"),
+and how many are needed.
 
 ### Following the chain
 
@@ -244,7 +259,7 @@ The graph is for exploring. For a definite answer, open the page of the thing it
 
 The glossary explains the terms the explorer uses: Skill, Monster, Recipe, Shop
 purchase, Item upgrade, Container, Drop list, Chance per action, Requirement, Bonus,
-Toolbelt, Mastery Guild, Currency, Unknown, Not listed in the game, Belongs to, and
+Toolbelt, Mastery Guild, Currency, Unknown, Not listed in the game, Part of, and
 Found at.
 
 Each entry gives:
@@ -265,7 +280,7 @@ guessed. In the current data it shows:
 - **References that could not be matched:** 144 places where the game's data points at
   a name that could belong to more than one thing. The explorer leaves these unmatched
   and records the candidates.
-- **How "belongs to" was decided.** *Belongs to* is the skill or system a thing is part
+- **How "part of" was decided.** *Part of* is the skill or system a thing is part
   of. For most things the game lists it directly. For some the explorer worked it out,
   and this section counts how many of each.
 - **Things not listed in the game:** counted by kind.

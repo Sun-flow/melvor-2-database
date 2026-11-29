@@ -2,9 +2,10 @@
 
 Usage:  python -m m2db.termmap [--db data/melvor2.db] [--out docs/term-map.md]
 
-The type, method, way, link and requirement mappings are read from the code that does the
-replacing (labels.py, server.py), so the document cannot drift from them. The page wording
-list below mirrors the headings written in web/app.js and has to be kept in step by hand.
+The category trees, type names, link kinds and requirement sentences are read from the code
+that does the replacing (labels.py, server.py), so the document cannot drift from them.
+The native-side descriptions and the page wording lists below are written by hand and have
+to be kept in step with labels.category_of / use_category and with web/app.js.
 """
 from __future__ import annotations
 
@@ -14,12 +15,64 @@ import sqlite3
 
 from . import labels, server
 
+# What the data looks like for each acquisition category (mirrors labels.category_of).
+NATIVE_ACQUISITION = {
+    "crafting": "method = craft: a *Recipe with Ingredients.Items (except FarmingRecipe)",
+    "upgrading": "method = upgrade: ItemUpgrade.UpgradedItem",
+    "farming": "method = craft on a FarmingRecipe",
+    "ranching": "method = skill_action on a RanchingAnimal",
+    "gathering": "method = skill_action: Woodcutting/Mining/Fishing recipes, HuntingAnimal, Agility courses",
+    "thieving": "method = skill_action on a ThievingRecipe",
+    "combat": "method = monster_drop: Enemy.Drops",
+    "dungeon": "method = dungeon_reward: Dungeon.Rewards",
+    "shop": "method = shop: ShopPurchase.Provides.Items",
+    "container": "method = open_container: Item with the Openable capability",
+    "quest": "method = quest_reward: Quest.Rewards.Items",
+    "event": "method = event: AstrologyItemEvent, FiremakingEvent",
+    "reward_mode": "method = reward_mode: SacrificialAnvilRewardMode, AstralOfferingsRewardMode",
+}
+
+# What the data looks like for each use category (mirrors labels.use_category).
+NATIVE_USE = {
+    "crafting": "role = consume on a *Recipe (Ingredients)",
+    "farming": "role = consume on a FarmingRecipe (Ingredients, AutomationCosts)",
+    "upgrading": "role = consume on an ItemUpgrade (Costs)",
+    "shop": "role = consume on a ShopPurchase (Costs)",
+    "quest": "role = consume on a Quest (Steps[].TasksInOrder[].Costs)",
+    "spell": "role = consume under RuneCosts (MagicSpell, Imbuement)",
+    "feed": "role = consume under Eats / Treats (RanchingAnimal)",
+    "build": "role = consume on a RanchingEnclosure or its upgrade (Costs)",
+    "entry": "role = consume on an Agility object (EntryCost, ShortcutCosts)",
+    "other_cost": "role = consume anywhere else",
+    "unlock_skill": "role = requirement on a *NavigationOption (a skill or page)",
+    "unlock": "role = requirement on anything else (under any *Requirements)",
+    "set": "role = reference on an EquipmentSetBonus (Items)",
+    "goal": "role = reference under a Goal (MasteryGuildTask, Quest)",
+    "chain": "role = reference on an ItemUpgrade (RootItems)",
+    "mention": "role = reference anywhere else (bonus context, preferred bait ...)",
+}
+
+NATIVE_REQUIREMENT_GROUP = {
+    "level": "Level, AgilityTechniqueLevel, AgilityNumTechniquesLevel",
+    "quest": "QuestComplete, QuestStepActive, QuestTaskGoalActive",
+    "shop": "ShopPurchase",
+    "kills": "EnemyStatistic, DungeonStatistic, SlayerMasterStatistic, AgilityCourseStatistic, "
+             "HuntingAnimalStatistic, HuntingAnimalSpecies, FarmingRecipe, ItemStatistic, CurrencyStatistic",
+    "guild": "MasteryGuildRank",
+    "gear": "EquipmentItemEquipped, ToolbeltItemEquipped",
+    "astrology": "AstrologyMajorNodeUnlocked, AstrologyEventStatistic, Astrology*",
+    "other": "every other requirement type",
+}
+
 # (native view, player view) for wording that lives in the web pages.
 PAGE_WORDING = [
     ("Any page", [
         ("objects.type (e.g. ArtisanRecipe)", "plain kind (e.g. Smithing recipe)"),
         ("objects.ref / id (MelvorBase:RuneSword)", "hidden; the name only (Rune Sword)"),
-        ("objects.entity (\"Owner entity\")", "Belongs to"),
+        ("objects.entity (\"Owner entity\") on an object page", "Part of"),
+        ("objects.entity in a Uses table", "Used in"),
+        ("objects.entity in an Acquisition table", "From"),
+        ("objects.type as a table column (\"Kind\")", "dropped; shown as a small note only when one activity has rows of different kinds"),
         ("objects.about_entity", "Is about"),
         ("objects.in_game = 0", "Not listed in the game"),
         ("json_path (\"src\")", "Found at (Data view only)"),
@@ -31,23 +84,17 @@ PAGE_WORDING = [
         ("item_uses role = consume + currency_amounts (\"consumes\")", "What it costs"),
         ("modifiers", "Bonuses it gives"),
         ("modifiers.target_entity", "Applies to"),
-        ("modifier with no template sentence (stats_type.stat_name = value)", "<Stat name>: <value> (the game's data has no sentence for this one)"),
+        ("modifier with no template sentence (stats_type.stat_name = value)",
+         "<Stat name>: <value> (the game's data has no sentence for this one)"),
         ("locations (objects that list this one)", "Where it is found"),
     ]),
     ("Item page", [
-        ("item_sources (acquisition tree)", "How to get it"),
-        ("item_sources.method grouped", "Make it / Gather it / Fight for it / Buy it / Open it from a container / Earn it as a reward"),
+        ("item_sources", "Acquisition"),
+        ("item_uses", "Uses"),
         ("no rows in item_sources", "Unknown: nothing in the game's data produces this item"),
         ("items.sells_for_quantity + sells_for_currency (SellsFor)", "Sells for"),
         ("items.capabilities (Equipment, Weapon, Toolbelt ...)", "Item features"),
-        ("item_uses (\"Used in\")", "What it is used for"),
-        ("item_uses.role = consume", "Ingredient or cost for"),
-        ("item_uses.role = requirement", "Required by"),
-        ("item_uses.role = reference", "Mentioned by"),
-        ("inputs of a source (Ingredients.Items)", "Uses"),
-        ("other_requirements of a source", "Also needs"),
-        ("qty_min / qty_max", "Amount (\"3 at a time\", \"25-100\")"),
-        ("locations of a monster source", "Where"),
+        ("qty_min / qty_max", "Amount (\"3\", \"25-100\")"),
     ]),
     ("Chances", [
         ("item_sources.chance_estimate", "a percentage, plus \"about 1 in N\" below 10%"),
@@ -57,11 +104,6 @@ PAGE_WORDING = [
         ("item_sources.chance (entry Chance)", "Chance given for this entry"),
         ("item_sources.weight_share", "Share of its drop list"),
         ("drop_tables.roll_chance", "Chance the list is rolled"),
-        ("method = monster_drop", "per kill"),
-        ("method = dungeon_reward", "per completion"),
-        ("method = open_container", "per container opened"),
-        ("method = shop", "per purchase"),
-        ("any other method", "each time"),
     ]),
     ("Monster page", [
         ("Enemy", "Monster"),
@@ -104,37 +146,58 @@ def block(pairs):
     return "```\n" + "\n".join(line(a, b) for a, b in pairs) + "\n```\n"
 
 
+def tree(root_native, root_label, children):
+    """children: (indent, native, label, row_shape or None)"""
+    out = [f"* **{root_label}** `{line(root_native, root_label)}`"]
+    for indent, native, label, row in children:
+        pad = "   " * indent
+        out.append(f"{pad}* **{label}** `{line(native, label)}`")
+        if row:
+            out.append(f"{pad}   * row: {row}")
+    return "\n".join(out) + "\n"
+
+
 def render(type_names):
     out = ["# Term map: native view to player view\n",
            "Every internal term the explorer replaces with plainer wording, in the form\n"
            "`[ native view -> player view ]`. The native view is what the game's data file or the\n"
            "database calls a thing, and is what Data view still shows. The player view is the\n"
-           "explorer's own wording.\n",
+           "explorer's own wording. Trees show how a page section is laid out: each branch is a\n"
+           "sub-section, and `row:` lists the columns of its table.\n",
            "This file is generated. Regenerate it with `python -m m2db.termmap` after changing\n"
-           "`m2db/labels.py`, the requirement phrases in `m2db/server.py`, or the page wording\n"
-           "list in `m2db/termmap.py`.\n"]
+           "`m2db/labels.py`, the requirement phrases in `m2db/server.py`, or the hand-written\n"
+           "lists in `m2db/termmap.py`.\n"]
 
-    out.append("## Ways to get an item\n\nThe loader's source category (`item_sources.method`) and the "
-               "group and label players see.\n")
-    pairs = []
-    for w in labels.WAYS:
-        for m in w["methods"]:
-            pairs.append((m, f"{w['label']}: {labels.METHODS[m]}"))
-    out.append(block(pairs))
-    out.append("The same groups as one-word verbs, used in answer lines and in the `how_to_get` view:\n")
-    out.append(block([(", ".join(w["methods"]), w["verb"]) for w in labels.WAYS]))
+    out.append("## Acquisition: where an item comes from\n\n`item_sources.method` is the loader's "
+               "category; the explorer splits it further by the type of the source.\n")
+    kids = []
+    for c in labels.CATEGORIES:
+        row = " | ".join(col["label"] for col in c["columns"])
+        kids.append((2 if c.get("parent") else 1, NATIVE_ACQUISITION[c["key"]], c["label"], row))
+    out.append(tree("item_sources", "Acquisition", kids))
+    out.append("Names for the list an item sits in inside its source (first part of `item_sources.detail`), "
+               "shown in the \"Given as\" and \"Loot list\" columns:\n")
+    out.append(block(sorted(labels.LIST_NAMES.items())))
 
-    out.append("## Connections between skills\n\n`skill_links.kind` and its label.\n")
-    out.append(block([(k, f"{v['label']} (one: {v['label_one']})") for k, v in labels.LINK_KINDS.items()]))
+    out.append("## Uses: what an item is for\n\n`item_uses.role` plus the type of the object using the item.\n")
+    out.append(tree("item_uses", "Uses",
+                    [(1, NATIVE_USE[c["key"]], c["label"], None) for c in labels.USE_CATEGORIES]))
 
-    out.append("## Requirement sentences\n\nA requirement is stored as a type plus data. `{target}` is the "
-               "object it names, `{entity}` the skill, `{n}` a count such as \"5 times\".\n")
+    out.append("## Requirements: what you need first\n\n`requirements.type`, grouped by what the player has "
+               "to go and do.\n")
+    out.append(tree("requirements", "What you need",
+                    [(1, NATIVE_REQUIREMENT_GROUP[g["key"]], g["label"], None) for g in labels.REQUIREMENT_GROUPS]))
+    out.append("Sentences. `{target}` is the object the requirement names, `{entity}` the skill, `{n}` a count "
+               "such as \"5 times\". Every name in a sentence is a link.\n")
     pairs = [("Level", "{entity} level {level}")]
-    pairs += [(t, p) for t, p in server.TYPE_PHRASES.items()]
+    pairs += list(server.TYPE_PHRASES.items())
     pairs += [(f"*Statistic with Statistic = {s}", p) for s, p in server.STATISTIC_PHRASES.items()]
     pairs.append(("any other type (e.g. ItemStatistic, QuestStepActive)",
                   "<type or statistic name split into words>: {target} x {value}"))
     out.append(block(pairs))
+
+    out.append("## Connections between skills\n\n`skill_links.kind` and its label.\n")
+    out.append(block([(k, f"{v['label']} (one: {v['label_one']})") for k, v in labels.LINK_KINDS.items()]))
 
     for title, pairs in PAGE_WORDING:
         out.append(f"## {title}\n")
