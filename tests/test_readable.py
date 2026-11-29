@@ -91,6 +91,24 @@ class ReadableLayer(unittest.TestCase):
         for entry in lab["glossary"]:
             self.assertTrue(entry["term"] and entry["text"] and entry["basis"])
 
+    def test_every_task_goal_has_a_phrase_and_a_name(self):
+        missing = json.loads(self.q("SELECT value FROM meta WHERE key='task_goal_types_without_phrase'")[0][0])
+        self.assertEqual(missing, {}, "goal types with no entry in labels.TASK_PHRASES")
+        rows = self.q("SELECT id, name, name_is_id FROM objects WHERE type='MasteryGuildTask'")
+        self.assertGreater(len(rows), 3000)
+        for oid, name, flag in rows:
+            self.assertEqual(flag, 2, oid)
+            self.assertNotEqual(name, oid)
+            self.assertNotIn("{", name)
+            self.assertNotIn("MelvorBase:", name)
+
+    def test_task_name_is_built_from_the_goal_fields(self):
+        task = next(t for t in self.doc["Objects"]["MasteryGuildTask"] if t["Id"] == "WoodcuttingTask1")
+        goal = task["Goal"]["Data"]
+        tree = next(r for r in self.doc["Objects"]["WoodcuttingRecipe"] if "MelvorBase:" + r["Id"] == goal["Recipe"])
+        name = self.q("SELECT name FROM objects WHERE type='MasteryGuildTask' AND id='WoodcuttingTask1'")[0][0]
+        self.assertEqual(name, f"Cut {tree['DisplayName']} x {goal['MaxProgress']:,}")
+
     # ----- guide API -----
     def test_guide_groups_every_source_exactly_once(self):
         for name in ("Rune Sword", "Coal", "Gold Bar"):

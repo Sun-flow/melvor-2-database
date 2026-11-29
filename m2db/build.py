@@ -19,7 +19,7 @@ import re
 import sqlite3
 import sys
 
-from . import pck
+from . import labels, pck
 
 DATA_PACKAGE = "Data/Packages/MelvorBase.json"
 REF_RE = re.compile(r"^MelvorBase:(\w+)$")
@@ -754,35 +754,50 @@ class Loader:
                 assign(o, next(iter(by_type[t])), f"derived: every other {t} belongs to this entity")
 
     def name_tasks(self):
-        """A Mastery Guild task has no name in the file; describe it by its goal."""
+        """A Mastery Guild task has no name in the file; name it after its goals.
+
+        Each goal slot (Goal, ConditionGoal, TriggerGoal) becomes a short phrase from
+        labels.TASK_PHRASES; a goal type with no phrase falls back to its own name split
+        into words. The phrases are the explorer's wording over the goal's own fields.
+        """
+        self.task_goal_types_without_phrase = collections.Counter()
         for o in self.objects:
             if o["type"] != "MasteryGuildTask" or not o["name_is_id"]:
                 continue
-            goal = next((g for g in (o["raw"].get(k) for k in ("Goal", "ConditionGoal", "TriggerGoal"))
-                         if isinstance(g, dict) and isinstance(g.get("Data"), dict)), None)
-            if goal is None:
-                continue
-            data = goal["Data"]
-            comp = data.get("Component") if isinstance(data.get("Component"), dict) else {}
-            label = (data.get("Statistic") if isinstance(data.get("Statistic"), str) else None) or goal.get("Type", "")
-            words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", label.split(":")[-1]).lower()
-            words = words[:1].upper() + words[1:]
-            targets = []
-            for k, v in data.items():
-                m = REF_RE.match(v) if isinstance(v, str) and k not in NON_OBJECT_KEYS else None
-                if m:
-                    uid, _, _ = self.resolve(o["type"], k, "", m.group(1), comp.get("Entity"))
+            phrases = []
+            for slot in labels.TASK_SLOTS:
+                goal = o["raw"].get(slot)
+                if not isinstance(goal, dict) or not isinstance(goal.get("Data"), dict):
+                    continue
+                data = goal["Data"]
+                comp = data.get("Component") if isinstance(data.get("Component"), dict) else {}
+                ent = comp.get("Entity")
+                skill = self.entities[ent]["name"] if ent in self.entities else None
+
+                def name_of(field, value, ent=ent):
+                    m = REF_RE.match(value)
+                    if not m:
+                        return value
+                    uid, cands, _ = self.resolve(o["type"], field, "", m.group(1), ent)
                     if uid:
-                        targets.append(self.objects[uid - 1]["name"])
-            n = next((num(data.get(k)) for k in ("MaxProgress", "Value", "Count", "Level")
-                      if num(data.get(k)) is not None), None)
-            name = words + (": " + ", ".join(targets[:2]) if targets else "")
-            if n is not None:
-                name += f" x {int(n):,}" if float(n).is_integer() else f" x {n}"
-            if goal.get("Type", "").endswith(":Level") and comp.get("Entity") in self.entities and n is not None:
-                name = f"{self.entities[comp['Entity']]['name']} level {int(n)}"
-            if words:
-                o["name"], o["name_is_id"] = name, 2
+                        return self.objects[uid - 1]["name"]
+                    # ambiguous between object types: fine if they all carry the same name
+                    names = {self.objects[self.by_type_id[(t, m.group(1))] - 1]["name"] for t in cands}
+                    return names.pop() if len(names) == 1 else None
+
+                stat = data.get("Statistic") if isinstance(data.get("Statistic"), str) else None
+                key = labels.task_phrase_key(goal.get("Type", ""), stat)
+                phrase = labels.render_task_phrase(labels.TASK_PHRASES[key], data, name_of, skill) if key else None
+                if not phrase:
+                    label = (stat or goal.get("Type", "")).split(":")[-1]
+                    self.task_goal_types_without_phrase[label] += 1
+                    words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", label).lower()
+                    n = next((num(data.get(k)) for k in ("MaxProgress", "Value", "Count", "Level")
+                              if num(data.get(k)) is not None), None)
+                    phrase = words[:1].upper() + words[1:] + (f" x {int(n):,}" if n is not None else "")
+                phrases.append(phrase)
+            if phrases:
+                o["name"], o["name_is_id"] = labels.TASK_JOIN.join(phrases), 2
 
     # ---------- is the object reachable from the game's own lists? ----------
     def mark_in_game(self):
@@ -949,6 +964,7 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
         "built_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "sourcing_rule": "All rows come from the Melvor Idle 2 install. No data from the original "
                          "Melvor Idle, any wiki, or the web.",
+        "task_goal_types_without_phrase": json.dumps(dict(L.task_goal_types_without_phrase)),
         "unclassified_item_paths": json.dumps(
             [{"type": t, "path": p, "count": n} for (t, p), n in L.unclassified_item_paths.most_common()]),
     }

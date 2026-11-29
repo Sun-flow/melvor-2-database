@@ -320,6 +320,133 @@ WAYS = [{"key": c["key"], "label": c["label"], "verb": c["label"], "blurb": c["b
         for c in CATEGORIES]
 
 
+# Short names for Mastery Guild tasks, which have no name in the game's file.
+# Key: the goal's Type, or "Type/Statistic" when the goal is a statistic threshold.
+# {Field} is replaced by that field of the goal's data (an object's name, or a number);
+# {A|B|words} takes the first field present, else the literal words; {n} is the amount
+# (MaxProgress, Value or Count); {Field:s} shows milliseconds as seconds; {skill} is the
+# skill the goal's component names. A [bracketed part] is dropped when a field in it is
+# missing, and {Flag?} is empty text that counts as present only when the flag is true.
+TASK_PHRASES = {
+    # --- Goal: progress made while the task is active ---
+    "CombatKillEnemy": "Kill {Enemy|enemies}[ ({PlayerCombatStyle})] x {n}",
+    "CombatKillEnemyTime": "Kill {Enemy|enemies} within {TimeMS:s} x {n}",
+    "CombatDamageEnemy": "Damage dealt: {n}",
+    "CombatSingleHitDamage": "Hits of {MinDamage}+ damage x {n}",
+    "CombatEvadeAttacks": "Attacks evaded: {n}",
+    "CombatHealFromAutoEat": "Healed by auto eat: {n}",
+    "CombatStealHitpoints": "Hitpoints stolen: {n}",
+    "CombatDamageDealtByEffect": "Damage from {CombatEffect|effects}: {n}",
+    "CombatApplyEffect": "Apply {Effect|effects} x {n}",
+    "CombatDamageNegatedByWard": "Damage negated by ward: {n}",
+    "SpendPrayerCurrency": "Spend {n} {Currency}",
+    "ArtisanCreateRecipe": "Create {Recipe|Subcategory|Category|recipes} x {n}",
+    "ArtisanCreateRecipeGoalCategory": "Create {GoalCategory} x {n}",
+    "ArtisanCompleteStep": "Complete steps[: {Subcategory}] x {n}",
+    "ArtisanSkipStep": "Steps skipped x {n}",
+    "ArtisanPreserveItem": "Preserve {Item|items} x {n}",
+    "PreserveHerbloreItem": "Preserve {Item|items} x {n}",
+    "PreserveCookingItem": "Preserve cooking items x {n}",
+    "HerbloreBrewPotionGroup": "Brew {PotionGroup|potions}[ {Potency}] x {n}",
+    "HerbloreBrewPotionCategory": "Brew {Category|potions}[ {Potency}] x {n}",
+    "CookRecipe": "Cook {Recipe|Subcategory|recipes} x {n}",
+    "ActionGainItem": "Gain {Item|items} x {n}",
+    "ActionGainItemValue": "Item value gained: {n}[ {Currency}]",
+    "MiningMineRock": "Mine {Recipe|rocks} x {n}",
+    "MiningEarlyBreak": "Early rock breaks x {n}",
+    "FishingFishRecipe": "Fish {Recipe|spots} x {n}",
+    "WoodcuttingCutTree": "Cut {Recipe|trees} x {n}",
+    "WoodcuttingDamageTree": "Tree damage dealt: {n}",
+    "WoodcuttingInstantCut": "Instant cuts x {n}",
+    "FiremakingBurnRecipe": "Burn {Recipe|logs} x {n}",
+    "FarmingHarvestRecipe": "Harvest {Recipe|crops} x {n}",
+    "ThievingPickpocketTargetType": "Pickpocket {TargetType|targets}[ in {Location}] x {n}",
+    "HuntingTrapAnimal": "Trap {Animal|animals}[{UsingBait?} with bait][{WithoutFail?} without failing] x {n}",
+    "HuntingTrapAnimalLocation": "Trap animals in {Location} x {n}",
+    "RanchingPetAnimal": "Pet animals x {n}",
+    # --- ConditionGoal: a total or state that has to be reached ---
+    "Level": "{skill} level {Level}",
+    "ItemStatistic": "Total {Item} gained: {n}",
+    "RanchingAnimalStatistic/RanchingAnimalTimeSpentAliveStatistic": "{Animal} time alive: {n}",
+    "SlayerMasterStatistic/SlayerMasterTasksCompleted": "{Master} tasks completed: {n}",
+    "AgilityCourseStatistic/AgilityCourseCompleted": "Complete {Course} x {n}",
+    "AstrologyEventStatistic/AstrologyTimesEventObserved": "Observe {Event} x {n}",
+    "HuntingAnimalSpecies/HuntingAnimalSpeciesTrapped": "Trap species {Species} x {n}",
+    "ValueStatistic/AstrologyTotalMajorNodesUnlocked": "Major nodes unlocked: {n}",
+    "ValueStatistic/AstrologyTotalMinorNodesUnlocked": "Minor nodes unlocked: {n}",
+    "AstrologyMajorNodeUnlockCount": "{Constellation} major nodes: {n}",
+    "AstrologyMinorNodeUnlockCount": "{Constellation} minor nodes: {n}",
+    "PetUnlocked": "Unlock pet {Pet}",
+    "AgilityTechniqueLevel": "{Technique} technique level {Level}",
+    "AgilityNumTechniquesLevel": "{NumTechniques} techniques at level {Level}",
+    "AgilityShortcutsCreated": "Shortcuts created: {n}",
+    "HuntingMaxLevelAnimals": "{Count} animals at level {Level}",
+    "HuntingUniqueRareSpeciesFound": "Rare species found: {n}",
+    "HuntingUniqueCollectablesFound": "Collectables found: {n}",
+    # --- TriggerGoal: a state that has to hold ---
+    "EquipmentItemEquipped": "{Item} equipped",
+    "ToolbeltItemEquipped": "{Item} in toolbelt",
+    "RanchingSameAnimalCount": "{MinimumCount} x {Animal}[{SameEnclosure?} in one enclosure]",
+}
+TASK_SLOTS = ("Goal", "ConditionGoal", "TriggerGoal")
+TASK_JOIN = " · "
+
+
+def task_phrase_key(goal_type: str, statistic: str | None) -> str | None:
+    """The TASK_PHRASES key for a goal, or None when there is no phrase for it."""
+    t = goal_type.split(":")[-1]
+    s = (statistic or "").split(":")[-1]
+    if s and f"{t}/{s}" in TASK_PHRASES:
+        return f"{t}/{s}"
+    return t if t in TASK_PHRASES else None
+
+
+def render_task_phrase(template: str, data: dict, name_of, skill: str | None) -> str | None:
+    """Fill a TASK_PHRASES template from a goal's data. `name_of(key, value)` names a reference."""
+    def value(field):
+        fmt = None
+        if ":" in field:
+            field, fmt = field.split(":", 1)
+        if field.endswith("?"):
+            return "" if data.get(field[:-1]) else None
+        if field == "skill":
+            return skill
+        if field == "n":
+            v = next((data.get(k) for k in ("MaxProgress", "Value", "Count")
+                      if isinstance(data.get(k), (int, float)) and not isinstance(data.get(k), bool)), None)
+        else:
+            v = data.get(field)
+        if v is None or isinstance(v, bool):
+            return None
+        if isinstance(v, (int, float)):
+            if fmt == "s":
+                return f"{v / 1000:g} s"
+            return f"{int(v):,}" if float(v).is_integer() else f"{v:g}"
+        if isinstance(v, str):
+            return name_of(field, v)
+        return None
+
+    def fill(text, required):
+        ok = True
+
+        def sub(m):
+            nonlocal ok
+            for alt in m.group(1).split("|"):
+                if alt[:1].islower() and alt not in ("n", "skill") and not alt.endswith("?"):
+                    return alt                      # literal fallback words
+                got = value(alt)
+                if got is not None:
+                    return got
+            ok = False
+            return ""
+        out = re.sub(r"\{([^{}]+)\}", sub, text)
+        return out if ok else (None if required else "")
+
+    # optional [parts] first, then the rest
+    body = re.sub(r"\[([^\[\]]*)\]", lambda m: fill(m.group(1), required=False), template)
+    return fill(body, required=True)
+
+
 def type_label(type_name: str) -> str:
     if type_name in TYPE_OVERRIDES:
         return TYPE_OVERRIDES[type_name]

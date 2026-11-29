@@ -196,6 +196,14 @@ def render(type_names):
                   "<type or statistic name split into words>: {target} x {value}"))
     out.append(block(pairs))
 
+    out.append("## Mastery Guild task names\n\nA task has no name in the game's file, only goals. Each goal "
+               "becomes a short phrase, and a task with more than one goal joins them with \" · \". `{Field}` is "
+               "a field of the goal's data (an object's name or a number), `{A|B|words}` the first field present "
+               "or else the words, `{n}` the amount, and a `[bracketed part]` is dropped when its field is "
+               "missing. The native side is the goal's `Type`, or `Type/Statistic` for a statistic threshold.\n")
+    out.append(block(list(labels.TASK_PHRASES.items())))
+    out.append("A goal type with no phrase is shown as its own name split into words.\n")
+
     out.append("## Connections between skills\n\n`skill_links.kind` and its label.\n")
     out.append(block([(k, f"{v['label']} (one: {v['label_one']})") for k, v in labels.LINK_KINDS.items()]))
 

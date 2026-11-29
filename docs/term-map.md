@@ -119,6 +119,71 @@ Sentences. `{target}` is the object the requirement names, `{entity}` the skill,
 [ any other type (e.g. ItemStatistic, QuestStepActive) -> <type or statistic name split into words>: {target} x {value} ]
 ```
 
+## Mastery Guild task names
+
+A task has no name in the game's file, only goals. Each goal becomes a short phrase, and a task with more than one goal joins them with " · ". `{Field}` is a field of the goal's data (an object's name or a number), `{A|B|words}` the first field present or else the words, `{n}` the amount, and a `[bracketed part]` is dropped when its field is missing. The native side is the goal's `Type`, or `Type/Statistic` for a statistic threshold.
+
+```
+[ CombatKillEnemy -> Kill {Enemy|enemies}[ ({PlayerCombatStyle})] x {n} ]
+[ CombatKillEnemyTime -> Kill {Enemy|enemies} within {TimeMS:s} x {n} ]
+[ CombatDamageEnemy -> Damage dealt: {n} ]
+[ CombatSingleHitDamage -> Hits of {MinDamage}+ damage x {n} ]
+[ CombatEvadeAttacks -> Attacks evaded: {n} ]
+[ CombatHealFromAutoEat -> Healed by auto eat: {n} ]
+[ CombatStealHitpoints -> Hitpoints stolen: {n} ]
+[ CombatDamageDealtByEffect -> Damage from {CombatEffect|effects}: {n} ]
+[ CombatApplyEffect -> Apply {Effect|effects} x {n} ]
+[ CombatDamageNegatedByWard -> Damage negated by ward: {n} ]
+[ SpendPrayerCurrency -> Spend {n} {Currency} ]
+[ ArtisanCreateRecipe -> Create {Recipe|Subcategory|Category|recipes} x {n} ]
+[ ArtisanCreateRecipeGoalCategory -> Create {GoalCategory} x {n} ]
+[ ArtisanCompleteStep -> Complete steps[: {Subcategory}] x {n} ]
+[ ArtisanSkipStep -> Steps skipped x {n} ]
+[ ArtisanPreserveItem -> Preserve {Item|items} x {n} ]
+[ PreserveHerbloreItem -> Preserve {Item|items} x {n} ]
+[ PreserveCookingItem -> Preserve cooking items x {n} ]
+[ HerbloreBrewPotionGroup -> Brew {PotionGroup|potions}[ {Potency}] x {n} ]
+[ HerbloreBrewPotionCategory -> Brew {Category|potions}[ {Potency}] x {n} ]
+[ CookRecipe -> Cook {Recipe|Subcategory|recipes} x {n} ]
+[ ActionGainItem -> Gain {Item|items} x {n} ]
+[ ActionGainItemValue -> Item value gained: {n}[ {Currency}] ]
+[ MiningMineRock -> Mine {Recipe|rocks} x {n} ]
+[ MiningEarlyBreak -> Early rock breaks x {n} ]
+[ FishingFishRecipe -> Fish {Recipe|spots} x {n} ]
+[ WoodcuttingCutTree -> Cut {Recipe|trees} x {n} ]
+[ WoodcuttingDamageTree -> Tree damage dealt: {n} ]
+[ WoodcuttingInstantCut -> Instant cuts x {n} ]
+[ FiremakingBurnRecipe -> Burn {Recipe|logs} x {n} ]
+[ FarmingHarvestRecipe -> Harvest {Recipe|crops} x {n} ]
+[ ThievingPickpocketTargetType -> Pickpocket {TargetType|targets}[ in {Location}] x {n} ]
+[ HuntingTrapAnimal -> Trap {Animal|animals}[{UsingBait?} with bait][{WithoutFail?} without failing] x {n} ]
+[ HuntingTrapAnimalLocation -> Trap animals in {Location} x {n} ]
+[ RanchingPetAnimal -> Pet animals x {n} ]
+[ Level -> {skill} level {Level} ]
+[ ItemStatistic -> Total {Item} gained: {n} ]
+[ RanchingAnimalStatistic/RanchingAnimalTimeSpentAliveStatistic -> {Animal} time alive: {n} ]
+[ SlayerMasterStatistic/SlayerMasterTasksCompleted -> {Master} tasks completed: {n} ]
+[ AgilityCourseStatistic/AgilityCourseCompleted -> Complete {Course} x {n} ]
+[ AstrologyEventStatistic/AstrologyTimesEventObserved -> Observe {Event} x {n} ]
+[ HuntingAnimalSpecies/HuntingAnimalSpeciesTrapped -> Trap species {Species} x {n} ]
+[ ValueStatistic/AstrologyTotalMajorNodesUnlocked -> Major nodes unlocked: {n} ]
+[ ValueStatistic/AstrologyTotalMinorNodesUnlocked -> Minor nodes unlocked: {n} ]
+[ AstrologyMajorNodeUnlockCount -> {Constellation} major nodes: {n} ]
+[ AstrologyMinorNodeUnlockCount -> {Constellation} minor nodes: {n} ]
+[ PetUnlocked -> Unlock pet {Pet} ]
+[ AgilityTechniqueLevel -> {Technique} technique level {Level} ]
+[ AgilityNumTechniquesLevel -> {NumTechniques} techniques at level {Level} ]
+[ AgilityShortcutsCreated -> Shortcuts created: {n} ]
+[ HuntingMaxLevelAnimals -> {Count} animals at level {Level} ]
+[ HuntingUniqueRareSpeciesFound -> Rare species found: {n} ]
+[ HuntingUniqueCollectablesFound -> Collectables found: {n} ]
+[ EquipmentItemEquipped -> {Item} equipped ]
+[ ToolbeltItemEquipped -> {Item} in toolbelt ]
+[ RanchingSameAnimalCount -> {MinimumCount} x {Animal}[{SameEnclosure?} in one enclosure] ]
+```
+
+A goal type with no phrase is shown as its own name split into words.
+
 ## Connections between skills
 
 `skill_links.kind` and its label.
