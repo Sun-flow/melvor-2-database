@@ -1,0 +1,783 @@
+"""Extract Melvor Idle 2's data package from the game install and load it into SQLite.
+
+Usage:  python -m m2db.build [--game-dir DIR] [--db data/melvor2.db]
+
+Strict sourcing rule: every row comes from files inside the Melvor Idle 2 install.
+Nothing is taken from the original Melvor Idle, any wiki, or the web. Where the loader
+*derives* something (ownership inferred from references, rendered modifier text), the
+row says so in an explicit column.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import datetime
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import sys
+
+from . import pck
+
+DATA_PACKAGE = "Data/Packages/MelvorBase.json"
+REF_RE = re.compile(r"^MelvorBase:(\w+)$")
+
+# Keys whose string values are namespaced names of code-defined things, not data objects.
+NON_OBJECT_KEYS = {"Type", "StatsType", "Statistic", "Stat", "Key", "Name", "StatGroup"}
+# Keys that always point at an Item.
+ITEM_KEYS = {"Item", "Items", "RootItems", "UpgradedItem", "JunkItem", "PreferredBait",
+             "Rune", "BarItem", "StorageItems"}
+# Path segments that mean "this is context for a bonus/goal", never an acquisition or a cost.
+CONTEXT_SEGS = {"LocalContext", "Bonuses", "Modifiers", "Goal", "Goals", "ConditionGoal",
+                "ConditionGoals", "TriggerGoal", "Conditions", "Condition", "ConsumesOn",
+                "FromContext", "TrapBonuses", "FailBonuses"}
+PRODUCE_RE = re.compile(r"(Products?|Rewards?|Provides|Drops|DropTable|AlwaysDrops|Collectables"
+                        r"|RandomProductsPerHit|RandomProductsPerCut)$")
+PRODUCE_KEYS = {"UpgradedItem", "JunkItem"}
+CONSUME_RE = re.compile(r"(Costs?|Ingredients|Eats|Treats)$")
+REQUIRE_RE = re.compile(r"Requirements$")
+# Object-level field holding the roll chance of a drop list (same object, sibling field).
+ROLL_CHANCE_FIELD = {"CommonDropTable": "BaseCommonLootChance", "RareDropTable": "BaseRareLootChance"}
+# Types that have no EntityConfig membership but are unambiguously combat data.
+COMBAT_TYPES = {"Enemy", "Dungeon", "CombatArea", "Attack", "CombatPassive"}
+SHARED_TYPES = {"Item", "Currency", "CombatStat", "Element", "DamageType", "CombatStyle"}
+
+SCHEMA = """
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE source_files (
+  id INTEGER PRIMARY KEY, archive_path TEXT, container TEXT, container_kind TEXT,
+  byte_offset INTEGER, size INTEGER, sha256 TEXT, origin TEXT);
+CREATE TABLE entities (
+  id TEXT PRIMARY KEY, name TEXT, is_skill INTEGER, config_keys TEXT,
+  source_file_id INTEGER, json_path TEXT);
+CREATE TABLE objects (
+  uid INTEGER PRIMARY KEY, type TEXT, id TEXT, ref TEXT, name TEXT, name_is_id INTEGER,
+  description TEXT, icon TEXT, entity TEXT, entity_basis TEXT, about_entity TEXT,
+  registered INTEGER, json TEXT, source_file_id INTEGER, json_path TEXT);
+CREATE INDEX objects_type ON objects(type);
+CREATE INDEX objects_ref ON objects(ref);
+CREATE INDEX objects_entity ON objects(entity);
+CREATE TABLE entity_members (
+  entity TEXT, list_key TEXT, object_uid INTEGER, priority INTEGER,
+  source_file_id INTEGER, json_path TEXT);
+CREATE INDEX em_entity ON entity_members(entity);
+CREATE INDEX em_obj ON entity_members(object_uid);
+CREATE TABLE items (
+  object_uid INTEGER PRIMARY KEY, sells_for_currency TEXT, sells_for_quantity REAL,
+  capabilities TEXT, ignore_completion INTEGER, source_file_id INTEGER, json_path TEXT);
+CREATE TABLE monsters (
+  object_uid INTEGER PRIMARY KEY, levels TEXT, damage_type TEXT, element TEXT,
+  source_file_id INTEGER, json_path TEXT);
+CREATE TABLE recipes (
+  object_uid INTEGER PRIMARY KEY, recipe_type TEXT, skill TEXT, category TEXT, subcategory TEXT,
+  base_experience REAL, base_interval REAL, level_required INTEGER,
+  source_file_id INTEGER, json_path TEXT);
+CREATE TABLE shop_purchases (
+  object_uid INTEGER PRIMARY KEY, category TEXT, subcategory TEXT, default_buy_limit INTEGER,
+  allow_bulk INTEGER, source_file_id INTEGER, json_path TEXT);
+CREATE TABLE drop_tables (
+  id INTEGER PRIMARY KEY, owner_uid INTEGER, label TEXT, kind TEXT, roll_chance REAL,
+  roll_chance_field TEXT, total_weight REAL, source_file_id INTEGER, json_path TEXT);
+CREATE INDEX dt_owner ON drop_tables(owner_uid);
+CREATE TABLE item_sources (
+  id INTEGER PRIMARY KEY, item_uid INTEGER, source_uid INTEGER, method TEXT, detail TEXT,
+  qty_min REAL, qty_max REAL, chance REAL, weight REAL, weight_share REAL,
+  drop_table_id INTEGER, source_file_id INTEGER, json_path TEXT);
+CREATE INDEX is_item ON item_sources(item_uid);
+CREATE INDEX is_source ON item_sources(source_uid);
+CREATE TABLE item_uses (
+  id INTEGER PRIMARY KEY, item_uid INTEGER, object_uid INTEGER, role TEXT, detail TEXT,
+  quantity REAL, source_file_id INTEGER, json_path TEXT);
+CREATE INDEX iu_item ON item_uses(item_uid);
+CREATE INDEX iu_obj ON item_uses(object_uid);
+CREATE TABLE currency_amounts (
+  id INTEGER PRIMARY KEY, object_uid INTEGER, role TEXT, detail TEXT, currency_uid INTEGER,
+  qty_min REAL, qty_max REAL, source_file_id INTEGER, json_path TEXT);
+CREATE INDEX ca_obj ON currency_amounts(object_uid);
+CREATE TABLE requirements (
+  id INTEGER PRIMARY KEY, object_uid INTEGER, field TEXT, type TEXT, entity TEXT, level INTEGER,
+  target_uid INTEGER, value REAL, is_or INTEGER, data TEXT, source_file_id INTEGER, json_path TEXT);
+CREATE INDEX rq_obj ON requirements(object_uid);
+CREATE INDEX rq_entity ON requirements(entity);
+CREATE INDEX rq_target ON requirements(target_uid);
+CREATE TABLE modifiers (
+  id INTEGER PRIMARY KEY, object_uid INTEGER, scope TEXT, stats_type TEXT, stat_name TEXT,
+  value REAL, target_entity TEXT, context TEXT, description TEXT, description_basis TEXT,
+  source_file_id INTEGER, json_path TEXT);
+CREATE INDEX md_obj ON modifiers(object_uid);
+CREATE INDEX md_target ON modifiers(target_entity);
+CREATE TABLE edges (
+  id INTEGER PRIMARY KEY, src_uid INTEGER, dst_uid INTEGER, rel TEXT, path TEXT,
+  source_file_id INTEGER, json_path TEXT);
+CREATE INDEX ed_src ON edges(src_uid);
+CREATE INDEX ed_dst ON edges(dst_uid);
+CREATE TABLE entity_refs (
+  id INTEGER PRIMARY KEY, src_uid INTEGER, entity TEXT, path TEXT,
+  source_file_id INTEGER, json_path TEXT);
+CREATE INDEX er_entity ON entity_refs(entity);
+CREATE TABLE unresolved_refs (
+  id INTEGER PRIMARY KEY, src_uid INTEGER, value TEXT, rel TEXT, path TEXT, candidates TEXT,
+  reason TEXT, source_file_id INTEGER, json_path TEXT);
+-- Derived: how one skill/entity feeds another. Every row points at the row it was derived from.
+CREATE TABLE skill_links (
+  id INTEGER PRIMARY KEY, from_entity TEXT, to_entity TEXT, kind TEXT, object_uid INTEGER,
+  via_uid INTEGER, detail TEXT, derived_from_table TEXT, derived_from_id INTEGER);
+CREATE INDEX sl_from ON skill_links(from_entity);
+CREATE INDEX sl_to ON skill_links(to_entity);
+CREATE VIRTUAL TABLE objects_fts USING fts5(name, id, type, description, content='', tokenize='unicode61');
+CREATE VIEW skills AS SELECT * FROM entities WHERE is_skill = 1;
+CREATE VIEW drop_table_entries AS
+  SELECT s.drop_table_id, s.item_uid, s.qty_min, s.qty_max, s.weight, s.weight_share, s.chance,
+         s.source_file_id, s.json_path
+  FROM item_sources s WHERE s.drop_table_id IS NOT NULL;
+"""
+
+
+def display_name(o):
+    dn = o.get("DisplayName")
+    if isinstance(dn, dict):
+        dn = dn.get("Singular") or dn.get("Plural")
+    return dn if isinstance(dn, str) and dn.strip() else None
+
+
+def singular(key):
+    if key.endswith("ies"):
+        return key[:-3] + "y"
+    if key.endswith("s"):
+        return key[:-1]
+    return key
+
+
+def last_word(name):
+    parts = re.findall(r"[A-Z][a-z0-9]*", name)
+    return parts[-1] if parts else name
+
+
+def num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+class Loader:
+    def __init__(self, data, sfid):
+        self.d = data
+        self.sfid = sfid
+        self.objects = []            # dict rows
+        self.by_type_id = {}         # (type, id) -> uid
+        self.types_of_id = collections.defaultdict(list)
+        self.owner = {}              # uid -> entity
+        self.entities = {}
+        self.rows = collections.defaultdict(list)
+        self.path_values = collections.defaultdict(list)   # (type, npath) -> [id,...]
+        self.path_cover = {}
+        self.drop_tables = {}        # list json path -> row dict
+        self.unclassified_item_paths = collections.Counter()
+
+    # ---------- pass 0: objects and entity membership ----------
+    def load_objects(self):
+        for t, objs in self.d["Objects"].items():
+            for i, o in enumerate(objs):
+                uid = len(self.objects) + 1
+                name = display_name(o)
+                desc = o.get("Description") or o.get("CustomDescription")
+                self.objects.append({
+                    "uid": uid, "type": t, "id": o["Id"], "ref": "MelvorBase:" + o["Id"],
+                    "name": name or o["Id"], "name_is_id": 0 if name else 1,
+                    "description": desc if isinstance(desc, str) else None,
+                    "icon": o.get("Icon") or o.get("Media") or o.get("Sprite"),
+                    "entity": None, "entity_basis": None, "about_entity": None, "registered": 0,
+                    "raw": o, "json_path": f"$.Objects.{t}[{i}]",
+                })
+                self.by_type_id[(t, o["Id"])] = uid
+                self.types_of_id[o["Id"]].append(t)
+
+    def load_entities(self):
+        memberships = collections.defaultdict(set)
+        for ent, cfg in self.d["EntityConfig"].items():
+            short = ent.split(":")[1]
+            self.entities[ent] = {"id": ent, "name": short, "is_skill": 0,
+                                  "config_keys": json.dumps(list(cfg.keys())),
+                                  "json_path": f"$.EntityConfig['{ent}']"}
+            for key, lst in cfg.items():
+                if not isinstance(lst, list):
+                    continue
+                ids = []
+                for e in lst:
+                    v = e.get("Id") if isinstance(e, dict) else e
+                    m = REF_RE.match(v) if isinstance(v, str) else None
+                    ids.append(m.group(1) if m else None)
+                known = [i for i in ids if i and i in self.types_of_id]
+                if not known:
+                    continue  # ids of code-defined things (statistics etc.), not data objects
+                cover = None
+                for i in known:
+                    s = set(self.types_of_id[i])
+                    cover = s if cover is None else cover & s
+                target, reason = None, None
+                if len(cover) == 1:
+                    target = next(iter(cover))
+                elif cover:
+                    sing = singular(key)
+                    scored = sorted(((3 * t.endswith(sing) + 2 * t.startswith(short) + (sing in t)
+                                      + (last_word(t) == last_word(sing)), t)
+                                     for t in cover), reverse=True)
+                    if scored[0][0] > 0 and scored[0][0] > scored[1][0]:
+                        target = scored[0][1]
+                    else:
+                        reason = "ambiguous list type: " + ",".join(sorted(cover))
+                else:
+                    reason = "mixed list and this id exists in several object types"
+                for idx, (e, i) in enumerate(zip(lst, ids)):
+                    jp = f"$.EntityConfig['{ent}'].{key}[{idx}]"
+                    uid = self.by_type_id.get((target, i)) if target and i else None
+                    if uid is None and not target and i and len(self.types_of_id.get(i, [])) == 1:
+                        uid = self.by_type_id[(self.types_of_id[i][0], i)]  # mixed-type list, unique id
+                    if uid is None:
+                        if i and i in self.types_of_id:
+                            self.rows["unresolved_refs"].append(
+                                (None, "MelvorBase:" + i, key, f"EntityConfig.{short}.{key}[]",
+                                 ",".join(self.types_of_id[i]), reason or "id not in resolved type",
+                                 self.sfid, jp))
+                        continue
+                    prio = e.get("Priority") if isinstance(e, dict) else None
+                    self.rows["entity_members"].append((ent, key, uid, prio, self.sfid, jp))
+                    memberships[uid].add(ent)
+        for uid, ents in memberships.items():
+            o = self.objects[uid - 1]
+            o["registered"] = 1
+            if len(ents) == 1 and o["type"] not in SHARED_TYPES:
+                o["entity"] = next(iter(ents))
+                o["entity_basis"] = "EntityConfig membership"
+                self.owner[uid] = o["entity"]
+        for o in self.objects:
+            if o["type"].endswith("NavigationOption"):
+                ent = o["raw"].get("Entity")
+                if isinstance(ent, str) and ent in self.entities:
+                    o["about_entity"] = ent
+                    if "Skill" in o["type"]:
+                        self.entities[ent]["is_skill"] = 1
+                        dn = display_name(o["raw"])
+                        if dn and not o["type"].startswith("Legacy"):
+                            self.entities[ent]["name"] = dn
+
+    # ---------- reference resolution ----------
+    def resolve(self, src_type, key, npath, ident, ctx_entity):
+        """Return (uid, candidates, reason). uid None when unknown/ambiguous: we never guess."""
+        cands = self.types_of_id.get(ident, [])
+        if not cands:
+            return None, [], "no data object has this id (code-defined or missing)"
+        if key in ITEM_KEYS and "Item" in cands:
+            return self.by_type_id[("Item", ident)], cands, None
+        if len(cands) == 1:
+            return self.by_type_id[(cands[0], ident)], cands, None
+        cover = self.path_cover.get((src_type, npath), set())
+        best, best_score, tie = None, 0, False
+        for t in cands:
+            s = 0
+            if t == key:
+                s += 4
+            elif t.endswith(key) or key.endswith(t):
+                s += 3
+            elif last_word(t) == last_word(singular(key)):
+                s += 1
+            if t in cover:
+                s += 2
+            if ctx_entity and self.owner.get(self.by_type_id[(t, ident)]) == ctx_entity:
+                s += 2
+            if s > best_score:
+                best, best_score, tie = t, s, False
+            elif s == best_score:
+                tie = True
+        if best is None or tie:
+            return None, cands, "ambiguous: id exists in several object types"
+        return self.by_type_id[(best, ident)], cands, None
+
+    def collect_path_values(self):
+        def walk(node, npath, t, key):
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    kk = "<cap>" if REF_RE.match(k) else k
+                    walk(v, f"{npath}.{kk}", t, kk)
+            elif isinstance(node, list):
+                for v in node:
+                    walk(v, npath + "[]", t, key)
+            elif isinstance(node, str) and key not in NON_OBJECT_KEYS and key != "Entity":
+                m = REF_RE.match(node)
+                if m:
+                    self.path_values[(t, npath)].append(m.group(1))
+        for o in self.objects:
+            walk(o["raw"], "", o["type"], None)
+        for k, vals in self.path_values.items():
+            c = collections.Counter()
+            for v in vals:
+                for t in self.types_of_id.get(v, []):
+                    c[t] += 1
+            self.path_cover[k] = {t for t, n in c.items() if n == len(vals)}
+
+    # ---------- pass 2: everything else ----------
+    @staticmethod
+    def classify_item_role(segs):
+        for s in segs:
+            if s in CONTEXT_SEGS:
+                return "reference", s
+        for s in reversed(segs):
+            if REQUIRE_RE.search(s):
+                return "requirement", s
+            if s in PRODUCE_KEYS or PRODUCE_RE.search(s):
+                return "produce", s
+            if CONSUME_RE.search(s):
+                return "consume", s
+        return "reference", segs[-1] if segs else ""
+
+    @staticmethod
+    def method_for(o):
+        t, raw = o["type"], o["raw"]
+        fixed = {"Enemy": "monster_drop", "Dungeon": "dungeon_reward", "Item": "open_container",
+                 "ShopPurchase": "shop", "Quest": "quest_reward", "ItemUpgrade": "upgrade"}
+        if t in fixed:
+            return fixed[t]
+        ing = raw.get("Ingredients")
+        if isinstance(ing, dict) and ing.get("Items"):
+            return "craft"
+        if "Event" in t:
+            return "event"
+        if "RewardMode" in t:
+            return "reward_mode"
+        return "skill_action"
+
+    def process(self):
+        for o in self.objects:
+            self._walk(o, o["raw"], o["json_path"], "", None, [], [], self.owner.get(o["uid"]))
+
+    def _walk(self, o, node, jpath, npath, key, segs, parents, ctx):
+        if isinstance(node, dict):
+            comp = node.get("Component")
+            if isinstance(comp, dict) and isinstance(comp.get("Entity"), str):
+                ctx = comp["Entity"]
+            lc = node.get("LocalContext")
+            mod_ctx = None
+            if isinstance(lc, dict) and isinstance(lc.get("Component"), dict):
+                mod_ctx = lc["Component"].get("Entity")
+            # requirement
+            if isinstance(node.get("Type"), str) and isinstance(node.get("Data"), dict) \
+                    and segs and REQUIRE_RE.search(segs[-1]):
+                self._requirement(o, node, jpath, segs[-1])
+            # modifier
+            st = node.get("Stat")
+            if isinstance(st, dict) and "StatsType" in st and "Name" in st and "Value" in node:
+                self._modifier(o, node, jpath, mod_ctx)
+            elif "StatGroup" in node and "Value" in node:
+                self.rows["modifiers"].append(
+                    (o["uid"], "global", None, node["StatGroup"], num(node["Value"]), None,
+                     None, self.global_desc(node), "game template (GlobalModifierDescriptions)"
+                     if self.global_desc(node) else None, self.sfid, jpath))
+            # currency amount
+            if isinstance(node.get("Currency"), str) and \
+                    any(k in node for k in ("Quantity", "MinQuantity", "MaxQuantity")):
+                self._currency(o, node, jpath, segs)
+            parents = parents + [node]
+            for k, v in node.items():
+                kk = "<cap>" if REF_RE.match(k) else k
+                self._walk(o, v, f"{jpath}.{k}" if not REF_RE.match(k) else f"{jpath}['{k}']",
+                           f"{npath}.{kk}", kk, segs + [kk], parents, ctx)
+        elif isinstance(node, list):
+            parents = parents + [node]
+            for i, v in enumerate(node):
+                self._walk(o, v, f"{jpath}[{i}]", npath + "[]", key, segs, parents, ctx)
+        elif isinstance(node, str):
+            m = REF_RE.match(node)
+            if not m:
+                return
+            if key in ("Entity", "Entities"):
+                if node in self.entities:
+                    self.rows["entity_refs"].append((o["uid"], node, npath, self.sfid, jpath))
+                    return
+            if key in NON_OBJECT_KEYS:
+                return
+            uid, cands, reason = self.resolve(o["type"], key, npath, m.group(1), ctx)
+            if uid is None:
+                if node in self.entities:
+                    self.rows["entity_refs"].append((o["uid"], node, npath, self.sfid, jpath))
+                else:
+                    self.rows["unresolved_refs"].append(
+                        (o["uid"], node, key, npath, ",".join(cands), reason, self.sfid, jpath))
+                return
+            if uid != o["uid"]:
+                self.rows["edges"].append((o["uid"], uid, key, npath, self.sfid, jpath))
+            if self.objects[uid - 1]["type"] == "Item":
+                self._item_ref(o, uid, node, jpath, npath, key, segs, parents)
+
+    def _item_ref(self, o, item_uid, node, jpath, npath, key, segs, parents):
+        role, seg = self.classify_item_role(segs)
+        if o["type"] == "AstrologyItemEvent" and npath == ".Item":
+            role, seg = "produce", "Item"
+        entry = parents[-1] if parents and isinstance(parents[-1], dict) and key == "Item" else {}
+        q = num(entry.get("Quantity"))
+        qmin = num(entry.get("MinQuantity")) if entry.get("MinQuantity") is not None else q
+        qmax = num(entry.get("MaxQuantity")) if entry.get("MaxQuantity") is not None else q
+        if role == "produce":
+            table_id = None
+            is_table = entry and len(parents) >= 2 and isinstance(parents[-2], list) and (
+                not o["type"].endswith("Recipe")
+                or any(isinstance(e, dict) and e.get("Weight") is not None for e in parents[-2]))
+            if is_table:
+                list_jpath = jpath.rsplit("[", 1)[0]
+                list_jpath = list_jpath if not jpath.endswith(".Item") else jpath[:-5].rsplit("[", 1)[0]
+                dt = self.drop_tables.get(list_jpath)
+                if dt is None:
+                    holder = parents[-3] if len(parents) >= 3 and isinstance(parents[-3], dict) else {}
+                    lst = parents[-2]
+                    weighted = any(isinstance(e, dict) and e.get("Weight") is not None for e in lst)
+                    roll, roll_field = None, None
+                    list_key = segs[-2] if len(segs) >= 2 else ""
+                    if list_key == "Table" and num(holder.get("Chance")) is not None:
+                        roll, roll_field = holder["Chance"], "Chance"
+                    elif list_key in ROLL_CHANCE_FIELD and num(o["raw"].get(ROLL_CHANCE_FIELD[list_key])) is not None:
+                        roll_field = ROLL_CHANCE_FIELD[list_key]
+                        roll = o["raw"][roll_field]
+                    total = sum(e.get("Weight") or 0 for e in lst if isinstance(e, dict)) if weighted else None
+                    dt = {"id": len(self.drop_tables) + 1, "owner_uid": o["uid"],
+                          "label": npath[:-5].lstrip(".") if npath.endswith(".Item") else npath.lstrip("."),
+                          "kind": "weighted" if weighted else "fixed", "roll_chance": roll,
+                          "roll_chance_field": roll_field, "total_weight": total, "json_path": list_jpath}
+                    self.drop_tables[list_jpath] = dt
+                table_id = dt["id"]
+                w = num(entry.get("Weight"))
+                share = (w / dt["total_weight"]) if (w is not None and dt["total_weight"]) else None
+            else:
+                w, share = None, None
+            self.rows["item_sources"].append(
+                (item_uid, o["uid"], self.method_for(o), npath.lstrip("."), qmin, qmax,
+                 num(entry.get("Chance")), w, share, table_id, self.sfid, jpath))
+        else:
+            if role == "reference" and not any(s in CONTEXT_SEGS for s in segs):
+                self.unclassified_item_paths[(o["type"], npath)] += 1
+            self.rows["item_uses"].append(
+                (item_uid, o["uid"], role, npath.lstrip("."), q, self.sfid, jpath))
+
+    def _currency(self, o, node, jpath, segs):
+        m = REF_RE.match(node["Currency"])
+        uid = self.by_type_id.get(("Currency", m.group(1))) if m else None
+        if uid is None:
+            return
+        role, _ = self.classify_item_role(segs)
+        if segs and segs[-1] in ("SellsFor", "CurrencyGain", "CurrencyReward"):
+            role = "produce"
+        q = num(node.get("Quantity"))
+        qmin = num(node.get("MinQuantity")) if node.get("MinQuantity") is not None else q
+        qmax = num(node.get("MaxQuantity")) if node.get("MaxQuantity") is not None else q
+        self.rows["currency_amounts"].append(
+            (o["uid"], role, ".".join(segs), uid, qmin, qmax, self.sfid, jpath))
+
+    def _requirement(self, o, node, jpath, field):
+        data = node["Data"]
+        comp = data.get("Component") if isinstance(data.get("Component"), dict) else {}
+        ent = comp.get("Entity")
+        rtype = node["Type"].split(":")[-1]
+        target = None
+        for k, v in data.items():
+            if isinstance(v, str) and k not in NON_OBJECT_KEYS:
+                m = REF_RE.match(v)
+                if m:
+                    uid, _, _ = self.resolve(o["type"], k, "", m.group(1), ent)
+                    if uid:
+                        target = uid
+                        break
+        value = None
+        for k in ("Value", "Amount", "Count", "Quantity"):
+            if num(data.get(k)) is not None:
+                value = data[k]
+                break
+        self.rows["requirements"].append(
+            (o["uid"], field, rtype, ent, data.get("Level") if num(data.get("Level")) is not None else None,
+             target, value, 1 if data.get("IsOr") else 0, json.dumps(data), self.sfid, jpath))
+
+    # ---------- modifier descriptions (rendered from the game's own templates) ----------
+    def build_templates(self):
+        self.templates = collections.defaultdict(list)
+        for e in self.d.get("ComponentModifierDescriptions", []):
+            k = e["Key"]
+            st = k["Stat"]
+            self.templates[(st["StatsType"], st["Name"])].append(
+                (frozenset(k.get("LocalContextObjectCombination") or []), e["TemplateString"]))
+        self.global_templates = {e["StatGroup"]: e["TemplateString"]
+                                 for e in self.d.get("GlobalModifierDescriptions", [])}
+
+    @staticmethod
+    def fmt_value(v, fmt):
+        if v is None:
+            return "?"
+        fmt = (fmt or "").split(";")[0]
+        pct = "%" in fmt
+        x = v * 100 if pct else v
+        s = f"{x:.2f}".rstrip("0").rstrip(".") if isinstance(x, float) else str(x)
+        if fmt.startswith("+") and x >= 0:
+            s = "+" + s
+        return s + ("%" if pct else "")
+
+    def global_desc(self, node):
+        tpl = self.global_templates.get(node.get("StatGroup"))
+        if not tpl:
+            return None
+        return re.sub(r"\{Value(?::([^{}]*))?\}", lambda m: self.fmt_value(num(node.get("Value")), m.group(1)), tpl)
+
+    def _modifier(self, o, node, jpath, target_entity):
+        st = node["Stat"]
+        lc = node.get("LocalContext") if isinstance(node.get("LocalContext"), dict) else {}
+        nonnull = frozenset(k for k, v in lc.items() if v is not None)
+        tpl = None
+        options = self.templates.get((st["StatsType"], st["Name"]), [])
+        for combo, t in options:
+            if combo == nonnull:
+                tpl = t
+                break
+        if tpl is None:
+            subs = [(len(c), t) for c, t in options if c <= nonnull]
+            if subs:
+                tpl = max(subs)[1]
+        desc = None
+        if tpl:
+            def rep(m):
+                expr, fmt = m.group(1), m.group(2)
+                if expr == "Value":
+                    return self.fmt_value(num(node.get("Value")), fmt)
+                parts = expr.split(".")
+                if parts[0] == "LocalContext" and len(parts) >= 2:
+                    if parts[1] == "Component":
+                        e = self.entities.get(target_entity)
+                        return e["name"] if e else str(target_entity)
+                    v = lc.get(parts[1])
+                    mm = REF_RE.match(v) if isinstance(v, str) else None
+                    if mm:
+                        uid, _, _ = self.resolve(o["type"], parts[1], "", mm.group(1), target_entity)
+                        return self.objects[uid - 1]["name"] if uid else mm.group(1)
+                return m.group(0)
+            desc = re.sub(r"\{([^{}:]+)(?::([^{}]*))?\}", rep, tpl)
+        self.rows["modifiers"].append(
+            (o["uid"], "component", st["StatsType"].split(":")[-1], st["Name"], num(node.get("Value")),
+             target_entity, json.dumps({k: v for k, v in lc.items() if v is not None}),
+             desc, "game template (ComponentModifierDescriptions)" if desc else None, self.sfid, jpath))
+
+    # ---------- ownership inference ----------
+    def infer_owners(self):
+        for _ in range(3):
+            refs = collections.defaultdict(set)
+            for src, dst, *_ in self.rows["edges"]:
+                e = self.owner.get(src)
+                if e:
+                    refs[dst].add(e)
+            changed = False
+            for o in self.objects:
+                if o["entity"] or o["type"] in SHARED_TYPES or o["registered"]:
+                    continue
+                ents = refs.get(o["uid"], set())
+                if len(ents) == 1:
+                    o["entity"] = next(iter(ents))
+                    o["entity_basis"] = "inferred: only referenced by objects of this entity"
+                    self.owner[o["uid"]] = o["entity"]
+                    changed = True
+            if not changed:
+                break
+        for o in self.objects:
+            if not o["entity"] and o["type"] in COMBAT_TYPES:
+                o["entity"] = "MelvorBase:Combat"
+                o["entity_basis"] = f"loader rule: every {o['type']} is combat data"
+                self.owner[o["uid"]] = o["entity"]
+
+    # ---------- derived cross-skill links ----------
+    def skill_links(self):
+        out = self.rows["skill_links"]
+        eff = lambda uid: self.objects[uid - 1]["about_entity"] or self.owner.get(uid)
+        # Items and shop purchases belong to no skill; what they *affect* is given by the
+        # target entities of their own bonuses, so a requirement on them links to those.
+        mod_targets = collections.defaultdict(set)
+        for r in self.rows["modifiers"]:
+            if r[5] in self.entities:
+                mod_targets[r[0]].add(r[5])
+
+        def targets(uid):
+            o = self.objects[uid - 1]
+            if o["type"] in ("Item", "ShopPurchase") and mod_targets.get(uid):
+                return [(t, " (gates a bonus that applies here)") for t in sorted(mod_targets[uid])]
+            return [(eff(uid), "")]
+        for i, r in enumerate(self.rows["requirements"], 1):
+            obj_uid, field, rtype, ent, level, target = r[0], r[1], r[2], r[3], r[4], r[5]
+            for to, note in targets(obj_uid):
+                if rtype == "Level" and ent:
+                    out.append((ent, to, "level_requirement", obj_uid, None,
+                                f"{field}: level {level}{note}", "requirements", i))
+                elif target:
+                    frm = self.owner.get(target) or ent
+                    if frm:
+                        out.append((frm, to, "object_requirement", obj_uid, target,
+                                    f"{field}: {rtype}{note}", "requirements", i))
+                elif ent:
+                    out.append((ent, to, "object_requirement", obj_uid, None,
+                                f"{field}: {rtype}{note}", "requirements", i))
+        for i, r in enumerate(self.rows["modifiers"], 1):
+            obj_uid, target_entity = r[0], r[5]
+            frm = eff(obj_uid)
+            if frm and target_entity in self.entities:
+                out.append((frm, target_entity, "modifier", obj_uid, None, r[7] or r[3], "modifiers", i))
+        produced = collections.defaultdict(set)
+        for r in self.rows["item_sources"]:
+            e = self.owner.get(r[1])
+            if e:
+                produced[r[0]].add(e)
+        seen = set()
+        for i, r in enumerate(self.rows["item_uses"], 1):
+            item_uid, obj_uid, role = r[0], r[1], r[2]
+            if role != "consume":
+                continue
+            to = eff(obj_uid)
+            if not to:
+                continue
+            for frm in produced.get(item_uid, ()):
+                k = (frm, to, item_uid, obj_uid)
+                if k not in seen:
+                    seen.add(k)
+                    out.append((frm, to, "item_flow", obj_uid, item_uid, r[3], "item_uses", i))
+
+    # ---------- typed tables ----------
+    def typed_tables(self):
+        lvl = {}
+        for r in self.rows["requirements"]:
+            if r[2] == "Level" and r[1] == "Requirements" and r[3] == self.owner.get(r[0]) and r[4] is not None:
+                lvl[r[0]] = max(lvl.get(r[0], 0), r[4])
+        for o in self.objects:
+            raw, t, jp = o["raw"], o["type"], o["json_path"]
+            if t == "Item":
+                sf = raw.get("SellsFor") or {}
+                self.rows["items"].append(
+                    (o["uid"], sf.get("Currency"), num(sf.get("Quantity")),
+                     json.dumps([k.split(":")[-1] for k in (raw.get("Capabilities") or {})]),
+                     1 if raw.get("IgnoreCompletion") else 0, self.sfid, jp))
+            elif t == "Enemy":
+                self.rows["monsters"].append(
+                    (o["uid"], json.dumps({e["Key"].split(":")[-1]: e["Value"] for e in raw.get("Levels") or []}),
+                     raw.get("DamageType"), raw.get("Element"), self.sfid, jp))
+            elif t == "ShopPurchase":
+                sub = raw.get("Subcategory")
+                self.rows["shop_purchases"].append(
+                    (o["uid"], None, sub, raw.get("DefaultBuyLimit"),
+                     1 if raw.get("AllowBulkPurchase") else 0, self.sfid, jp))
+            if t.endswith("Recipe"):
+                interval = raw.get("BaseInterval")
+                self.rows["recipes"].append(
+                    (o["uid"], t, o["entity"], raw.get("Category") or raw.get("Location"),
+                     raw.get("Subcategory"), num(raw.get("BaseExperience")), num(interval),
+                     lvl.get(o["uid"]), self.sfid, jp))
+
+
+def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
+    game_dir = pck.find_game_dir(game_dir)
+    exe = os.path.join(game_dir, "Melvor2.exe")
+    info = pck.read_index(exe)
+    raw = pck.read_file(info, DATA_PACKAGE)
+    sha = hashlib.sha256(raw).hexdigest()
+    data = json.loads(raw.decode("utf-8-sig"))
+    entry = info.entries[DATA_PACKAGE]
+
+    os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
+    if keep_extract:
+        ext_dir = os.path.join(os.path.dirname(os.path.abspath(db_path)), "extracted")
+        os.makedirs(ext_dir, exist_ok=True)
+        with open(os.path.join(ext_dir, "MelvorBase.json"), "wb") as f:
+            f.write(raw)
+
+    tmp = db_path + ".tmp"
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    db = sqlite3.connect(tmp)
+    db.executescript(SCHEMA)
+    origin = "Melvor Idle 2 game install (read-only)"
+    db.execute("INSERT INTO source_files VALUES (1,?,?,?,?,?,?,?)",
+               ("res://" + DATA_PACKAGE, exe, f"Godot PCK v{info.format_version} embedded in executable",
+                entry.offset, entry.size, sha, origin))
+
+    L = Loader(data, 1)
+    L.build_templates()
+    L.load_objects()
+    L.load_entities()
+    L.collect_path_values()
+    L.process()
+    L.infer_owners()
+    L.typed_tables()
+    L.skill_links()
+
+    st = os.stat(exe)
+    meta = {
+        "game": "Melvor Idle 2",
+        "game_dir": game_dir,
+        "executable": exe,
+        "executable_size": st.st_size,
+        "executable_mtime": datetime.datetime.fromtimestamp(st.st_mtime).isoformat(timespec="seconds"),
+        "godot_version": info.godot_version,
+        "data_namespace": data.get("Namespace"),
+        "data_package": "res://" + DATA_PACKAGE,
+        "data_package_sha256": sha,
+        "built_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "sourcing_rule": "All rows come from the Melvor Idle 2 install. No data from the original "
+                         "Melvor Idle, any wiki, or the web.",
+        "unclassified_item_paths": json.dumps(
+            [{"type": t, "path": p, "count": n} for (t, p), n in L.unclassified_item_paths.most_common()]),
+    }
+    db.executemany("INSERT INTO meta VALUES (?,?)", [(k, str(v)) for k, v in meta.items()])
+    db.executemany("INSERT INTO entities VALUES (?,?,?,?,1,?)",
+                   [(e["id"], e["name"], e["is_skill"], e["config_keys"], e["json_path"])
+                    for e in L.entities.values()])
+    db.executemany(
+        "INSERT INTO objects VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
+        [(o["uid"], o["type"], o["id"], o["ref"], o["name"], o["name_is_id"], o["description"], o["icon"],
+          o["entity"], o["entity_basis"], o["about_entity"], o["registered"],
+          json.dumps(o["raw"], ensure_ascii=False), o["json_path"]) for o in L.objects])
+    db.executemany("INSERT INTO objects_fts(rowid,name,id,type,description) VALUES (?,?,?,?,?)",
+                   [(o["uid"], o["name"], re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", o["id"]), o["type"],
+                     o["description"] or "") for o in L.objects])
+    db.executemany("INSERT INTO drop_tables VALUES (?,?,?,?,?,?,?,1,?)",
+                   [(t["id"], t["owner_uid"], t["label"], t["kind"], t["roll_chance"], t["roll_chance_field"],
+                     t["total_weight"], t["json_path"]) for t in L.drop_tables.values()])
+    simple = {
+        "entity_members": 6, "items": 7, "monsters": 6, "recipes": 10, "shop_purchases": 7,
+    }
+    for table, n in simple.items():
+        db.executemany(f"INSERT INTO {table} VALUES ({','.join('?' * n)})", L.rows[table])
+    auto = {"item_sources": 12, "item_uses": 7, "currency_amounts": 8, "requirements": 11,
+            "modifiers": 11, "edges": 6, "entity_refs": 5, "unresolved_refs": 8, "skill_links": 8}
+    for table, n in auto.items():
+        db.executemany(f"INSERT INTO {table} VALUES (NULL,{','.join('?' * n)})", L.rows[table])
+    # shop category comes from the subcategory object where the file gives one
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
+    if os.path.exists(db_path):
+        os.remove(db_path)
+    os.replace(tmp, db_path)
+    return report(db_path)
+
+
+def report(db_path):
+    db = sqlite3.connect(db_path)
+    lines = []
+    for t in ("objects", "entities", "items", "monsters", "recipes", "shop_purchases", "drop_tables",
+              "item_sources", "item_uses", "requirements", "modifiers", "edges", "unresolved_refs",
+              "skill_links"):
+        lines.append(f"{t:18} {db.execute(f'SELECT count(*) FROM {t}').fetchone()[0]}")
+    unknown = db.execute("SELECT count(*) FROM items i WHERE NOT EXISTS "
+                         "(SELECT 1 FROM item_sources s WHERE s.item_uid=i.object_uid)").fetchone()[0]
+    lines.append(f"items with no acquisition source in the game files: {unknown}")
+    db.close()
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--game-dir", help="Melvor Idle 2 install folder (contains Melvor2.exe)")
+    ap.add_argument("--db", default=os.path.join("data", "melvor2.db"))
+    args = ap.parse_args(argv)
+    print(build(args.game_dir, args.db))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
