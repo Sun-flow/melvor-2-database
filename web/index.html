@@ -8,13 +8,13 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="view-player">
 <a class="skip" href="#view">Skip to content</a>
 <header class="top">
   <a class="brand" href="#/">Melvor Idle 2 Explorer</a>
   <div class="searchbox" role="search">
     <input id="q" type="search" autocomplete="off" spellcheck="false"
-           placeholder="Search all objects  ( / )" aria-label="Search all objects"
+           placeholder="Search items, monsters, skills…  ( / )" aria-label="Search everything"
            aria-controls="q-results" aria-expanded="false">
     <div id="q-results" class="dropdown" role="listbox" hidden></div>
   </div>
@@ -24,8 +24,13 @@
     <a href="#/list?type=Enemy" data-nav="monsters">Monsters</a>
     <a href="#/list?type=ShopPurchase" data-nav="shop">Shop</a>
     <a href="#/graph" data-nav="graph">Graph</a>
+    <a href="#/glossary" data-nav="glossary">Glossary</a>
     <a href="#/quality" data-nav="quality">Data quality</a>
   </nav>
+  <div class="viewswitch" role="group" aria-label="How much detail to show">
+    <button type="button" data-mode="player" aria-pressed="true" title="Plain words, the essentials">Player view</button>
+    <button type="button" data-mode="data" aria-pressed="false" title="Adds ids, raw names and where each fact was read from">Data view</button>
+  </div>
 </header>
 <main id="view" tabindex="-1"></main>
 <noscript><p style="padding:1rem">This explorer needs JavaScript.</p></noscript>
