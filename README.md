@@ -102,6 +102,8 @@ content is never committed or shared with this project: it belongs to the game.
 ## More documentation
 
 - [Using the explorer](docs/using-the-explorer.md): a page-by-page guide for players.
+- [Term map](docs/term-map.md): every internal name the explorer replaces, and the plain
+  wording shown instead.
 - [Data dictionary](docs/data-dictionary.md): every table and column in the database,
   with example queries.
 - [For game designers](docs/for-game-designers.md): using the database as a design
