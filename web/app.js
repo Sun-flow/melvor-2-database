@@ -1,8 +1,32 @@
 /* Melvor Idle 2 Explorer front end. Vanilla JS, no external requests.
-   Everything shown comes from the local /api/ endpoints; all text is inserted
-   as DOM text nodes (never innerHTML), so it is escaped by construction. */
+   Every fact about the game shown here comes from the local /api/ endpoints; this file
+   only relabels, groups and formats those facts. All text is inserted as DOM text nodes
+   (never innerHTML), so it is escaped by construction.
+
+   Two views share one DOM: "Player view" (default) and "Data view". Anything technical is
+   rendered with data-view="data" and hidden by a class on <body>, so nothing is removed. */
 (function () {
   'use strict';
+
+  // ---------------------------------------------------------------- view mode
+  const MODE_KEY = 'm2explorer.view';
+  let mode = 'player';
+  try { if (localStorage.getItem(MODE_KEY) === 'data') mode = 'data'; } catch (e) { /* storage unavailable */ }
+  function applyMode() {
+    document.body.classList.toggle('view-player', mode === 'player');
+    document.body.classList.toggle('view-data', mode === 'data');
+    document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    document.querySelectorAll('[data-dtitle]').forEach((el) => {
+      if (mode === 'data') el.setAttribute('title', el.dataset.dtitle); else el.removeAttribute('title');
+    });
+  }
+  function setMode(m) {
+    mode = m === 'data' ? 'data' : 'player';
+    try { localStorage.setItem(MODE_KEY, mode); } catch (e) { /* ignore */ }
+    applyMode();
+  }
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  applyMode();
 
   // ---------------------------------------------------------------- DOM helpers
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -23,6 +47,8 @@
       if (k === 'class') el.setAttribute('class', v);
       else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
       else el.setAttribute(k, v === true ? '' : v);
+      // data-dtitle: a tooltip that only exists in Data view (ids, raw names).
+      if (k === 'data-dtitle' && mode === 'data') el.setAttribute('title', v);
     }
   }
   function h(tag, attrs, ...kids) {
@@ -35,6 +61,8 @@
     setAttrs(el, attrs);
     return add(el, kids);
   }
+  /** Wrap content that only Data view shows. */
+  function dataOnly(...kids) { return h('span', { 'data-view': 'data' }, kids); }
 
   // ---------------------------------------------------------------- formatting
   function num(v) {
@@ -52,11 +80,20 @@
     else t = p.toPrecision(2);
     return String(parseFloat(t)) + '%';
   }
+  /** "about 1 in N" for chances below 10%. */
+  function oneIn(p) {
+    if (!(p > 0) || p >= 0.1) return null;
+    const n = 1 / p;
+    return 'about 1 in ' + (n >= 10 ? num(Math.round(n)) : String(parseFloat(n.toFixed(1))));
+  }
+  const ALWAYS = 0.9995;
+  function secs(ms) { return String(parseFloat((ms / 1000).toFixed(2))) + ' s'; }
   function qtyRange(a, b) {
     if (a == null && b == null) return '';
     if (a == null || b == null || a === b) return num(a == null ? b : a);
     return num(a) + '–' + num(b);
   }
+  function plural(n, one, many) { return num(n) + ' ' + (n === 1 ? one : (many || one + 's')); }
   function hashHue(str) {
     let x = 0;
     for (let i = 0; i < str.length; i++) x = (x * 31 + str.charCodeAt(i)) >>> 0;
@@ -66,6 +103,16 @@
     if (typeof text !== 'string') return text == null ? fallback : text;
     try { return JSON.parse(text); } catch (e) { return fallback; }
   }
+  /** "SkipStepChance" -> "Skip step chance". Only re-spaces a name that is in the data. */
+  function splitWords(name) {
+    const w = String(name).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').split(' ');
+    return [w[0]].concat(w.slice(1).map((x) => (x === x.toUpperCase() ? x : x.toLowerCase()))).join(' ');
+  }
+  function capFirst(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
+
+  // ---------------------------------------------------------------- labels (from /api/labels)
+  let LAB = { types: {}, methods: {}, ways: [], link_kinds: {}, glossary: [], note: '' };
+  let labelsLoaded = false;
 
   const METHOD_HUE = {
     monster_drop: 5, dungeon_reward: 28, open_container: 48, shop: 95, quest_reward: 150,
@@ -73,13 +120,21 @@
   };
   const KINDS = ['level_requirement', 'object_requirement', 'modifier', 'item_flow'];
   const KIND_HUE = { level_requirement: 205, object_requirement: 150, modifier: 285, item_flow: 40 };
-  // Wording of the four link kinds, as defined by the backend contract.
-  const KIND_TEXT = {
-    level_requirement: 'the listed object requires a level in the "from" skill.',
-    object_requirement: 'the listed object requires something (shown as "via") owned by the "from" skill.',
-    modifier: 'the listed object, owned by the "from" skill, grants a bonus applying to the "to" skill.',
-    item_flow: 'the item shown as "via", produced by the "from" skill, is consumed by the listed object in the "to" skill.',
-  };
+
+  /** Plain label for a type name or an object summary. */
+  function typeLabel(t, entName) {
+    if (t && typeof t === 'object') { entName = t.entity_name; t = t.type; }
+    if (t === 'ArtisanRecipe' && entName) return entName + ' recipe';
+    return LAB.types[t] || t || '';
+  }
+  function methodLabel(m) { return LAB.methods[m] || m; }
+  function kindLabel(k) { return (LAB.link_kinds[k] && LAB.link_kinds[k].label) || k; }
+  // Singular wording for the link-kind labels (wording only; unknown labels are used as given).
+  const ONE_KIND = { 'level gates': 'level gate', 'other gates': 'other gate', bonuses: 'bonus', 'items supplied': 'item supplied' };
+  function kindsSummary(kinds) {
+    return KINDS.filter((k) => kinds[k]).concat(Object.keys(kinds).filter((k) => KINDS.indexOf(k) < 0))
+      .map((k) => { const l = kindLabel(k).toLowerCase(); return num(kinds[k]) + ' ' + (kinds[k] === 1 && ONE_KIND[l] ? ONE_KIND[l] : l); }).join(', ');
+  }
 
   // ---------------------------------------------------------------- small components
   function badge(text, hue, cls) {
@@ -87,9 +142,24 @@
     b.style.setProperty('--h', String(hue));
     return b;
   }
-  const typeBadge = (t) => badge(t, hashHue(t), 'type');
-  const methodBadge = (m) => badge(m, METHOD_HUE[m] != null ? METHOD_HUE[m] : hashHue(m));
-  const kindBadge = (k, n) => badge(n == null ? k : k + ' ' + num(n), KIND_HUE[k] != null ? KIND_HUE[k] : hashHue(k));
+  /** Raw name shown next to a plain label, Data view only. */
+  function rawName(raw, label) { return raw && raw !== label ? h('span', { class: 'raw', 'data-view': 'data' }, raw) : null; }
+  function typeBadge(t, entName) {
+    const raw = t && typeof t === 'object' ? t.type : t;
+    const label = typeLabel(t, entName);
+    return add(badge(label, hashHue(raw || ''), 'type'), [rawName(raw, label)]);
+  }
+  function methodBadge(m) {
+    return add(badge(methodLabel(m), METHOD_HUE[m] != null ? METHOD_HUE[m] : hashHue(m)), [rawName(m, methodLabel(m))]);
+  }
+  function kindBadge(k, n) {
+    const label = kindLabel(k);
+    return add(badge(n == null ? label : label + ' ' + num(n), KIND_HUE[k] != null ? KIND_HUE[k] : hashHue(k)), [rawName(k, label)]);
+  }
+  /** Small "?" that opens the glossary at a term. */
+  function gloss(term) {
+    return h('a', { class: 'gloss', href: '#/glossary?t=' + encodeURIComponent(term), title: 'What does "' + term + '" mean?', 'aria-label': 'Glossary: ' + term }, '?');
+  }
 
   function hrefObj(o) { return (o.type === 'Item' ? '#/item/' : '#/object/') + o.uid; }
   function hrefList(p) {
@@ -99,27 +169,43 @@
   }
   function objLink(o, opt) {
     if (!o) return h('span', { class: 'muted' }, '(none)');
-    const out = [h('a', { href: hrefObj(o), title: o.type + ' ' + o.id }, o.name)];
-    if (opt && opt.type) out.push(' ', typeBadge(o.type));
+    const out = [h('a', { href: hrefObj(o), 'data-dtitle': o.type + ' ' + o.id }, o.name)];
+    if (opt && opt.type) out.push(' ', typeBadge(o));
+    if (opt && opt.kind) out.push(' ', h('span', { class: 'muted small' }, typeLabel(o)));
     return out;
+  }
+  // A sentence from the API as linkable parts: plain text, object links and skill links.
+  function rich(x) {
+    if (!x || !Array.isArray(x.parts)) return x ? x.text || '' : '';
+    return x.parts.map((p) => (p.uid != null ? objLink({ uid: p.uid, type: p.type, id: p.id || '', name: p.t })
+      : p.entity ? skillLink(p.entity, p.t) : p.t));
   }
   function skillLink(id, name) {
     if (!id) return null;
-    return h('a', { href: '#/skill/' + id, title: id }, name || id);
+    return h('a', { href: '#/skill/' + id, 'data-dtitle': id }, name || id.split(':').pop());
   }
-  /** Small "src" affordance that reveals where in the game data a row came from. */
+  function belongsLink(o) { return o && o.entity ? skillLink(o.entity, o.entity_name) : ''; }
+  function notListed(small) {
+    return h('span', { class: 'flag' + (small ? ' small' : '') }, 'Not listed in the game', gloss('Not listed in the game'));
+  }
+  /** Small "src" affordance (Data view) that reveals where in the game data a row came from. */
   function srcTag(path, extra) {
     if (!path && !extra) return null;
-    return h('details', { class: 'src' },
-      h('summary', { title: 'Show location in the game data file' }, 'src'),
+    return h('details', { class: 'src', 'data-view': 'data' },
+      h('summary', { title: 'Show where this was read from in the game data file' }, 'src'),
       extra ? h('span', { class: 'path' }, 'field: ' + extra) : null,
       path ? h('span', { class: 'path' }, path) : null);
   }
-  function derived(text) { return h('span', { class: 'derived' }, text); }
+  function derived(text) { return h('span', { class: 'derived', 'data-view': 'data' }, text); }
 
   function section(title, count, ...kids) {
     return h('section', null,
-      h('h2', null, title, count != null ? h('span', { class: 'count' }, count) : null), kids);
+      h('h2', null, title, count != null && count !== '' ? h('span', { class: 'count' }, count) : null), kids);
+  }
+  function dataSection(title, count, ...kids) {
+    const el = section(title, count, kids);
+    el.setAttribute('data-view', 'data');
+    return el;
   }
   /** <details> block; `body` may be a function, evaluated on first open (lazy). */
   function fold(summaryKids, body, open, cls) {
@@ -135,19 +221,34 @@
     d.addEventListener('toggle', () => { if (d.open) fill(); });
     return d;
   }
-  /** cols: [{h, c(row) -> node|string, cls}] */
-  function table(cols, rows) {
-    return h('div', { class: 'tw' }, h('table', null,
-      h('thead', null, h('tr', null, cols.map((c) => h('th', { class: c.cls, scope: 'col' }, c.h)))),
-      h('tbody', null, rows.map((r) => h('tr', null, cols.map((c) => h('td', { class: c.cls }, c.c(r))))))));
+  /** Fill `box` with the first `cap` rendered items and a "Show all N" button for the rest. */
+  function capped(box, items, render, cap) {
+    cap = cap || 10;
+    add(box, items.slice(0, cap).map(render));
+    if (items.length <= cap) return box;
+    const btn = h('button', { type: 'button', class: 'more', onclick: () => { add(box, items.slice(cap).map(render)); btn.remove(); } },
+      'Show all ' + num(items.length));
+    return [box, btn];
+  }
+  /** cols: [{h, c(row) -> node|string, cls, dv}] ; dv marks a Data-view-only column. cap: rows shown before "Show all". */
+  function table(cols, rows, cap) {
+    cols = cols.filter(Boolean);
+    const dv = (c) => (c.dv ? 'data' : null);
+    const body = h('tbody');
+    const out = capped(body, rows, (r) => h('tr', null, cols.map((c) => h('td', { class: c.cls, 'data-view': dv(c) }, c.c(r)))), cap || 1e9);
+    const tw = h('div', { class: 'tw' }, h('table', null,
+      h('thead', null, h('tr', null, cols.map((c) => h('th', { class: c.cls, scope: 'col', 'data-view': dv(c) }, c.h)))), body));
+    return Array.isArray(out) ? [tw, out[1]] : tw;
   }
   function kv(pairs) {
     const dl = h('dl', { class: 'kv' });
-    for (const [k, v, mono] of pairs) {
+    for (const p of pairs) {
+      if (!p) continue;
+      const [k, v, mono, dvOnly] = p;
       if (v == null || v === '') continue;
-      add(dl, [h('dt', null, k), h('dd', { class: mono ? 'mono' : null }, v)]);
+      add(dl, [h('dt', { 'data-view': dvOnly ? 'data' : null }, k), h('dd', { class: mono ? 'mono' : null, 'data-view': dvOnly ? 'data' : null }, v)]);
     }
-    return dl;
+    return dl.childNodes.length ? dl : null;
   }
   function groupBy(rows, fn) {
     const m = new Map();
@@ -159,6 +260,12 @@
     return m;
   }
   function stateBox(text, cls) { return h('div', { class: 'state' + (cls ? ' ' + cls : ''), role: 'status' }, text); }
+  /** Quiet link at the end of a detail page (Player view) that switches to Data view. */
+  function techLink() {
+    return h('p', { class: 'techlink', 'data-view': 'player' },
+      h('button', { type: 'button', class: 'linkbtn', onclick: () => setMode('data') }, 'Show technical details'),
+      h('span', { class: 'muted small' }, ' (ids, where each fact was read from, raw data)'));
+  }
 
   // ---------------------------------------------------------------- API
   class ApiError extends Error {
@@ -213,7 +320,7 @@
     const name = parts[0] || 'home';
     const pages = {
       home: pageHome, search: pageSearch, item: pageObject, object: pageObject, skills: pageSkills,
-      skill: pageSkill, list: pageList, graph: pageGraph, quality: pageQuality,
+      skill: pageSkill, list: pageList, graph: pageGraph, quality: pageQuality, glossary: pageGlossary,
     };
     let navKey = name;
     if (name === 'list') navKey = { Item: 'items', Enemy: 'monsters', ShopPurchase: 'shop' }[params.type] || '';
@@ -226,15 +333,20 @@
     const fn = pages[name];
     if (!fn) { setTitle('Not found'); view.replaceChildren(notFound('No such page: ' + location.hash)); return; }
     try {
+      if (!labelsLoaded) {
+        // Plain-language labels; pages still work (with raw names) if this fails.
+        try { LAB = Object.assign(LAB, await cached('labels')); labelsLoaded = true; } catch (e) { /* fall back to raw names */ }
+        if (ctx.stale()) return;
+      }
       const el = await fn(ctx);
       if (ctx.stale()) return;
       if (el) view.replaceChildren(el);
     } catch (e) {
       if (ctx.stale()) return;
-      if (e instanceof ApiError && e.status === 404) { setTitle('Not found'); view.replaceChildren(notFound('The API has no record for ' + location.hash.slice(1) + '.')); }
+      if (e instanceof ApiError && e.status === 404) { setTitle('Not found'); view.replaceChildren(notFound('Nothing was found for ' + location.hash.slice(1) + '.')); }
       else {
         setTitle('Error');
-        view.replaceChildren(h('div', null, h('h1', null, 'Error'), stateBox(e && e.message ? e.message : String(e), 'error')));
+        view.replaceChildren(h('div', null, h('h1', null, 'Something went wrong'), stateBox(e && e.message ? e.message : String(e), 'error')));
         if (!(e instanceof ApiError)) console.error(e);
       }
     }
@@ -244,6 +356,10 @@
   }
 
   // ---------------------------------------------------------------- header search
+  function goSearch(text) {
+    const target = '#/search?' + qs({ q: text });
+    if (location.hash === target) route(); else location.hash = target;
+  }
   (function initSearch() {
     const input = document.getElementById('q');
     const box = document.getElementById('q-results');
@@ -264,7 +380,7 @@
       if (my !== seq || input.value.trim() !== text) return;
       sel = -1;
       const rows = res.results.map((r) => h('a', { href: hrefObj(r), role: 'option' },
-        h('span', { class: 'grow' }, r.name), typeBadge(r.type)));
+        h('span', { class: 'grow' }, r.name), typeBadge(r)));
       box.replaceChildren(...(rows.length ? rows : [h('div', { class: 'note' }, 'No matches.')]),
         h('a', { href: '#/search?' + qs({ q: text }), role: 'option' }, h('span', { class: 'grow muted' }, 'All results for "' + text + '"')));
       open();
@@ -296,24 +412,81 @@
   // ---------------------------------------------------------------- home
   async function pageHome() {
     setTitle('');
-    const d = await cached('meta');
+    const [d, sk] = await Promise.all([cached('meta'), cached('skills')]);
     const m = d.meta || {};
     const skip = { sourcing_rule: 1, unclassified_item_paths: 1 };
-    return h('div', null,
+    const nOf = (t) => { const r = (d.types || []).find((x) => x.type === t); return r ? r.n : 0; };
+    const skills = sk.entities.filter((e) => e.is_skill);
+    const others = sk.entities.filter((e) => !e.is_skill && e.object_count > 0);
+    const big = h('input', { type: 'search', class: 'bigsearch', autocomplete: 'off', spellcheck: 'false',
+      placeholder: 'Search for an item, monster, skill, shop purchase…', 'aria-label': 'Search everything',
+      onkeydown: (e) => { if (e.key === 'Enter' && big.value.trim()) goSearch(big.value.trim()); } });
+    const entry = (href, title, n, text) => h('a', { class: 'entry', href }, h('b', null, title),
+      n ? h('span', { class: 'n' }, num(n)) : null, h('span', { class: 'what' }, text));
+    return h('div', { class: 'home' },
       h('h1', null, 'Melvor Idle 2 Explorer'),
-      h('p', { class: 'muted' }, 'Local, read-only browser for the data extracted from the installed game files.'),
-      m.sourcing_rule ? h('div', { class: 'callout' }, h('b', null, 'Sourcing rule. '), m.sourcing_rule) : null,
-      section('Database contents', null,
+      h('p', { class: 'lead' }, 'Look up how to get an item, what a monster drops, and what each skill unlocks.'),
+      h('div', { class: 'bigsearch-row' }, big,
+        h('button', { type: 'button', class: 'btn primary', onclick: () => { if (big.value.trim()) goSearch(big.value.trim()); else big.focus(); } }, 'Search')),
+      h('div', { class: 'entries' },
+        entry(hrefList({ type: 'Item' }), 'Browse items', nOf('Item'), 'How to make, gather, fight for or buy each one.'),
+        entry(hrefList({ type: 'Enemy' }), 'Browse monsters', nOf('Enemy'), 'Where they are found and what they drop.'),
+        entry(hrefList({ type: 'ShopPurchase' }), 'Browse the shop', nOf('ShopPurchase'), 'What each purchase costs, needs and gives.'),
+        entry('#/skills', 'All skills', skills.length, 'What you can do at each level, and what it unlocks.')),
+      section('Skills', null,
+        h('div', { class: 'chips' }, skills.map((e) => h('a', { class: 'pill', href: '#/skill/' + e.id, 'data-dtitle': e.id }, e.name)))),
+      others.length ? section('Other parts of the game', null,
+        h('div', { class: 'chips' }, others.map((e) => h('a', { class: 'pill', href: '#/skill/' + e.id, 'data-dtitle': e.id }, e.name)))) : null,
+      section('Where this information comes from', null,
+        h('p', { class: 'prose' }, 'Everything shown here was read from the ', m.game || 'game', ' files installed on this computer, and nothing else. ',
+          m.sourcing_rule || '', ' The explorer rewords and groups what it finds, and where it works a figure out itself (such as a chance per kill) it says how. ',
+          'Words used on these pages are explained in the ', h('a', { href: '#/glossary' }, 'glossary'), '. ',
+          'What the game files do not say is listed under ', h('a', { href: '#/quality' }, 'Data quality'), '.'),
+        m.built_at ? h('p', { class: 'muted small' }, 'Game data read on ' + String(m.built_at).replace('T', ' at ') + '.') : null),
+      h('p', { class: 'techlink', 'data-view': 'player' },
+        h('button', { type: 'button', class: 'linkbtn', onclick: () => setMode('data') }, 'Show technical details'),
+        h('span', { class: 'muted small' }, ' (database contents, source files)')),
+      dataSection('Database contents', null,
         h('div', { class: 'tiles' }, Object.keys(d.tables || {}).map((t) => h('div', { class: 'tile' }, h('b', null, num(d.tables[t])), h('span', null, t))))),
-      section('Build', null, kv(Object.keys(m).filter((k) => !skip[k]).map((k) => [k, m[k], true]))),
-      section('Source files', (d.source_files || []).length,
+      dataSection('Build', null, kv(Object.keys(m).filter((k) => !skip[k]).map((k) => [k, m[k], true]))),
+      dataSection('Source files', (d.source_files || []).length,
         (d.source_files || []).map((f) => kv([
           ['archive path', f.archive_path, true], ['container', f.container, true], ['container kind', f.container_kind],
           ['byte offset', f.byte_offset != null ? num(f.byte_offset) : null, true], ['size (bytes)', f.size != null ? num(f.size) : null, true],
           ['sha256', f.sha256, true], ['origin', f.origin], ['built at', m.built_at, true]]))),
-      section('Browse by type', (d.types || []).length,
+      dataSection('Browse by type', (d.types || []).length,
         h('ul', { class: 'cols' }, (d.types || []).map((t) => h('li', null,
-          h('a', { href: hrefList({ type: t.type }) }, t.type), h('span', { class: 'n' }, num(t.n)))))));
+          h('a', { href: hrefList({ type: t.type }), 'data-dtitle': t.type }, typeLabel(t.type), rawName(t.type, typeLabel(t.type))), h('span', { class: 'n' }, num(t.n)))))));
+  }
+
+  // ---------------------------------------------------------------- glossary
+  async function pageGlossary(ctx) {
+    setTitle('Glossary');
+    const want = (ctx.params.t || '').toLowerCase();
+    let target = null;
+    const el = h('div', { class: 'glossary' },
+      h('h1', null, 'Glossary'),
+      h('p', { class: 'lead' }, 'What the words on these pages mean.'),
+      LAB.note ? h('p', { class: 'explain' }, LAB.note) : null,
+      !LAB.glossary.length ? stateBox('The glossary could not be loaded.') : null,
+      h('dl', { class: 'gl' }, LAB.glossary.map((g) => {
+        const dt = h('dt', { tabindex: '-1' }, g.term);
+        const hit = want && g.term.toLowerCase() === want;
+        if (hit) target = dt;
+        return h('div', { class: 'gl-row' + (hit ? ' hit' : '') }, dt,
+          h('dd', null, rich(g),
+            h('div', { class: 'gl-data', 'data-view': 'data' },
+              h('div', null, h('span', { class: 'lbl' }, 'Name in the data '), h('code', null, g.data_name)),
+              h('div', null, h('span', { class: 'lbl' }, 'Basis '), g.basis))));
+      })),
+      LAB.ways.length ? section('Ways to get an item', null,
+        h('p', { class: 'explain' }, 'Item pages sort every source of an item into these groups.'),
+        h('dl', { class: 'gl' }, LAB.ways.map((w) => h('div', { class: 'gl-row' }, h('dt', null, w.label),
+          h('dd', null, w.blurb, h('div', { class: 'gl-data', 'data-view': 'data' },
+            h('span', { class: 'lbl' }, 'Methods in the data '), w.methods.map((x) => [h('code', null, x), ' '])))))) ) : null,
+      techLink());
+    if (target) setTimeout(() => { if (!ctx.stale()) { target.scrollIntoView({ block: 'center' }); target.focus({ preventScroll: true }); } }, 0);
+    return el;
   }
 
   // ---------------------------------------------------------------- search
@@ -326,22 +499,25 @@
     const [res, meta] = await Promise.all([
       text ? api('search?' + qs({ q: text, type, limit: 300 })) : Promise.resolve({ results: [] }), cached('meta')]);
     const rows = res.results;
-    const sel = h('select', { 'aria-label': 'Type filter', onchange: () => { location.hash = '#/search?' + qs({ q: text, type: sel.value }); } },
-      h('option', { value: '' }, 'All types'),
-      meta.types.map((t) => h('option', { value: t.type, selected: t.type === type }, t.type + ' (' + t.n + ')')));
+    const sel = h('select', { 'aria-label': 'Kind of thing', onchange: () => { location.hash = '#/search?' + qs({ q: text, type: sel.value }); } },
+      h('option', { value: '' }, 'Everything'), typeOptions(meta, type));
     const groups = groupBy(rows, (r) => r.type);
     return h('div', null,
       h('h1', null, 'Search results'),
-      h('div', { class: 'subtitle' }, text ? ['for "', text, '" · ', rows.length + (rows.length >= 300 ? ' results (limit 300 reached)' : ' results')] : 'Type a query in the search box.'),
-      h('div', { class: 'filters' }, h('label', null, 'Type', sel)),
+      h('div', { class: 'subtitle' }, text ? ['for "', text, '" · ', rows.length + (rows.length >= 300 ? ' results (only the first 300 are shown)' : rows.length === 1 ? ' result' : ' results')] : 'Type something in the search box.'),
+      h('div', { class: 'filters' }, h('label', null, 'Show only', sel)),
       text && !rows.length ? stateBox('No matches.') : null,
-      Array.from(groups, ([t, list]) => section(t, list.length, table([
-        { h: 'Name', c: (r) => [h('a', { href: hrefObj(r) }, r.name), r.name_is_id ? h('span', { class: 'muted small' }, ' (name is the id)') : null] },
-        { h: 'Id', cls: 'mono', c: (r) => r.id },
-        { h: 'Owner', c: (r) => (r.entity ? skillLink(r.entity, r.entity.split(':').pop()) : '') },
+      Array.from(groups, ([t, list]) => section([typeLabel(t), rawName(t, typeLabel(t))], list.length, table([
+        { h: 'Name', c: (r) => [h('a', { href: hrefObj(r) }, r.name), r.name_is_id ? h('span', { class: 'muted small' }, ' (no display name in the game data)') : null] },
+        { h: 'Id', cls: 'mono', dv: true, c: (r) => r.id },
+        { h: 'Belongs to', c: (r) => belongsLink(r) },
         { h: 'Description', c: (r) => r.description || '' },
-        { h: '', c: (r) => (r.registered ? '' : h('span', { class: 'flag' }, 'not registered')) },
-      ], list))));
+        { h: '', dv: true, c: (r) => (r.registered ? '' : notListed(true)) },
+      ], list, 25))));
+  }
+  function typeOptions(meta, current) {
+    return meta.types.map((t) => ({ t, label: typeLabel(t.type) })).sort((a, b) => a.label.localeCompare(b.label))
+      .map((x) => h('option', { value: x.t.type, selected: x.t.type === current }, x.label + ' (' + num(x.t.n) + ')'));
   }
 
   // ---------------------------------------------------------------- list
@@ -349,60 +525,59 @@
     const p = ctx.params;
     const limit = 100;
     const offset = Math.max(0, parseInt(p.offset || '0', 10) || 0);
-    setTitle((p.type || 'All objects') + ' list');
+    const title = p.type ? typeLabel(p.type) : 'Everything';
+    setTitle('Browse: ' + title);
     const [d, meta, skills] = await Promise.all([
       api('list?' + qs({ type: p.type, entity: p.entity, q: p.q, offset, limit })), cached('meta'), cached('skills')]);
     const go = (np) => { location.hash = hrefList(Object.assign({ type: p.type, entity: p.entity, q: p.q }, np)); };
     const typeSel = h('select', { onchange: () => go({ type: typeSel.value, offset: null }) },
-      h('option', { value: '' }, 'All types'),
-      meta.types.map((t) => h('option', { value: t.type, selected: t.type === p.type }, t.type + ' (' + t.n + ')')));
+      h('option', { value: '' }, 'Everything'), typeOptions(meta, p.type));
     const entSel = h('select', { onchange: () => go({ entity: entSel.value, offset: null }) },
-      h('option', { value: '' }, 'Any owner'),
-      skills.entities.map((e) => h('option', { value: e.id, selected: e.id === p.entity }, e.name + ' (' + e.object_count + ')')));
+      h('option', { value: '' }, 'Any skill or system'),
+      skills.entities.map((e) => h('option', { value: e.id, selected: e.id === p.entity }, e.name + ' (' + num(e.object_count) + ')')));
     let timer = 0;
     const qIn = h('input', { type: 'search', value: p.q || '', placeholder: 'Name contains…', id: 'list-q',
       oninput: () => { clearTimeout(timer); timer = setTimeout(() => go({ q: qIn.value.trim(), offset: null }), 300); } });
     const pager = () => h('div', { class: 'pager' },
       offset > 0 ? h('a', { href: hrefList(Object.assign({}, p, { offset: Math.max(0, offset - limit) || null })) }, '← Previous') : h('span', { class: 'off' }, '← Previous'),
-      h('span', { class: 'muted' }, d.total ? (offset + 1) + '–' + Math.min(offset + limit, d.total) + ' of ' + num(d.total) : '0 of 0'),
+      h('span', { class: 'muted' }, d.total ? num(offset + 1) + '–' + num(Math.min(offset + limit, d.total)) + ' of ' + num(d.total) : '0 of 0'),
       offset + limit < d.total ? h('a', { href: hrefList(Object.assign({}, p, { offset: offset + limit })) }, 'Next →') : h('span', { class: 'off' }, 'Next →'));
+    const ent = p.entity ? skills.entities.find((e) => e.id === p.entity) : null;
     const el = h('div', null,
-      h('h1', null, p.type || 'All objects'),
-      h('div', { class: 'subtitle' }, num(d.total) + ' objects', p.entity ? [' · owner ', skillLink(p.entity, p.entity)] : null),
-      h('div', { class: 'filters' }, h('label', null, 'Type', typeSel), h('label', null, 'Owner entity', entSel), h('label', null, 'Name filter', qIn)),
+      h('h1', null, 'Browse: ', title, rawName(p.type, title)),
+      h('div', { class: 'subtitle' }, num(d.total) + ' found', p.entity ? [' · belonging to ', skillLink(p.entity, ent ? ent.name : null)] : null),
+      h('div', { class: 'filters' }, h('label', null, 'Kind of thing', typeSel), h('label', null, 'Belongs to', entSel), h('label', null, 'Name', qIn)),
       pager(),
       d.rows.length ? table([
         { h: 'Name', c: (r) => h('a', { href: hrefObj(r) }, r.name) },
-        { h: 'Type', c: (r) => typeBadge(r.type) },
-        { h: 'Id', cls: 'mono', c: (r) => r.id },
-        { h: 'Owner', c: (r) => (r.entity ? skillLink(r.entity, r.entity.split(':').pop()) : '') },
-        { h: '', c: (r) => (r.registered ? '' : h('span', { class: 'flag' }, 'not registered')) },
-      ], d.rows) : stateBox('No objects match these filters.'),
+        p.type && p.type !== 'ArtisanRecipe' ? null : { h: 'Kind', c: (r) => typeBadge(r) },
+        { h: 'Id', cls: 'mono', dv: true, c: (r) => r.id },
+        { h: 'Belongs to', c: (r) => belongsLink(r) },
+        { h: '', dv: true, c: (r) => (r.registered ? '' : notListed(true)) },
+      ], d.rows) : stateBox('Nothing matches these filters.'),
       d.rows.length > 20 ? pager() : null);
     if (p.q) setTimeout(() => { const i = document.getElementById('list-q'); if (i && !ctx.stale()) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0);
     return el;
   }
 
-  // ---------------------------------------------------------------- acquisition tree
-  function chanceChips(r, table) {
-    const roll = table ? table.roll_chance : r.roll_chance;
-    const rollField = table ? table.roll_chance_field : r.roll_chance_field;
-    const kind = table ? table.kind : r.table_kind;
+  // ---------------------------------------------------------------- raw acquisition tree (Data view)
+  function chanceChips(r) {
     const out = [];
-    if (r.chance != null) out.push(h('span', { class: 'chip' }, 'chance ', h('b', null, pct(r.chance))));
-    if (r.weight_share != null) out.push(h('span', { class: 'chip' }, h('b', null, pct(r.weight_share)), ' of table', r.weight != null ? ' (weight ' + num(r.weight) + ')' : ''));
+    if (r.chance_estimate != null) out.push(h('span', { class: 'chip', title: r.chance_basis || null }, 'estimate ', h('b', null, pct(r.chance_estimate))));
+    if (r.chance != null) out.push(h('span', { class: 'chip' }, 'entry chance ', h('b', null, pct(r.chance))));
+    if (r.weight_share != null) out.push(h('span', { class: 'chip' }, h('b', null, pct(r.weight_share)), ' of list', r.weight != null ? ' (weight ' + num(r.weight) + ')' : ''));
     else if (r.weight != null) out.push(h('span', { class: 'chip' }, 'weight ' + num(r.weight)));
-    if (roll != null) out.push(h('span', { class: 'chip', title: rollField ? 'from field ' + rollField : null }, 'table rolls ', h('b', null, pct(roll))));
-    if (kind) out.push(h('span', { class: 'chip k' }, kind + ' table'));
-    if (r.chance == null && r.weight_share == null && roll == null) out.push(h('span', { class: 'chip k' }, 'no chance value in data'));
+    if (r.roll_chance != null) out.push(h('span', { class: 'chip', title: r.roll_chance_field ? 'from field ' + r.roll_chance_field : null }, 'list rolled ', h('b', null, pct(r.roll_chance))));
+    if (r.table_kind) out.push(h('span', { class: 'chip k' }, r.table_kind + ' list'));
+    if (r.chance == null && r.weight_share == null && r.roll_chance == null) out.push(h('span', { class: 'chip k' }, 'no chance value in data'));
     return out;
   }
   function reqInline(reqs) {
     return reqs.map((r, i) => [i ? h('span', { class: 'muted' }, r.is_or ? ' or ' : ', ') : null,
-      h('span', { class: 'req' }, r.text), r.is_or ? h('span', { class: 'chip k', title: 'is_or flag set on this requirement' }, 'OR') : null,
-      r.field && r.field !== 'Requirements' ? h('span', { class: 'muted small' }, ' [' + r.field + ']') : null]);
+      h('span', { class: 'req' }, rich(r)),
+      r.field && r.field !== 'Requirements' ? h('span', { class: 'muted small', 'data-view': 'data' }, ' [' + r.field + ']') : null,
+      srcTag(r.json_path)]);
   }
-
   function sourceRow(src, ancestors) {
     const o = src.source;
     const qty = qtyRange(src.qty_min, src.qty_max);
@@ -418,8 +593,8 @@
       li.appendChild(h('div', { class: 'source-line' }, h('span', { class: 'lbl' }, 'Requires'), h('span', null, reqInline(src.requirements))));
     }
     if (src.locations && src.locations.length) {
-      li.appendChild(h('div', { class: 'source-line' }, h('span', { class: 'lbl' }, 'Listed in'),
-        h('span', null, src.locations.map((l, i) => [i ? ', ' : null, objLink(l), h('span', { class: 'muted small' }, ' ' + l.type)]))));
+      li.appendChild(h('div', { class: 'source-line' }, h('span', { class: 'lbl' }, 'Found in'),
+        h('span', null, src.locations.map((l, i) => [i ? ', ' : null, objLink(l, { kind: true })]))));
     }
     if (src.currencies && src.currencies.length) {
       li.appendChild(h('div', { class: 'source-line' }, h('span', { class: 'lbl' }, 'Costs'),
@@ -432,8 +607,6 @@
     }
     return li;
   }
-
-  /** A nested item inside the tree (an input of some source). */
   function itemNode(node, opt) {
     const item = node.item;
     const head = [opt.qty != null ? h('span', { class: 'nowrap' }, num(opt.qty) + ' ×') : null,
@@ -445,135 +618,337 @@
     }
     if (node.unknown) {
       return h('div', { class: 'inode-static' }, head,
-        h('span', { class: 'flag bad' }, 'Unknown: no acquisition source found in the game files'), opt.src);
+        h('span', { class: 'flag bad' }, 'Unknown: no source found in the game files'), opt.src);
     }
     const anc = opt.ancestors.concat(item ? [item.uid] : []);
     const pending = node.sources ? null : h('span', { class: 'chip k', title: 'Not loaded at this depth; expand to load.' }, 'not loaded');
-    const d = fold([head, h('span', { class: 'muted small' }, num(node.source_count) + (node.source_count === 1 ? ' source' : ' sources')),
-      pending, opt.src],
-    (bodyEl) => {
-      if (node.sources) return sourcesList(node, anc, false);
-      const wait = h('span', { class: 'muted' }, 'Loading…');
-      api('item/' + item.uid + '/tree?depth=2').then((t) => {
-        if (pending) pending.remove();
-        bodyEl.replaceChildren(...(t.unknown
-          ? [h('span', { class: 'flag bad' }, 'Unknown: no acquisition source found in the game files')]
-          : sourcesList(t, anc, false, true)));
-      }).catch((e) => { bodyEl.replaceChildren(h('span', { class: 'state error' }, 'Could not load: ' + e.message)); });
-      return wait;
-    }, false, 'inode');
-    return d;
+    return fold([head, h('span', { class: 'muted small' }, plural(node.source_count, 'source')), pending, opt.src],
+      (bodyEl) => {
+        if (node.sources) return sourcesList(node, anc, false);
+        api('item/' + item.uid + '/tree?depth=2').then((t) => {
+          if (pending) pending.remove();
+          bodyEl.replaceChildren(...(t.unknown
+            ? [h('span', { class: 'flag bad' }, 'Unknown: no source found in the game files')]
+            : sourcesList(t, anc, false, true)));
+        }).catch((e) => { bodyEl.replaceChildren(h('span', { class: 'state error' }, 'Could not load: ' + e.message)); });
+        return h('span', { class: 'muted' }, 'Loading…');
+      }, false, 'inode');
   }
-
   function sourcesList(node, ancestors, top, fullList) {
     const srcs = node.sources || [];
     const out = [];
     const ul = (list) => h('ul', { class: 'sources' }, list.map((x) => sourceRow(x, ancestors)));
     if (top && srcs.length > 6) {
-      const groups = groupBy(srcs, (x) => x.method);
-      out.push(h('p', { class: 'explain' }, num(srcs.length) + ' sources, grouped by method.'));
-      for (const [m, list] of groups) {
+      for (const [m, list] of groupBy(srcs, (x) => x.method)) {
         out.push(fold([methodBadge(m), h('span', { class: 'count' }, list.length)], () => ul(list), srcs.length <= 30 || list.length <= 8, 'fold group'));
       }
     } else {
       out.push(ul(srcs));
     }
     if (node.more_sources) {
-      out.push(h('p', { class: 'muted small' }, num(node.more_sources) + ' more ' + (node.more_sources === 1 ? 'source' : 'sources') + ' not listed at this level' +
+      out.push(h('p', { class: 'muted small' }, plural(node.more_sources, 'more source') + ' not listed at this level' +
         (fullList ? '' : ' of the tree') + '. ', node.item ? h('a', { href: hrefObj(node.item) }, 'Open ' + node.item.name + ' for the full list') : null));
     }
     return out;
   }
 
+  // ---------------------------------------------------------------- item guide (Player-first "how to get")
   function unknownBox() {
-    return h('div', { class: 'unknown', role: 'note' }, 'Unknown — no acquisition source found in the game files',
-      h('small', null, 'The data file contains no drop, recipe, shop entry, reward or other source row that produces this item. Nothing is assumed beyond that.'));
+    return h('div', { class: 'unknown', role: 'note' }, 'Unknown: nothing in the game\'s data produces this item', gloss('Unknown'),
+      h('small', null, 'No recipe, drop, shop purchase, container or reward in the game files gives it. It may be unfinished, or handed out by game code rather than data. No guess is made here.'));
+  }
+  const CHANCE_UNIT = { monster_drop: 'per kill', dungeon_reward: 'per completion', open_container: 'per container opened', shop: 'per purchase' };
+  /** The chance pieces the data gives for a source row, in plain words. */
+  function chancePieces(o) {
+    const out = [];
+    if (o.chance != null) out.push(['Chance given for this entry', pct(o.chance), null]);
+    if (o.weight_share != null) out.push(['Share of its drop list', pct(o.weight_share), o.weight != null ? 'weight ' + num(o.weight) : null]);
+    if (o.roll_chance != null) out.push(['Chance the list is rolled', pct(o.roll_chance), o.roll_chance_field ? 'field ' + o.roll_chance_field : null]);
+    return out;
+  }
+  function piecesList(o) {
+    const ps = chancePieces(o);
+    if (!ps.length) return null;
+    return h('ul', { class: 'pieces' }, ps.map((p) => h('li', null, p[0] + ': ', h('b', null, p[1]), p[2] ? h('span', { class: 'muted small', 'data-view': 'data' }, ' (' + p[2] + ')') : null)));
+  }
+  function chanceFigure(est, method) {
+    if (est == null) return h('div', { class: 'odds none' }, h('span', null, 'No single figure'));
+    if (est >= ALWAYS) return h('div', { class: 'odds' }, h('b', null, 'Always'));
+    const n = oneIn(est);
+    return h('div', { class: 'odds' }, h('b', null, pct(est)), h('span', { class: 'unit' }, CHANCE_UNIT[method] || 'each time'),
+      n ? h('span', { class: 'onein' }, n) : null);
+  }
+  function headlineList(g, jump) {
+    return h('ul', { class: 'headline' }, g.headline.map((x) => h('li', null,
+      h('b', { class: 'verb' }, x.verb), h('span', { class: 'htext' }, rich(x),
+        x.more ? [' ', jump ? h('button', { type: 'button', class: 'linkbtn', onclick: () => jump(x.way) }, '+' + plural(x.more, 'more way'))
+          : h('span', { class: 'muted' }, '+' + plural(x.more, 'more way'))] : null))));
+  }
+  /** One ingredient; expands to the headline of its own guide. */
+  function ingredient(inp, ancestors) {
+    const item = inp.item;
+    const head = [h('span', { class: 'nowrap' }, num(inp.quantity) + ' ×'), ' ',
+      item ? h('a', { href: hrefObj(item) }, item.name) : h('span', { class: 'muted' }, '(item not found in the data)'), srcTag(inp.json_path)];
+    if (!item) return h('li', { class: 'ing' }, head);
+    if (ancestors.indexOf(item.uid) >= 0) return h('li', { class: 'ing' }, head, h('span', { class: 'muted small' }, ' (the item on this page)'));
+    return h('li', { class: 'ing' }, fold([head, h('span', { class: 'hint' }, 'how to get')], (bodyEl) => {
+      cached('item/' + item.uid + '/guide').then((g) => {
+        bodyEl.replaceChildren(g.unknown ? h('span', { class: 'flag bad' }, 'Unknown: nothing in the game\'s data produces this item')
+          : headlineList(g, null), h('a', { class: 'small', href: hrefObj(item) }, 'Everything about ' + item.name + ' →'));
+      }).catch((e) => { bodyEl.replaceChildren(h('span', { class: 'state error' }, 'Could not load: ' + e.message)); });
+      return h('span', { class: 'muted' }, 'Loading…');
+    }, false, 'inode'));
+  }
+  function optionCard(o, ancestors) {
+    const src = o.source;
+    const line = (label, ...kids) => h('div', { class: 'opt-line' }, h('span', { class: 'lbl' }, label), h('div', { class: 'val' }, kids));
+    const qty = qtyRange(o.qty_min, o.qty_max);
+    const card = h('li', { class: 'opt' },
+      h('div', { class: 'opt-head' },
+        h('div', { class: 'opt-title' },
+          h('span', { class: 'opt-name' }, objLink(src)),
+          h('span', { class: 'muted small' }, typeLabel(src)),
+          o.level != null && o.skill ? h('span', { class: 'lvl' }, skillLink(src.entity, o.skill), ' level ' + num(o.level))
+            : o.skill && o.skill.toLowerCase().indexOf(typeLabel(src).toLowerCase().split(' ')[0]) !== 0 && src.type !== 'Enemy'
+              ? h('span', { class: 'muted small' }, 'in ', skillLink(src.entity, o.skill)) : null,
+          !o.listed && !(o.locations && o.locations.length) ? notListed(true) : null,
+          dataOnly(methodBadge(o.method), ' ', srcTag(o.json_path, o.detail))),
+        chanceFigure(o.chance_estimate, o.method)));
+    if (qty && !(o.qty_min === 1 && o.qty_max === 1)) card.appendChild(line('Amount', qty + ' at a time'));
+    if (o.inputs && o.inputs.length) card.appendChild(line('Uses', h('ul', { class: 'ings' }, o.inputs.map((i) => ingredient(i, ancestors)))));
+    if (o.price && o.price.length) {
+      card.appendChild(line('Costs', o.price.map((c, i) => [i ? ', ' : null, qtyRange(c.qty_min, c.qty_max) + ' ' + c.currency, srcTag(c.json_path)])));
+    }
+    if (o.locations && o.locations.length) card.appendChild(line('Where', o.locations.map((l, i) => [i ? ', ' : null, objLink(l, { kind: true })])));
+    if (o.other_requirements && o.other_requirements.length) card.appendChild(line('Also needs', reqInline(o.other_requirements)));
+    if (o.chance_estimate == null) {
+      card.appendChild(line('Chance', piecesList(o), h('span', { class: 'muted' }, capFirst(o.chance_basis || 'The game\'s data gives no chance for this.'))));
+    } else if (o.chance_basis) {
+      card.appendChild(h('details', { class: 'why' }, h('summary', null, 'How is this worked out?'),
+        h('div', { class: 'why-body' }, h('div', null, capFirst(o.chance_basis) + '.'), piecesList(o),
+          o.list_label ? h('div', { class: 'muted small', 'data-view': 'data' }, 'list: ', h('code', null, o.list_label)) : null)));
+    }
+    return card;
+  }
+  function waySection(g, rootUid) {
+    const opts = g.options;
+    const keys = opts.map((o) => [o.source.name, o.skill, typeLabel(o.source)].concat((o.locations || []).map((l) => l.name),
+      (o.inputs || []).map((i) => (i.item ? i.item.name : ''))).join(' ').toLowerCase());
+    const list = h('ul', { class: 'opts' });
+    const btn = h('button', { type: 'button', class: 'more' });
+    const filter = opts.length > 12 ? h('input', { type: 'search', class: 'optfilter', placeholder: 'Filter these ' + opts.length + '…', 'aria-label': 'Filter ' + g.label }) : null;
+    let showAll = false;
+    const render = () => {
+      const t = filter ? filter.value.trim().toLowerCase() : '';
+      let rows = t ? opts.filter((o, i) => keys[i].indexOf(t) >= 0) : opts;
+      const total = rows.length;
+      if (!showAll && !t) rows = rows.slice(0, 5);
+      list.replaceChildren(...rows.map((o) => optionCard(o, [rootUid])));
+      if (!total) list.appendChild(h('li', { class: 'muted' }, 'Nothing here matches "' + filter.value.trim() + '".'));
+      btn.hidden = !!t || opts.length <= 5;
+      btn.textContent = showAll ? 'Show the best 5 only' : 'Show all ' + opts.length;
+    };
+    btn.addEventListener('click', () => { showAll = !showAll; render(); });
+    if (filter) filter.addEventListener('input', render);
+    render();
+    const el = section(g.label, plural(g.count, 'way'),
+      h('p', { class: 'explain' }, g.blurb, opts.length > 5 ? ' Best options first.' : ''), filter, list, btn);
+    el.id = 'way-' + g.key;
+    el.classList.add('way');
+    el.setAttribute('tabindex', '-1');
+    return el;
+  }
+  function usedInSection(d) {
+    const used = d.used_in || [];
+    if (!used.length) return null;
+    const groups = groupBy(used, (r) => r.role);
+    const row = (r) => h('li', null, objLink(r, { kind: true }),
+      r.entity ? h('span', { class: 'muted small' }, ' · ', belongsLink(r)) : null,
+      r.quantity != null ? h('span', { class: 'muted small' }, ' · needs ' + num(r.quantity)) : null,
+      dataOnly(' ', r.detail ? h('code', { class: 'muted' }, r.detail) : null, ' ', srcTag(r.json_path)));
+    const block = (role, title, text, collapsed) => {
+      const list = groups.get(role);
+      if (!list) return null;
+      groups.delete(role);
+      const body = () => [h('p', { class: 'explain' }, text), capped(h('ul', { class: 'plain' }), list, row, 10)];
+      if (collapsed) return fold([h('b', null, title), h('span', { class: 'count' }, list.length), rawName('role=' + role)], body, false);
+      return h('div', { class: 'usegroup' }, h('h3', null, title, h('span', { class: 'count' }, list.length), rawName('role=' + role)), body());
+    };
+    return section('What it is used for', d.used_in_total > used.length ? 'showing ' + used.length + ' of ' + num(d.used_in_total) : null,
+      block('consume', 'Ingredient or cost for', 'Things that use this item up.', false),
+      block('requirement', 'Required by', 'Things that need this item.', false),
+      block('reference', 'Mentioned by', 'Other things in the game\'s data that name this item.', true),
+      Array.from(groups.keys()).map((k) => block(k, splitWords(k), '', true)));
   }
 
-  // ---------------------------------------------------------------- object / item page
-  function requirementsTable(reqs) {
+  // ---------------------------------------------------------------- shared object sections
+  const GATING = { Requirements: 'Needed', UnlockRequirements: 'Needed to unlock it', AccessRequirements: 'Needed for access' };
+  const UI_FIELDS = { HighlightRequirements: 1, DisplayRequirements: 1, PriorityRequirements: 1 };
+  function requirementsTable(reqs, cap) {
     return table([
-      { h: 'Requirement', c: (r) => [r.text, r.is_or ? [' ', h('span', { class: 'chip k', title: 'is_or flag set' }, 'OR')] : null] },
-      { h: 'Field', cls: 'mono', c: (r) => r.field },
-      { h: 'Type', cls: 'mono', c: (r) => r.type },
-      { h: 'Target', c: (r) => (r.target ? objLink(r.target, { type: true }) : r.entity ? skillLink(r.entity, r.entity_name) : '') },
-      { h: '', c: (r) => srcTag(r.json_path) },
-    ], reqs);
+      { h: 'Requirement', c: (r) => [rich(r), r.is_or ? [' ', h('span', { class: 'chip k', 'data-dtitle': 'is_or flag set' }, 'or')] : null] },
+      { h: 'About', c: (r) => (r.target ? objLink(r.target, { kind: true }) : r.entity ? skillLink(r.entity, r.entity_name) : '') },
+      { h: 'Field', cls: 'mono', dv: true, c: (r) => r.field },
+      { h: 'Type', cls: 'mono', dv: true, c: (r) => r.type },
+      { h: '', dv: true, c: (r) => srcTag(r.json_path) },
+    ], reqs, cap);
   }
-  function useTable(rows) {
-    return table([
-      { h: 'Object', c: (r) => objLink(r, { type: true }) },
-      { h: 'Owner', c: (r) => (r.entity ? skillLink(r.entity, r.entity.split(':').pop()) : '') },
-      { h: 'Quantity', cls: 'num', c: (r) => num(r.quantity) },
-      { h: 'Field', cls: 'mono', c: (r) => r.detail || '' },
-      { h: '', c: (r) => srcTag(r.json_path) },
-    ], rows);
+  function requirementsSection(reqs) {
+    if (!reqs || !reqs.length) return null;
+    const groups = groupBy(reqs, (r) => r.field);
+    const fields = Array.from(groups.keys()).sort((a, b) => (GATING[a] ? 0 : 1) - (GATING[b] ? 0 : 1));
+    const playerVisible = fields.some((f) => !UI_FIELDS[f]);
+    const el = section('What you need', null, fields.map((f) => h('div', { 'data-view': UI_FIELDS[f] ? 'data' : null },
+      fields.length > 1 || !GATING[f] ? h('h3', null, GATING[f] || splitWords(f), rawName(f, GATING[f] || '')) : null,
+      requirementsTable(groups.get(f), 10))));
+    if (!playerVisible) el.setAttribute('data-view', 'data');
+    return el;
+  }
+  function modifiersSection(mods) {
+    if (!mods || !mods.length) return null;
+    const rawStat = (m) => (m.stats_type || '?') + '.' + (m.stat_name || '?') + ' = ' + String(m.value);
+    return section('Bonuses it gives', [mods.length >= 400 ? mods.length + ' (only the first 400 are shown)' : mods.length, gloss('Bonus')], table([
+      { h: 'Bonus', c: (m) => (m.description != null ? rich(m)
+        : [splitWords(m.stat_name || '?') + ': ' + String(m.value), ' ', h('span', { class: 'muted small' }, '(the game\'s data has no sentence for this one)')]) },
+      { h: 'Applies to', c: (m) => (!m.target_entity ? '' : m.target_entity_known === false
+        ? h('span', { class: 'muted', 'data-dtitle': 'Value as written in the game file; not an entity in EntityConfig' }, m.target_entity.split(':').pop())
+        : skillLink(m.target_entity, m.target_entity_name)) },
+      { h: 'Text basis', dv: true, c: (m) => (m.description_basis ? derived(m.description_basis) : '') },
+      { h: 'Raw stat', cls: 'mono', dv: true, c: rawStat },
+      { h: 'Scope', cls: 'mono', dv: true, c: (m) => m.scope || '' },
+      { h: '', dv: true, c: (m) => srcTag(m.json_path) },
+    ], mods, 10));
+  }
+  /** "What it gives" / "Drops": currency, directly listed items, then each drop list sorted by chance. */
+  function givesSection(d, o) {
+    const rows = d.produces || [];
+    const tables = d.drop_tables || [];
+    const money = (d.currencies || []).filter((c) => c.role === 'produce' && !(o.type === 'Item' && c.detail === 'SellsFor'));
+    if (!rows.length && !money.length) return null;
+    const isMonster = o.type === 'Enemy';
+    const unit = isMonster ? 'per kill' : o.type === 'Item' ? 'per container opened' : o.type === 'Dungeon' ? 'per completion' : 'each time';
+    const tById = new Map(tables.map((t) => [t.id, t]));
+    const weightedIds = [];
+    const direct = [];
+    const byTable = new Map();
+    for (const r of rows) {
+      const t = r.drop_table_id == null ? null : tById.get(r.drop_table_id);
+      const kind = t ? t.kind : r.table_kind;
+      if (r.drop_table_id == null || kind === 'fixed') { direct.push(r); continue; }
+      if (!byTable.has(r.drop_table_id)) { byTable.set(r.drop_table_id, []); weightedIds.push(r.drop_table_id); }
+      byTable.get(r.drop_table_id).push(r);
+    }
+    // The per-action estimate lives on the item's guide; fill each cell in once that loads.
+    const pending = new Map();
+    const estCell = (r) => {
+      const cell = h('span', { class: 'est' }, h('span', { class: 'muted' }, '…'));
+      if (!pending.has(r.uid)) pending.set(r.uid, []);
+      pending.get(r.uid).push({ cell, r });
+      return cell;
+    };
+    const fallback = (r) => {
+      if (r.chance != null) return [h('b', null, pct(r.chance))];
+      if (r.weight_share != null) return [h('span', { class: 'muted' }, pct(r.weight_share) + ' of this list')];
+      return [h('span', { class: 'muted' }, 'not given')];
+    };
+    const fill = (cell, r, opt) => {
+      if (!opt) { cell.replaceChildren(...fallback(r)); return; }
+      const e = opt.chance_estimate;
+      if (e == null) { cell.replaceChildren(...fallback(r)); cell.title = capFirst(opt.chance_basis || ''); return; }
+      const n = oneIn(e);
+      cell.replaceChildren(h('b', null, e >= ALWAYS ? 'Always' : pct(e)), n ? h('span', { class: 'onein' }, ' ' + n) : '');
+      if (opt.chance_basis) cell.title = 'How this is worked out: ' + opt.chance_basis;
+    };
+    const cols = [
+      { h: 'Item', c: (r) => objLink(r) },
+      { h: 'Amount', cls: 'num', c: (r) => qtyRange(r.qty_min, r.qty_max) },
+      { h: 'Chance ' + unit, c: estCell },
+      { h: 'Entry chance', cls: 'num', dv: true, c: (r) => (r.chance != null ? pct(r.chance) : '') },
+      { h: 'Share of list', cls: 'num', dv: true, c: (r) => (r.weight_share != null ? pct(r.weight_share) : '') },
+      { h: 'Weight', cls: 'num', dv: true, c: (r) => (r.weight != null ? num(r.weight) : '') },
+      { h: 'Method', dv: true, c: (r) => methodBadge(r.method) },
+      { h: '', dv: true, c: (r) => srcTag(r.json_path, r.detail) },
+    ];
+    const byChance = (a, b) => ((b.weight_share != null ? b.weight_share : b.chance != null ? b.chance : -1) - (a.weight_share != null ? a.weight_share : a.chance != null ? a.chance : -1));
+    const out = [];
+    if (money.length) {
+      out.push(h('p', { class: 'moneyline' }, h('span', { class: 'lbl' }, isMonster ? 'Currency dropped ' : 'Currency given '),
+        money.map((c, i) => [i ? ', ' : null, h('b', null, qtyRange(c.qty_min, c.qty_max) + ' ' + c.currency),
+          dataOnly(' ', h('code', { class: 'muted' }, c.detail || ''), ' ', srcTag(c.json_path))])));
+    }
+    if (direct.length) {
+      const noPieces = direct.every((r) => r.chance == null && r.weight == null);
+      if (weightedIds.length || money.length) out.push(h('h3', null, noPieces ? (isMonster ? 'Dropped without a roll' : 'Given without a roll') : 'Items'));
+      out.push(table(cols, direct, 10));
+    }
+    weightedIds.forEach((id, i) => {
+      const t = tById.get(id);
+      const list = byTable.get(id).slice().sort(byChance);
+      out.push(h('h3', null, 'Drop list' + (weightedIds.length > 1 ? ' ' + (i + 1) : ''), gloss('Drop list'),
+        h('span', { class: 'count' }, plural(list.length, 'item'))),
+      h('p', { class: 'explain' },
+        t && t.roll_chance != null ? 'This list is rolled ' + (t.roll_chance >= ALWAYS ? 'every time' : pct(t.roll_chance) + ' of the time') + ', and one roll gives one of these.'
+          : 'One roll gives one of these. The game\'s data gives no chance for the list itself being rolled.',
+        t ? dataOnly(' ', h('code', null, t.label || '#' + t.id), t.kind ? ' ' + t.kind : '', t.total_weight != null ? ', total weight ' + num(t.total_weight) : '',
+          t.roll_chance_field ? ', roll chance field ' + t.roll_chance_field : '', ' ', srcTag(t.json_path)) : dataOnly(' (list #' + id + ' not returned by the API)')),
+      table(cols, list, 10));
+    });
+    const uids = Array.from(pending.keys());
+    uids.forEach((uid, i) => {
+      const cells = pending.get(uid);
+      if (cells.length && 'chance_basis' in cells[0].r) { cells.forEach((c) => fill(c.cell, c.r, c.r)); return; }
+      if (i >= 60) { cells.forEach((c) => fill(c.cell, c.r, null)); return; }
+      cached('item/' + uid + '/guide').then((g) => {
+        const all = [].concat(...g.groups.map((x) => x.options));
+        cells.forEach((c) => fill(c.cell, c.r, all.find((x) => x.json_path === c.r.json_path && x.source.uid === o.uid)));
+      }).catch(() => cells.forEach((c) => fill(c.cell, c.r, null)));
+    });
+    return section(isMonster ? 'Drops' : 'What it gives', rows.length ? plural(rows.length, 'item') : null,
+      rows.length ? h('p', { class: 'explain' }, 'Chances are worked out from the figures in the game\'s data and ignore any bonuses you have.', gloss('Chance per action')) : null, out);
+  }
+  function costsSection(d) {
+    const money = (d.currencies || []).filter((c) => c.role === 'consume');
+    const uses = groupBy(d.consumes || [], (r) => r.role);
+    const eaten = uses.get('consume') || [];
+    const out = [];
+    if (money.length || eaten.length) {
+      out.push(table([
+        { h: 'Cost', c: (r) => (r.currency ? r.currency : objLink(r)) },
+        { h: 'Amount', cls: 'num', c: (r) => (r.currency ? qtyRange(r.qty_min, r.qty_max) : num(r.quantity)) },
+        { h: 'Field', cls: 'mono', dv: true, c: (r) => r.detail || '' },
+        { h: '', dv: true, c: (r) => srcTag(r.json_path) },
+      ], money.concat(eaten), 10));
+    }
+    const itemTable = (list) => table([
+      { h: 'Item', c: (r) => objLink(r) },
+      { h: 'Amount', cls: 'num', c: (r) => num(r.quantity) },
+      { h: 'Field', cls: 'mono', dv: true, c: (r) => r.detail || '' },
+      { h: '', dv: true, c: (r) => srcTag(r.json_path) },
+    ], list, 10);
+    const sections = [out.length ? section('What it costs', null, out) : null];
+    if (uses.get('requirement')) sections.push(section('Items it needs', uses.get('requirement').length, itemTable(uses.get('requirement'))));
+    const rest = Array.from(uses.keys()).filter((k) => k !== 'consume' && k !== 'requirement');
+    if (rest.length) {
+      sections.push(section('Items it mentions', null, rest.map((k) => fold([h('b', null, k === 'reference' ? 'Named in its data' : splitWords(k)),
+        h('span', { class: 'count' }, uses.get(k).length), rawName('role=' + k)], () => itemTable(uses.get(k)), false))));
+    }
+    return sections;
   }
   function refsSection(title, rows, total, explain) {
     if (!rows.length) return null;
     const groups = groupBy(rows, (r) => r.type);
-    return section(title, total > rows.length ? 'showing ' + rows.length + ' of ' + num(total) : rows.length,
+    return dataSection(title, total > rows.length ? 'showing ' + rows.length + ' of ' + num(total) : rows.length,
       h('p', { class: 'explain' }, explain, total > rows.length ? ' The API returns at most 300 rows here; ' + num(total - rows.length) + ' are not shown.' : ''),
       Array.from(groups, ([t, list]) => fold([typeBadge(t), h('span', { class: 'count' }, list.length)], () => table([
         { h: 'Object', c: (r) => h('a', { href: hrefObj(r) }, r.name) },
-        { h: 'Owner', c: (r) => (r.entity ? skillLink(r.entity, r.entity.split(':').pop()) : '') },
+        { h: 'Belongs to', c: (r) => belongsLink(r) },
         { h: 'Relation', cls: 'mono', c: (r) => r.rel },
         { h: 'Path', cls: 'mono', c: (r) => r.path },
         { h: '', c: (r) => srcTag(r.json_path) },
       ], list), groups.size === 1 && list.length <= 25)));
   }
 
-  function producesSection(d) {
-    const rows = d.produces || [];
-    const tables = d.drop_tables || [];
-    if (!rows.length && !tables.length) return null;
-    const byTable = groupBy(rows, (r) => (r.drop_table_id == null ? 'none' : r.drop_table_id));
-    const cols = (t) => [
-      { h: 'Item', c: (r) => objLink(r) },
-      { h: 'Method', c: (r) => methodBadge(r.method) },
-      { h: 'Qty', cls: 'num', c: (r) => qtyRange(r.qty_min, r.qty_max) },
-      { h: 'Chance', cls: 'num', c: (r) => (r.chance != null ? pct(r.chance) : '') },
-      { h: 'Weight', cls: 'num', c: (r) => (r.weight != null ? num(r.weight) : '') },
-      { h: 'Share of table', cls: 'num', c: (r) => (r.weight_share != null ? pct(r.weight_share) : '') },
-      { h: 'Table rolls', cls: 'num', c: () => (t && t.roll_chance != null ? pct(t.roll_chance) : '') },
-      { h: '', c: (r) => srcTag(r.json_path, r.detail) },
-    ];
-    const out = [];
-    if (byTable.has('none')) out.push(table(cols(null), byTable.get('none')));
-    for (const t of tables) {
-      const list = byTable.get(t.id) || [];
-      out.push(h('h3', null, 'Drop table ', h('code', null, t.label || '#' + t.id)),
-        h('div', { class: 'subtitle' },
-          t.kind ? h('span', { class: 'chip k' }, t.kind + ' table') : null,
-          t.roll_chance != null ? h('span', { class: 'chip' }, 'table rolls ', h('b', null, pct(t.roll_chance)), t.roll_chance_field ? ' (field ' + t.roll_chance_field + ')' : '')
-            : h('span', { class: 'chip k' }, 'no roll chance in data'),
-          t.total_weight != null ? h('span', { class: 'chip' }, 'total weight ' + num(t.total_weight)) : null,
-          h('span', { class: 'muted small' }, list.length + ' item rows'),
-          srcTag(t.json_path)),
-        list.length ? table(cols(t), list) : null);
-      byTable.delete(t.id);
-    }
-    byTable.delete('none');
-    for (const [id, list] of byTable) out.push(h('h3', null, 'Drop table #' + id + ' ', h('span', { class: 'muted small' }, '(table row not returned by the API)')), table(cols(null), list));
-    return section('Produces', rows.length,
-      h('p', { class: 'explain' }, 'Items this object is a source of. Share of table and table roll chance are shown separately, as given; they are not multiplied together here.'), out);
-  }
-
-  function modifiersSection(mods) {
-    if (!mods || !mods.length) return null;
-    return section('Modifiers', mods.length >= 400 ? mods.length + ' (API limit 400 reached)' : mods.length, table([
-      { h: 'Modifier', c: (m) => (m.description != null ? m.description
-        : [h('code', null, (m.stats_type || '?') + '.' + (m.stat_name || '?') + ' = ' + String(m.value)), ' ', h('span', { class: 'muted small' }, '(raw; no description text in data)')]) },
-      { h: 'Text basis', c: (m) => (m.description_basis ? derived(m.description_basis) : '') },
-      { h: 'Raw stat', cls: 'mono', c: (m) => (m.stats_type || '') + '.' + (m.stat_name || '') + ' = ' + String(m.value) },
-      { h: 'Applies to', c: (m) => (!m.target_entity ? '' : m.target_entity_known === false
-        ? h('span', { class: 'mono muted', title: 'Value as written in the game file; not an entity in EntityConfig' }, m.target_entity)
-        : skillLink(m.target_entity, m.target_entity_name)) },
-      { h: 'Scope', cls: 'mono', c: (m) => m.scope || '' },
-      { h: '', c: (m) => srcTag(m.json_path) },
-    ], mods));
-  }
-
+  // ---------------------------------------------------------------- object / item / monster page
   async function pageObject(ctx) {
     const uid = ctx.parts[1];
     if (!/^\d+$/.test(uid || '')) throw new ApiError(404, 'not found');
@@ -581,95 +956,94 @@
     const o = d.object;
     const sf = d.source_file || {};
     const isItem = o.type === 'Item';
+    let guide = null, guideErr = null;
+    if (isItem) { try { guide = await api('item/' + uid + '/guide'); } catch (e) { guideErr = e; } }
+    if (ctx.stale()) return null;
     setTitle(o.name);
 
     const basis = o.entity_basis;
     const basisDerived = basis && /^(inferred|loader rule)/.test(basis);
-    const head = h('div', null,
+    const hasPlace = d.locations && d.locations.length;
+    const summaryObj = { type: o.type, entity_name: o.entity_name };
+    const parts = [h('div', { class: 'pagehead' },
       h('h1', null, o.name),
       h('div', { class: 'subtitle' },
-        typeBadge(o.type), h('code', null, o.id), o.ref ? h('code', { class: 'muted' }, o.ref) : null,
-        o.name_is_id ? h('span', { class: 'chip k' }, 'name is the id (no display name in data)') : null,
-        o.registered ? null : h('span', { class: 'flag' }, 'not registered in any EntityConfig list'),
-        h('a', { class: 'btn', href: '#/graph?uid=' + o.uid }, 'Show in graph')),
+        typeBadge(summaryObj), dataOnly(h('code', null, o.id), ' ', o.ref ? h('code', { class: 'muted' }, o.ref) : null),
+        o.name_is_id ? h('span', { class: 'chip k' }, 'no display name in the game data') : null,
+        // Monsters are never in the game's registration lists; a place that lists one says more to a player.
+        o.registered ? null : h('span', { 'data-view': hasPlace ? 'data' : null }, notListed()),
+        h('a', { class: 'btn', href: '#/graph?uid=' + o.uid }, 'Show connections')),
+      o.description ? h('p', { class: 'desc' }, o.description) : null,
       kv([
-        ['Owner entity', o.entity ? [skillLink(o.entity, o.entity_name), ' ', h('code', { class: 'muted' }, o.entity)] : h('span', { class: 'muted' }, 'none')],
-        ['Owner basis', basis ? (basisDerived ? derived(basis) : basis) : null],
-        ['About entity', o.about_entity ? skillLink(o.about_entity, o.about_entity_name) : null],
-        ['Description', o.description],
-      ]));
-
-    const parts = [head];
+        o.entity ? ['Belongs to', [skillLink(o.entity, o.entity_name), gloss('Belongs to'), dataOnly(' ', h('code', { class: 'muted' }, o.entity))]] : null,
+        ['How that was decided', basis ? (basisDerived ? derived(basis) : basis) : null, false, true],
+        ['Is about', o.about_entity ? skillLink(o.about_entity, o.about_entity_name) : null],
+      ]))];
 
     if (isItem) {
       const it = d.item || {};
       const sells = (d.currencies || []).filter((c) => c.role === 'produce' && c.detail === 'SellsFor');
       const caps = it.capabilities ? parseJSON(it.capabilities, null) : null;
       parts.push(kv([
-        ['Sell value', sells.length ? sells.map((c) => h('span', null, qtyRange(c.qty_min, c.qty_max) + ' ' + c.currency + ' ', h('span', { class: 'muted small' }, '(' + c.detail + ') '), srcTag(c.json_path)))
-          : it.sells_for_quantity != null ? num(it.sells_for_quantity) + ' ' + (it.sells_for_currency || '') : h('span', { class: 'muted' }, 'none in data')],
-        ['Capabilities', Array.isArray(caps) ? (caps.length ? caps.map((c) => [h('span', { class: 'chip' }, c), ' ']) : h('span', { class: 'muted' }, 'none')) : it.capabilities],
-        ['ignore_completion', it.ignore_completion ? 'yes' : null],
+        ['Sells for', sells.length ? sells.map((c, i) => [i ? ', ' : null, qtyRange(c.qty_min, c.qty_max) + ' ' + c.currency, srcTag(c.json_path, c.detail)])
+          : it.sells_for_quantity != null ? num(it.sells_for_quantity) + ' ' + String(it.sells_for_currency || '').split(':').pop() : null],
+        ['Item features', Array.isArray(caps) && caps.length ? caps.map((c) => [h('span', { class: 'chip', 'data-dtitle': c }, splitWords(c)), ' ']) : null],
+        ['ignore_completion', it.ignore_completion ? 'yes' : null, true, true],
       ]));
-      const treeHost = h('div', { class: 'tree' }, d.source_count === 0 ? unknownBox() : stateBox('Loading acquisition tree…'));
-      parts.push(section('How do I get this?', d.source_count + (d.source_count === 1 ? ' source' : ' sources'), treeHost));
-      api('item/' + o.uid + '/tree?depth=2').then((t) => {
-        if (ctx.stale()) return;
-        treeHost.replaceChildren(...(t.unknown ? [unknownBox()] : [].concat(
-          t.cycle ? [h('span', { class: 'flag' }, 'cycle')] : [], sourcesList(t, [o.uid], true, true))));
-      }).catch((e) => { if (!ctx.stale()) treeHost.replaceChildren(stateBox('Could not load the acquisition tree: ' + e.message, 'error')); });
 
-      const used = d.used_in || [];
-      if (used.length) {
-        const order = ['consume', 'requirement', 'reference'];
-        const groups = groupBy(used, (r) => r.role);
-        const keys = Array.from(groups.keys()).sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
-        const label = { consume: 'Consumed by', requirement: 'Required by', reference: 'Referenced by' };
-        parts.push(section('Used in', d.used_in_total > used.length ? 'showing ' + used.length + ' of ' + num(d.used_in_total) : used.length,
-          keys.map((k) => fold([h('b', null, label[k] || k), h('code', { class: 'muted' }, 'role=' + k), h('span', { class: 'count' }, groups.get(k).length)],
-            () => useTable(groups.get(k)), groups.get(k).length <= 40))));
-      } else {
-        parts.push(section('Used in', 0, h('p', { class: 'muted' }, 'No object in the data uses this item.')));
+      // --- How to get it
+      const get = [];
+      if (guideErr) get.push(stateBox('Could not load how to get this item: ' + guideErr.message, 'error'));
+      else if (guide.unknown) get.push(unknownBox());
+      else {
+        const jump = (way) => { const el = document.getElementById('way-' + way); if (el) { el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); } };
+        get.push(h('div', { class: 'answer' }, headlineList(guide, jump)),
+          h('p', { class: 'explain' }, guide.note, gloss('Chance per action')));
+      }
+      parts.push(section('How to get it', guide && !guide.unknown ? plural(guide.groups.reduce((a, g) => a + g.count, 0), 'way') : null, get));
+      if (guide && !guide.unknown) for (const g of guide.groups) parts.push(waySection(g, o.uid));
+      if (d.source_count) {
+        parts.push(dataSection('Source rows as a tree', d.source_count,
+          fold(['Show every source row with its ingredients expanded'], (bodyEl) => {
+            bodyEl.classList.add('tree');
+            api('item/' + o.uid + '/tree?depth=2').then((t) => {
+              bodyEl.replaceChildren(...(t.unknown ? [unknownBox()] : sourcesList(t, [o.uid], true, true)));
+            }).catch((e) => { bodyEl.replaceChildren(stateBox('Could not load the tree: ' + e.message, 'error')); });
+            return h('span', { class: 'muted' }, 'Loading…');
+          }, false)));
       }
     }
 
     if (d.monster) {
       const mo = d.monster;
       const lv = mo.levels ? parseJSON(mo.levels, null) : null;
-      parts.push(section('Monster data', null, kv([
-        ['Levels', lv && typeof lv === 'object' ? Object.keys(lv).map((k) => [h('span', { class: 'chip' }, k + ' ', h('b', null, String(lv[k]))), ' ']) : mo.levels],
-        ['damage_type', mo.damage_type, true], ['element', mo.element, true],
-      ]), srcTag(mo.json_path)));
+      const named = (rel, raw) => {
+        if (!raw) return null;
+        const hit = (d.refs_out || []).find((r) => r.rel === rel && r.path === '.' + rel);
+        return [hit ? objLink(hit) : String(raw).split(':').pop(), dataOnly(' ', h('code', { class: 'muted' }, raw))];
+      };
+      parts.push(section('Where to find it', null,
+        hasPlace ? h('ul', { class: 'plain places' }, d.locations.map((l) => h('li', null, objLink(l, { kind: true }), dataOnly(' ', h('code', { class: 'muted' }, l.rel)))))
+          : h('p', { class: 'muted' }, 'No area in the game\'s data lists this monster.')));
+      parts.push(section('Levels', null,
+        lv && typeof lv === 'object' ? h('div', { class: 'levels' }, Object.keys(lv).map((k) => h('span', { class: 'stat' }, h('b', null, num(lv[k])), h('span', null, splitWords(k)))))
+          : mo.levels ? h('p', null, String(mo.levels)) : null,
+        kv([['Damage type', named('DamageType', mo.damage_type)], ['Element', named('Element', mo.element)]]),
+        srcTag(mo.json_path)));
+      parts.push(givesSection(d, o));
+    } else if (hasPlace) {
+      parts.push(section('Where it is found', d.locations.length,
+        h('ul', { class: 'plain places' }, d.locations.map((l) => h('li', null, objLink(l, { kind: true }), dataOnly(' ', h('code', { class: 'muted' }, l.rel)))))));
     }
-    if (d.locations && d.locations.length) {
-      parts.push(section('Listed in', d.locations.length,
-        h('p', { class: 'explain' }, 'Area-type objects whose data lists this object.'),
-        table([{ h: 'Object', c: (l) => objLink(l, { type: true }) }, { h: 'Relation', cls: 'mono', c: (l) => l.rel }], d.locations)));
-    }
-    if (d.requirements && d.requirements.length) parts.push(section('Requirements', d.requirements.length, requirementsTable(d.requirements)));
+    parts.push(requirementsSection(d.requirements));
+    if (!d.monster) parts.push(givesSection(d, o));
+    parts.push(costsSection(d));
     parts.push(modifiersSection(d.modifiers));
-    parts.push(producesSection(d));
-    if (d.consumes && d.consumes.length) {
-      const groups = groupBy(d.consumes, (r) => r.role);
-      parts.push(section('Consumes / uses items', d.consumes.length,
-        Array.from(groups, ([role, list]) => [h('h3', null, h('code', null, 'role=' + role), h('span', { class: 'count' }, list.length)), table([
-          { h: 'Item', c: (r) => objLink(r) },
-          { h: 'Quantity', cls: 'num', c: (r) => num(r.quantity) },
-          { h: 'Field', cls: 'mono', c: (r) => r.detail || '' },
-          { h: '', c: (r) => srcTag(r.json_path) },
-        ], list)])));
-    }
-    if (d.currencies && d.currencies.length) {
-      parts.push(section('Currencies', d.currencies.length, table([
-        { h: 'Role', cls: 'mono', c: (c) => c.role },
-        { h: 'Currency', c: (c) => c.currency },
-        { h: 'Amount', cls: 'num', c: (c) => qtyRange(c.qty_min, c.qty_max) },
-        { h: 'Field', cls: 'mono', c: (c) => c.detail || '' },
-        { h: '', c: (c) => srcTag(c.json_path) },
-      ], d.currencies)));
-    }
+    if (isItem) parts.push(usedInSection(d));
+
+    // --- technical sections (Data view)
     if (d.memberships && d.memberships.length) {
-      parts.push(section('EntityConfig memberships', d.memberships.length, table([
+      parts.push(dataSection('EntityConfig memberships', d.memberships.length, table([
         { h: 'Entity', c: (m) => skillLink(m.entity, m.entity) },
         { h: 'List', cls: 'mono', c: (m) => m.list_key },
         { h: 'Priority', cls: 'num', c: (m) => (m.priority != null ? m.priority : '') },
@@ -679,7 +1053,7 @@
     parts.push(refsSection('References out', d.refs_out || [], d.refs_out_total || 0, 'Objects that this object\'s data points to.'));
     parts.push(refsSection('References in', d.refs_in || [], d.refs_in_total || 0, 'Objects whose data points to this object.'));
     if (d.unresolved && d.unresolved.length) {
-      parts.push(section('Unresolved references', d.unresolved.length,
+      parts.push(dataSection('Unresolved references', d.unresolved.length,
         h('p', { class: 'explain' }, 'Reference values in this object that could not be matched to exactly one object. They are listed as found, not guessed.'),
         table([
           { h: 'Value', cls: 'mono', c: (u) => u.value },
@@ -690,13 +1064,14 @@
           { h: '', c: (u) => srcTag(u.json_path) },
         ], d.unresolved)));
     }
-    parts.push(section('Provenance', null, kv([
+    parts.push(dataSection('Found at', null, kv([
       ['json_path', o.json_path, true], ['archive path', sf.archive_path, true], ['container', sf.container, true],
       ['container kind', sf.container_kind], ['sha256', sf.sha256, true], ['icon path (as referenced)', o.icon, true],
     ])));
-    parts.push(section('Raw JSON', null,
+    parts.push(dataSection('Raw JSON', null,
       fold(['Show raw JSON for ', h('code', null, o.json_path || o.id)], () => h('pre', { class: 'json' }, JSON.stringify(o.json, null, 2)), false)));
-    return h('div', null, parts);
+    parts.push(techLink());
+    return h('div', { class: 'detail' }, parts);
   }
 
   // ---------------------------------------------------------------- skills
@@ -704,106 +1079,191 @@
     setTitle('Skills');
     const d = await cached('skills');
     const grid = (list) => h('div', { class: 'entgrid' }, list.map((e) =>
-      h('a', { href: '#/skill/' + e.id, title: e.id }, h('span', null, e.name), h('span', { class: 'n' }, num(e.object_count)))));
+      h('a', { href: '#/skill/' + e.id, 'data-dtitle': e.id }, h('span', null, e.name), h('span', { class: 'n', 'data-view': 'data' }, num(e.object_count)))));
     const sk = d.entities.filter((e) => e.is_skill);
     const other = d.entities.filter((e) => !e.is_skill);
-    return h('div', null, h('h1', null, 'Skills and entities'),
-      h('p', { class: 'explain' }, 'Entities from the EntityConfig section of the data file. The number is how many objects each one owns.'),
-      section('Skills', sk.length, h('p', { class: 'explain' }, 'Entities flagged is_skill.'), grid(sk)),
-      section('Other entities', other.length, h('p', { class: 'explain' }, 'Entities not flagged is_skill.'), grid(other)));
+    return h('div', null, h('h1', null, 'Skills'),
+      h('p', { class: 'lead' }, 'Pick a skill to see what you can do at each level and what it unlocks.', gloss('Skill')),
+      section('Skills', sk.length, grid(sk)),
+      section('Other parts of the game', other.length,
+        h('p', { class: 'explain' }, 'Systems the game\'s data sets up the same way as skills, such as the shop and combat.',
+          dataOnly(' Entities from the EntityConfig section with is_skill = 0. The number is how many objects each one owns.')), grid(other)),
+      techLink());
   }
 
   function linkRowsTable(rows) {
+    const anyVia = rows.some((r) => r.via);
+    const anyText = rows.some((r) => r.text);
     return table([
-      { h: 'Object', c: (r) => objLink(r.object, { type: true }) },
-      { h: 'Via', c: (r) => (r.via ? objLink(r.via, { type: true }) : '') },
-      { h: 'From → To', c: (r) => (r.from_name || '(none)') + ' → ' + (r.to_name || '(none)') },
-      { h: 'Detail', c: (r) => [r.text || '', r.text && r.detail ? ' ' : '', r.detail ? h('code', { class: 'muted' }, r.detail) : null] },
-      { h: 'Derived from', cls: 'mono', c: (r) => r.derived_from_table + '#' + r.derived_from_id },
-      { h: '', c: (r) => srcTag(r.json_path) },
-    ], rows);
+      { h: 'What', c: (r) => objLink(r.object, { kind: true }) },
+      anyVia ? { h: 'Through', c: (r) => (r.via ? objLink(r.via, { kind: true }) : '') } : null,
+      anyText ? { h: 'Needs', c: (r) => rich(r) } : null,
+      { h: 'From → To', dv: true, c: (r) => (r.from_name || '(none)') + ' → ' + (r.to_name || '(none)') },
+      { h: 'Detail', cls: 'mono', dv: true, c: (r) => r.detail || '' },
+      { h: 'Derived from', cls: 'mono', dv: true, c: (r) => r.derived_from_table + '#' + r.derived_from_id },
+      { h: '', dv: true, c: (r) => srcTag(r.json_path) },
+    ], rows, 10);
   }
   function linkGroups(eid, direction, list, known) {
-    if (!list.length) return h('p', { class: 'muted' }, 'No links in the data.');
     return list.map((g) => fold([
       !g.entity ? h('span', null, g.name) : known.has(g.entity) ? skillLink(g.entity, g.name)
-        : [h('span', null, g.name), h('code', { class: 'muted' }, g.entity), h('span', { class: 'flag' }, 'id not in the entity list')],
+        : [h('span', null, g.name), dataOnly(h('code', { class: 'muted' }, g.entity), ' ', h('span', { class: 'flag' }, 'id not in the entity list'))],
+      h('span', { class: 'muted' }, kindsSummary(g.kinds)),
       h('span', { class: 'grow' }),
-      KINDS.filter((k) => g.kinds[k]).concat(Object.keys(g.kinds).filter((k) => KINDS.indexOf(k) < 0)).map((k) => kindBadge(k, g.kinds[k])),
-      h('span', { class: 'count' }, 'total ' + num(g.total)),
+      h('span', { class: 'count', 'data-view': 'data' }, 'total ' + num(g.total)),
     ], (bodyEl) => {
       api('skill/' + encodeURIComponent(eid) + '/links?' + qs({ direction, other: g.entity || 'none', limit: 2000 })).then((res) => {
         const byKind = groupBy(res.rows, (r) => r.kind);
         bodyEl.replaceChildren(
-          res.total > res.rows.length ? h('p', { class: 'muted small' }, 'Showing ' + res.rows.length + ' of ' + num(res.total) + ' links (API limit).') : '',
+          res.total > res.rows.length ? h('p', { class: 'muted small' }, 'Showing ' + num(res.rows.length) + ' of ' + num(res.total) + '.') : '',
           ...Array.from(byKind, ([k, rows]) => h('div', null,
-            h('h3', null, kindBadge(k), h('span', { class: 'count' }, rows.length)),
-            h('p', { class: 'explain' }, KIND_TEXT[k] ? k + ': ' + KIND_TEXT[k] : k),
+            h('h3', null, kindLabel(k), rawName(k, kindLabel(k)), h('span', { class: 'count' }, rows.length)),
+            LAB.link_kinds[k] ? h('p', { class: 'explain' }, LAB.link_kinds[k][direction === 'out' ? 'out' : 'in']) : null,
             linkRowsTable(rows))));
-      }).catch((e) => { bodyEl.replaceChildren(stateBox('Could not load links: ' + e.message, 'error')); });
+      }).catch((e) => { bodyEl.replaceChildren(stateBox('Could not load: ' + e.message, 'error')); });
       return h('span', { class: 'muted' }, 'Loading…');
     }, false));
   }
 
+  function bandOf(level) { return level == null ? -1 : level >= 90 ? 9 : Math.max(0, Math.floor(level / 10)); }
+  function bandLabel(i) { return i < 0 ? 'No level given' : i === 0 ? 'Levels 1–9' : i === 9 ? 'Level 90 and up' : 'Levels ' + i * 10 + '–' + (i * 10 + 9); }
+  function lvTag(level) { return h('span', { class: 'lv' }, level == null ? '–' : 'Lv ' + num(level)); }
+
+  function unlockSection(d, e) {
+    const opts = d.unlock || [];
+    const gating = (u) => u.requirements.filter((r) => GATING[r.field]);
+    const sigs = groupBy(opts, (u) => gating(u).map((r) => (r.is_or ? 'or ' : '') + r.text).join(' | '));
+    const sentence = (reqs) => (reqs.length
+      ? h('p', { class: 'unlock' }, 'You need ', reqs.map((r, i) => [i ? (r.is_or ? ' or ' : ' and ') : null,
+        r.entity && r.type === 'Level' ? [skillLink(r.entity, r.entity_name), ' level ' + num(r.level)] : rich(r)]), '.')
+      : h('p', { class: 'unlock' }, 'The game\'s data lists no requirement for it.'));
+    let player;
+    if (!opts.length) player = h('p', { class: 'muted' }, 'Nothing in the game\'s data says how ' + e.name + ' is unlocked.');
+    else if (sigs.size === 1) player = sentence(gating(opts[0]));
+    else player = opts.map((u) => h('div', null, h('h3', null, typeLabel(u.option)), sentence(gating(u))));
+    return section('How to unlock ' + (e.is_skill ? 'this skill' : 'it'), null,
+      h('div', { 'data-view': 'player' }, player),
+      h('div', { 'data-view': 'data' },
+        h('p', { class: 'explain' }, 'Navigation option objects that are about this entity, with the requirements stated on them.'),
+        opts.length ? opts.map((u) => h('div', null,
+          h('h3', null, objLink(u.option, { type: true })),
+          u.requirements.length ? requirementsTable(u.requirements) : h('p', { class: 'muted' }, 'No requirements listed on this option.')))
+          : h('p', { class: 'muted' }, 'No navigation option in the data refers to this entity, so the data states no unlock condition.')));
+  }
+  function hereSection(prog) {
+    const here = prog.here || [];
+    if (!here.length) return null;
+    const manyTypes = new Set(here.map((r) => r.object.type)).size > 1;
+    const row = (r) => {
+      const meta = [];
+      if (r.products && r.products.length) meta.push(h('span', null, h('span', { class: 'lbl' }, 'Gives '), r.products.map((p, i) => [i ? ', ' : null, objLink(p)])));
+      if (r.inputs && r.inputs.length) meta.push(h('span', null, h('span', { class: 'lbl' }, 'Uses '), r.inputs.map((p, i) => [i ? ', ' : null, num(p.quantity) + ' × ', objLink(p.item), srcTag(p.json_path)])));
+      if (r.experience != null) meta.push(h('span', { class: 'nowrap' }, num(r.experience) + ' XP'));
+      if (r.interval != null) meta.push(h('span', { class: 'nowrap' }, secs(r.interval)));
+      return h('li', { class: 'prow' }, lvTag(r.level),
+        h('div', { class: 'pmain' },
+          h('div', null, objLink(r.object), manyTypes ? [' ', h('span', { class: 'muted small' }, typeLabel(r.object))] : null,
+            r.object.registered ? null : dataOnly(' ', notListed(true))),
+          meta.length ? h('div', { class: 'pmeta' }, meta) : null));
+    };
+    const bands = groupBy(here, (r) => bandOf(r.level));
+    const keys = Array.from(bands.keys()).sort((a, b) => a - b);
+    const first = keys.find((k) => k >= 0);
+    return section('What you can do here, by level', plural(here.length, 'thing'),
+      h('p', { class: 'explain' }, 'Everything in this skill that needs a level in it, grouped by the level needed.',
+        here.some((r) => r.experience != null) ? ' XP and time are the base figures for one action.' : ''),
+      keys.map((k) => fold([h('b', null, bandLabel(k)), h('span', { class: 'count' }, bands.get(k).length)],
+        () => h('ul', { class: 'prows' }, bands.get(k).map(row)), k === (first == null ? keys[0] : first))));
+  }
+  function elsewhereSection(prog, e) {
+    const rows = prog.elsewhere || [];
+    if (!rows.length) return null;
+    const groups = groupBy(rows, (r) => r.belongs || '');
+    const keys = Array.from(groups.keys()).sort((a, b) => groups.get(b).length - groups.get(a).length);
+    const row = (r) => h('li', { class: 'prow' }, lvTag(r.level),
+      h('div', { class: 'pmain' }, h('div', null, objLink(r.object, { kind: true }),
+        dataOnly(' ', h('code', { class: 'muted' }, r.field), ' ', srcTag(r.json_path)))));
+    return section('What levels in this skill unlock elsewhere', plural(rows.length, 'thing'),
+      h('p', { class: 'explain' }, 'Things outside ' + e.name + ' that need a level in it.'),
+      keys.map((k) => {
+        const list = groups.get(k);
+        const lo = list[0].level, hi = list[list.length - 1].level;
+        return fold([k ? h('b', null, list[0].belongs_name || k.split(':').pop()) : h('b', null, 'Items and other things'),
+          h('span', { class: 'muted' }, plural(list.length, 'thing') + (lo != null ? ', level ' + (lo === hi ? num(lo) : num(lo) + ' to ' + num(hi)) : '')),
+          k ? dataOnly(h('code', { class: 'muted' }, k)) : null],
+        () => capped(h('ul', { class: 'prows' }), list, row, 15), false);
+      }));
+  }
+
   async function pageSkill(ctx) {
     const eid = ctx.parts.slice(1).join('/');
-    const [d, all] = await Promise.all([api('skill/' + encodeURIComponent(eid)), cached('skills')]);
+    const [d, all, prog] = await Promise.all([api('skill/' + encodeURIComponent(eid)), cached('skills'),
+      api('skill/' + encodeURIComponent(eid) + '/progression').catch(() => ({ here: [], elsewhere: [], failed: true }))]);
     const known = new Set(all.entities.map((x) => x.id));
     const e = d.entity;
     const sf = d.source_file || {};
     setTitle(e.name);
     const selfKinds = Object.keys(d.self_links || {});
-    const derivedNote = () => h('p', { class: 'explain' }, derived('Links are computed by the database build from requirement, modifier and item rows; each row names the table and row id it was derived from.'));
-    return h('div', null,
-      h('h1', null, e.name),
-      h('div', { class: 'subtitle' }, h('code', null, e.id), h('span', { class: 'chip k' }, e.is_skill ? 'is_skill = 1' : 'is_skill = 0'),
-        h('a', { class: 'btn', href: '#/graph' }, 'Skill graph')),
-      section('How it is unlocked', d.unlock.length,
-        h('p', { class: 'explain' }, 'Navigation option objects that are about this entity, with the requirements stated on them.'),
-        d.unlock.length ? d.unlock.map((u) => h('div', null,
-          h('h3', null, objLink(u.option, { type: true })),
-          u.requirements.length ? requirementsTable(u.requirements) : h('p', { class: 'muted' }, 'No requirements listed on this option.')))
-          : h('p', { class: 'muted' }, 'No navigation option in the data refers to this entity, so the data states no unlock condition.')),
-      section('What this skill enables elsewhere', d.enables.length, derivedNote(),
-        h('p', { class: 'explain' }, 'Links from this entity to others. Expand a row to load the individual links.'),
-        linkGroups(e.id, 'out', d.enables, known)),
-      section('What feeds this skill', d.enabled_by.length, derivedNote(),
-        h('p', { class: 'explain' }, 'Links from other entities to this one. Expand a row to load the individual links.'),
-        linkGroups(e.id, 'in', d.enabled_by, known)),
-      selfKinds.length ? section('Links within this entity', null,
+    const derivedNote = () => h('p', { class: 'explain', 'data-view': 'data' }, derived('Links are computed by the database build from requirement, modifier and item rows; each row names the table and row id it was derived from.'));
+    const connect = [];
+    if (d.enables.length) {
+      connect.push(h('h3', null, 'Helps', h('span', { class: 'count' }, d.enables.length)),
+        h('p', { class: 'explain' }, 'Other skills and systems that rely on ' + e.name + '. Open one to see exactly how.'),
+        linkGroups(e.id, 'out', d.enables, known));
+    }
+    if (d.enabled_by.length) {
+      connect.push(h('h3', null, 'Is helped by', h('span', { class: 'count' }, d.enabled_by.length)),
+        h('p', { class: 'explain' }, 'Other skills and systems that ' + e.name + ' relies on.'),
+        linkGroups(e.id, 'in', d.enabled_by, known));
+    }
+    return h('div', { class: 'detail' },
+      h('div', { class: 'pagehead' },
+        h('h1', null, e.name),
+        h('div', { class: 'subtitle' }, h('span', { class: 'chip k' }, e.is_skill ? 'Skill' : 'Part of the game, not a skill'),
+          dataOnly(h('code', null, e.id), ' ', h('span', { class: 'chip k' }, 'is_skill = ' + (e.is_skill ? 1 : 0))),
+          h('a', { class: 'btn', href: '#/graph' }, 'Skill graph'))),
+      unlockSection(d, e),
+      prog.failed ? stateBox('Could not load the level-by-level list.', 'error') : null,
+      hereSection(prog),
+      elsewhereSection(prog, e),
+      connect.length ? section('How ' + e.name + ' connects to ' + (e.is_skill ? 'other skills' : 'the skills'), null, derivedNote(), connect) : null,
+      d.owned_types.length ? section('Everything in ' + e.name, null,
+        h('ul', { class: 'cols' }, d.owned_types.map((t) => h('li', null,
+          h('a', { href: hrefList({ type: t.type, entity: e.id }), 'data-dtitle': t.type }, typeLabel(t.type, e.name)), h('span', { class: 'n' }, num(t.n)))))) : null,
+      selfKinds.length ? dataSection('Links within this entity', null,
         h('p', { class: 'explain' }, 'Links where both ends are this entity.'),
         linkGroups(e.id, 'out', [{ entity: e.id, name: e.name, kinds: d.self_links, total: selfKinds.reduce((a, k) => a + d.self_links[k], 0) }], known)) : null,
-      section('Owned object types', d.owned_types.length,
-        h('ul', { class: 'cols' }, d.owned_types.map((t) => h('li', null,
-          h('a', { href: hrefList({ type: t.type, entity: e.id }) }, t.type), h('span', { class: 'n' }, num(t.n)))))),
-      section('EntityConfig member lists', d.members.length, d.members.length ? table([
+      d.members.length ? dataSection('EntityConfig member lists', d.members.length, table([
         { h: 'List', cls: 'mono', c: (m) => m.list_key },
         { h: 'Object type', c: (m) => h('a', { href: hrefList({ type: m.type, entity: e.id }) }, m.type) },
         { h: 'Count', cls: 'num', c: (m) => num(m.n) },
-      ], d.members) : h('p', { class: 'muted' }, 'None.')),
-      section('Provenance', null, kv([
+      ], d.members)) : null,
+      dataSection('Found at', null, kv([
         ['json_path', e.json_path, true], ['archive path', sf.archive_path, true], ['container', sf.container, true],
         ['container kind', sf.container_kind], ['sha256', sf.sha256, true],
         ['config keys', (e.config_keys || []).join(', '), true],
-      ])));
+      ])),
+      techLink());
   }
 
   // ---------------------------------------------------------------- quality
   async function pageQuality() {
     setTitle('Data quality');
     const d = await api('quality');
+    const tl = (t) => [typeLabel(t), rawName(t, typeLabel(t))];
     return h('div', null,
       h('h1', null, 'Data quality'),
-      h('p', { class: 'explain' }, 'What the database build could not determine from the game files. These lists are reported as they are; nothing is filled in.'),
-      section('Items with unknown acquisition', d.unknown_items.length,
-        h('p', { class: 'explain' }, 'Items for which no source row (drop, recipe, shop, reward, etc.) exists in the data.'),
+      h('p', { class: 'lead' }, 'What the game\'s files do not say, or say unclearly. Nothing on this page is filled in by guessing.'),
+      h('p', { class: 'explain' }, 'This page is more technical than the rest. Most players only need the first list: items that nothing in the game\'s data produces.'),
+      section(['Items with no known source', gloss('Unknown')], d.unknown_items.length,
+        h('p', { class: 'explain' }, 'Items that no drop, recipe, shop purchase, container or reward in the data gives.'),
         d.unknown_items.length ? table([
           { h: 'Item', c: (r) => h('a', { href: hrefObj(r) }, r.name) },
-          { h: 'Id', cls: 'mono', c: (r) => r.id },
-          { h: '', c: (r) => (r.registered ? '' : h('span', { class: 'flag' }, 'not registered')) },
-        ], d.unknown_items) : h('p', { class: 'muted' }, 'None.')),
-      section('Unresolved references', d.unresolved.length + ' groups',
-        h('p', { class: 'explain' }, 'Reference values that could not be matched to exactly one object, grouped by reason, relation and path. One example value is given per group.'),
+          { h: 'Id', cls: 'mono', dv: true, c: (r) => r.id },
+          { h: '', c: (r) => (r.registered ? '' : notListed(true)) },
+        ], d.unknown_items, 25) : h('p', { class: 'muted' }, 'None.')),
+      section('References that could not be matched', plural(d.unresolved.length, 'group'),
+        h('p', { class: 'explain' }, 'Places where the data names something that could not be matched to exactly one thing, grouped by reason. One example is given per group.'),
         d.unresolved.length ? table([
           { h: 'Reason', c: (r) => r.reason },
           { h: 'Relation', cls: 'mono', c: (r) => r.rel },
@@ -811,26 +1271,26 @@
           { h: 'Count', cls: 'num', c: (r) => num(r.n) },
           { h: 'Example value', cls: 'mono', c: (r) => r.example || '' },
           { h: 'Candidate types', cls: 'mono', c: (r) => r.candidates || '' },
-        ], d.unresolved) : h('p', { class: 'muted' }, 'None.')),
-      section('Ownership basis', null,
-        h('p', { class: 'explain' }, 'How each object\'s owner entity was assigned. Bases starting with "inferred" or "loader rule" are derived by the build, not stated directly in the data.'),
+        ], d.unresolved, 15) : h('p', { class: 'muted' }, 'None.')),
+      section(['How "Belongs to" was decided', gloss('Belongs to')], null,
+        h('p', { class: 'explain' }, 'How each thing was assigned to a skill or system. Rows starting with "inferred" or "loader rule" were worked out by the explorer, not stated directly in the data.'),
         table([
-          { h: 'Basis', c: (r) => (/^(inferred|loader rule)/.test(r.basis) ? derived(r.basis) : r.basis) },
-          { h: 'Objects', cls: 'num', c: (r) => num(r.n) },
+          { h: 'Basis', c: (r) => [r.basis, /^(inferred|loader rule)/.test(r.basis) ? [' ', h('span', { class: 'chip k' }, 'worked out')] : null] },
+          { h: 'Count', cls: 'num', c: (r) => num(r.n) },
         ], d.ownership)),
-      section('Unregistered objects', d.unregistered.length + ' types',
-        h('p', { class: 'explain' }, 'Objects that do not appear in any EntityConfig list, counted by type.'),
-        h('ul', { class: 'cols' }, d.unregistered.map((t) => h('li', null, h('a', { href: hrefList({ type: t.type }) }, t.type), h('span', { class: 'n' }, num(t.n)))))),
-      section('Unclassified item paths', d.unclassified_item_paths.length,
-        h('p', { class: 'explain' }, 'Places in the data where an item is referenced but the build did not classify the reference as a source, a cost or a requirement.'),
+      section(['Not listed in the game', gloss('Not listed in the game')], plural(d.unregistered.length, 'kind'),
+        h('p', { class: 'explain' }, 'Things that exist in the data file but appear in none of the game\'s own lists, counted by kind.'),
+        h('ul', { class: 'cols' }, d.unregistered.map((t) => h('li', null, h('a', { href: hrefList({ type: t.type }) }, tl(t.type)), h('span', { class: 'n' }, num(t.n)))))),
+      section('Item mentions that were not classified', d.unclassified_item_paths.length,
+        h('p', { class: 'explain' }, 'Places in the data where an item is named but the explorer did not classify it as a source, a cost or a requirement.'),
         d.unclassified_item_paths.length ? table([
-          { h: 'Object type', c: (r) => h('a', { href: hrefList({ type: r.type }) }, r.type) },
+          { h: 'Kind', c: (r) => h('a', { href: hrefList({ type: r.type }) }, tl(r.type)) },
           { h: 'Path', cls: 'mono', c: (r) => r.path },
           { h: 'Count', cls: 'num', c: (r) => num(r.count) },
-        ], d.unclassified_item_paths) : h('p', { class: 'muted' }, 'None.')),
-      section('Modifiers without description text', null,
-        h('p', { class: 'explain' }, 'Modifier rows for which the game data has no description template. They are shown as raw stat name and value.'),
-        h('p', null, h('b', null, num(d.modifiers_without_text)), ' modifier rows.')));
+        ], d.unclassified_item_paths, 15) : h('p', { class: 'muted' }, 'None.')),
+      section(['Bonuses without a sentence', gloss('Bonus')], null,
+        h('p', { class: 'explain' }, 'Bonuses for which the game\'s data has no description sentence. They are shown as a stat name and a value.'),
+        h('p', null, h('b', null, num(d.modifiers_without_text)), ' bonuses.')));
   }
 
   // ---------------------------------------------------------------- force-directed graph
@@ -1067,7 +1527,7 @@
     };
   }
 
-  const GRAPH_HELP = 'Drag a node to move it, drag the background to pan, scroll to zoom. With the graph focused: arrow keys pan, + and - zoom, 0 fits.';
+  const GRAPH_HELP = 'Drag a dot to move it, drag the background to pan, scroll to zoom. With the graph focused: arrow keys pan, + and - zoom, 0 fits.';
 
   async function pageGraph(ctx) {
     return ctx.params.uid ? graphObject(ctx) : graphSkills(ctx);
@@ -1076,9 +1536,11 @@
   async function graphSkills(ctx) {
     setTitle('Skill graph');
     const d = await api('graph/skills');
-    const on = { level_requirement: true, object_requirement: true, modifier: true, item_flow: true };
+    if (ctx.stale()) return null;
+    const on = {};
     const allKinds = KINDS.concat(Array.from(new Set(d.edges.flatMap((e) => Object.keys(e.kinds)))).filter((k) => KINDS.indexOf(k) < 0));
     allKinds.forEach((k) => { on[k] = true; });
+    const kindText = (k) => (LAB.link_kinds[k] ? LAB.link_kinds[k].out : k);
     const maxTotal = Math.max(1, ...d.edges.map((e) => e.total));
     const nameOf = new Map(d.nodes.map((n) => [n.id, n.name]));
     const nodes = d.nodes.map((n) => ({ id: n.id, label: n.name, r: 9, color: n.is_skill ? 'var(--accent)' : 'var(--muted)', data: n }));
@@ -1092,48 +1554,48 @@
     const info = h('div', { class: 'box', 'aria-live': 'polite' });
     const edgeInfo = (e) => {
       const kinds = Object.keys(e.data.kinds);
-      return [h('h3', null, skillLink(e.data.from, nameOf.get(e.data.from)), ' → ', skillLink(e.data.to, nameOf.get(e.data.to))),
-        h('div', null, kinds.map((k) => h('div', { class: on[k] ? null : 'muted' }, kindBadge(k, e.data.kinds[k]), on[k] ? '' : ' (hidden by toggle)'))),
-        h('div', { class: 'muted small' }, 'total ' + num(e.data.total) + ' links')];
+      return [h('h3', null, skillLink(e.data.from, nameOf.get(e.data.from)), ' helps ', skillLink(e.data.to, nameOf.get(e.data.to))),
+        h('div', null, kinds.map((k) => h('div', { class: on[k] ? null : 'muted' }, kindBadge(k, e.data.kinds[k]), on[k] ? '' : ' (switched off)'))),
+        h('div', { class: 'muted small' }, num(e.data.total) + ' connections in total')];
     };
-    const resetInfo = () => info.replaceChildren(h('h3', null, 'Selection'), h('p', { class: 'ghelp' }, 'Hover or click an edge to see link counts by kind. Click a node to open that skill.'));
+    const resetInfo = () => info.replaceChildren(h('h3', null, 'Selection'), h('p', { class: 'ghelp' }, 'Hover or click a line to see how two skills connect. Click a dot to open that skill.'));
     resetInfo();
     let pinned = null;
     const g = { api: null };
     const el = h('div', null,
       h('h1', null, 'Skill graph'),
-      h('p', { class: 'explain' }, 'Entities and the derived links between them. An arrow from A to B stands for links whose "from" is A and whose "to" is B; thickness grows with the number of links of the selected kinds. ',
+      h('p', { class: 'explain' }, 'How skills and other parts of the game feed into each other. An arrow from A to B means A helps B: B needs levels or items from A, or A gives bonuses to B. Thicker lines mean more connections. ',
         derived('Links are computed by the database build; open a skill page for the rows behind each count.')),
-      orphan.length ? h('div', { class: 'callout warn' }, 'Not drawn: ' + orphan.length + ' edge' + (orphan.length === 1 ? '' : 's') + ' returned by the API point to an entity id that is not in its node list: ',
+      orphan.length ? h('div', { class: 'callout warn', 'data-view': 'data' }, 'Not drawn: ' + orphan.length + ' edge' + (orphan.length === 1 ? '' : 's') + ' returned by the API point to an entity id that is not in its node list: ',
         orphan.map((e, i) => [i ? '; ' : '', h('code', null, e.from + ' → ' + e.to), ' (' + num(e.total) + ')'])) : null,
       h('div', { class: 'graphwrap' }, host,
         h('div', { class: 'gside' },
-          h('div', { class: 'box' }, h('h3', null, 'Link kinds'),
-            allKinds.map((k) => h('label', { class: 'gtools', title: KIND_TEXT[k] || k },
+          h('div', { class: 'box' }, h('h3', null, 'Kinds of connection'),
+            allKinds.map((k) => h('label', { class: 'gtools' },
               h('input', { type: 'checkbox', checked: true, onchange: (ev) => { on[k] = ev.target.checked; style(); g.api.refresh(0.35); if (pinned) info.replaceChildren(...edgeInfo(pinned)); } }),
               kindBadge(k))),
-            h('p', { class: 'ghelp' }, allKinds.filter((k) => KIND_TEXT[k]).map((k) => h('span', null, h('b', null, k), ': ', KIND_TEXT[k], ' ')))),
+            h('p', { class: 'ghelp' }, allKinds.map((k) => h('span', null, h('b', null, kindLabel(k)), ': ', kindText(k), ' ')))),
           info,
           h('div', { class: 'box' }, h('h3', null, 'Legend'),
             h('ul', { class: 'legend' },
-              h('li', null, h('span', { class: 'dot', style: 'background:var(--accent)' }), 'is_skill = 1'),
-              h('li', null, h('span', { class: 'dot', style: 'background:var(--muted)' }), 'is_skill = 0')),
+              h('li', null, h('span', { class: 'dot', style: 'background:var(--accent)' }), 'Skill'),
+              h('li', null, h('span', { class: 'dot', style: 'background:var(--muted)' }), 'Other part of the game')),
             h('p', { class: 'ghelp' }, GRAPH_HELP)))),
-      fold(['Nodes as a list', h('span', { class: 'count' }, d.nodes.length)],
+      fold(['Everything in the graph as a list', h('span', { class: 'count' }, d.nodes.length)],
         () => h('ul', { class: 'cols' }, d.nodes.map((n) => h('li', null, skillLink(n.id, n.name)))), false));
     // The graph needs layout dimensions, so mount first.
     view.replaceChildren(el);
     g.api = forceGraph(host, nodes, edges, {
-      linkDist: 230, charge: 5200, curve: 0.12, labels: true, ariaLabel: 'Skill to skill link graph',
+      linkDist: 230, charge: 5200, curve: 0.12, labels: true, ariaLabel: 'Graph of how skills connect',
       onNodeClick: (n) => { location.hash = '#/skill/' + n.id; },
       onEdgeClick: (e) => {
         if (pinned) { pinned.pin = false; pinned.el.classList.remove('pin'); }
         pinned = e; e.pin = true; e.el.classList.add('pin');
         info.replaceChildren(...edgeInfo(e)); g.api.repaint();
       },
-      nodeTip: (n) => [h('b', null, n.label), h('div', { class: 'muted small' }, n.id)],
+      nodeTip: (n) => [h('b', null, n.label), h('div', { class: 'muted small', 'data-view': 'data' }, n.id)],
       edgeTip: (e) => [h('b', null, (nameOf.get(e.data.from) || e.data.from) + ' → ' + (nameOf.get(e.data.to) || e.data.to)),
-        h('div', null, Object.keys(e.data.kinds).filter((k) => on[k]).map((k) => h('div', null, k + ': ' + num(e.data.kinds[k]))))],
+        h('div', null, Object.keys(e.data.kinds).filter((k) => on[k]).map((k) => h('div', null, kindLabel(k) + ': ' + num(e.data.kinds[k]))))],
     });
     cleanups.push(g.api.destroy);
     return null;
@@ -1144,8 +1606,9 @@
     const depth = ctx.params.depth === '2' ? 2 : 1;
     if (!/^\d+$/.test(uid)) throw new ApiError(404, 'not found');
     const d = await api('graph?' + qs({ uid, depth, limit: 150 }));
+    if (ctx.stale()) return null;
     const center = d.nodes.find((n) => n.uid === d.center) || { name: '#' + uid, type: '?', uid: d.center };
-    setTitle('Graph: ' + center.name);
+    setTitle('Connections: ' + center.name);
     const counts = groupBy(d.nodes, (n) => n.type);
     const types = Array.from(counts.keys()).sort((a, b) => counts.get(b).length - counts.get(a).length);
     const color = (t) => 'hsl(' + hashHue(t) + ' 52% 56%)';
@@ -1157,39 +1620,40 @@
     const host = h('div', { class: 'ghost' });
     const labelsOn = d.nodes.length <= 70;
     const g = { api: null };
-    const depthLink = (n) => h('a', { class: 'btn', href: '#/graph?' + qs({ uid, depth: n }), 'aria-current': depth === n ? 'true' : null,
-      style: depth === n ? 'border-color:var(--accent);background:var(--accent-bg)' : null }, 'Depth ' + n);
+    const depthLink = (n, text) => h('a', { class: 'btn', href: '#/graph?' + qs({ uid, depth: n }), 'aria-current': depth === n ? 'true' : null,
+      style: depth === n ? 'border-color:var(--accent);background:var(--accent-bg)' : null }, text);
     const el = h('div', null,
-      h('h1', null, 'Graph around ', center.name),
-      h('div', { class: 'subtitle' }, typeBadge(center.type), h('a', { href: hrefObj(center) }, 'Open page for ' + center.name),
-        h('span', null, d.nodes.length + ' nodes, ' + d.edges.length + ' edges'), h('a', { href: '#/graph' }, 'Skill graph')),
-      d.truncated ? h('div', { class: 'callout warn' }, 'Truncated: the neighbourhood is larger than the 150-node limit requested from the API, so some connected objects are not drawn.') : null,
+      h('h1', null, 'Connections of ', center.name),
+      h('div', { class: 'subtitle' }, typeBadge(center), h('a', { href: hrefObj(center) }, 'Open the page for ' + center.name),
+        h('span', null, num(d.nodes.length) + ' things, ' + num(d.edges.length) + ' connections'), h('a', { href: '#/graph' }, 'Skill graph')),
+      h('p', { class: 'explain' }, 'Everything in the game\'s data that names ' + center.name + ', or that it names.'),
+      d.truncated ? h('div', { class: 'callout warn' }, 'Not everything is drawn: there are more than 150 connected things, so some are left out.') : null,
       h('div', { class: 'graphwrap' }, host,
         h('div', { class: 'gside' },
           h('div', { class: 'box' }, h('h3', null, 'View'),
-            h('div', { class: 'gtools' }, depthLink(1), depthLink(2),
-              h('label', null, h('input', { type: 'checkbox', checked: labelsOn, onchange: (ev) => g.api.setLabels(ev.target.checked) }), 'Labels')),
-            h('p', { class: 'ghelp' }, 'Click a node to recentre on it; double-click to open its page. Hover an edge for its relation names. Arrows point from the referring object to the referenced one. ', GRAPH_HELP)),
-          h('div', { class: 'box' }, h('h3', null, 'Node colour = type'),
-            h('ul', { class: 'legend' }, types.map((t) => h('li', null, h('span', { class: 'dot', style: 'background:' + color(t) }), t, h('span', { class: 'n' }, counts.get(t).length))))))),
-      fold(['Nodes as a list', h('span', { class: 'count' }, d.nodes.length)], () => table([
-        { h: 'Object', c: (n) => h('a', { href: hrefObj(n) }, n.name) },
-        { h: 'Type', c: (n) => typeBadge(n.type) },
-        { h: '', c: (n) => h('a', { href: '#/graph?' + qs({ uid: n.uid, depth }) }, 'recentre') },
-      ], d.nodes.slice().sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name))), false));
+            h('div', { class: 'gtools' }, depthLink(1, 'Direct only'), depthLink(2, 'One step further'),
+              h('label', null, h('input', { type: 'checkbox', checked: labelsOn, onchange: (ev) => g.api.setLabels(ev.target.checked) }), 'Names')),
+            h('p', { class: 'ghelp' }, 'Click a dot to put it in the centre; double-click to open its page. Arrows point from the thing that names to the thing that is named. ', GRAPH_HELP)),
+          h('div', { class: 'box' }, h('h3', null, 'Colour = kind of thing'),
+            h('ul', { class: 'legend' }, types.map((t) => h('li', null, h('span', { class: 'dot', style: 'background:' + color(t) }), typeLabel(t), rawName(t, typeLabel(t)), h('span', { class: 'n' }, counts.get(t).length))))))),
+      fold(['Everything in the graph as a list', h('span', { class: 'count' }, d.nodes.length)], () => table([
+        { h: 'Name', c: (n) => h('a', { href: hrefObj(n) }, n.name) },
+        { h: 'Kind', c: (n) => typeBadge(n) },
+        { h: '', c: (n) => h('a', { href: '#/graph?' + qs({ uid: n.uid, depth }) }, 'put in the centre') },
+      ], d.nodes.slice().sort((a, b) => typeLabel(a).localeCompare(typeLabel(b)) || a.name.localeCompare(b.name))), false));
     view.replaceChildren(el);
     let clickTimer = 0, lastId = null;
     g.api = forceGraph(host, nodes, edges, {
-      linkDist: depth === 2 ? 70 : 110, charge: depth === 2 ? 700 : 1400, curve: 0, labels: labelsOn, ariaLabel: 'Object neighbourhood graph around ' + center.name,
+      linkDist: depth === 2 ? 70 : 110, charge: depth === 2 ? 700 : 1400, curve: 0, labels: labelsOn, ariaLabel: 'Graph of things connected to ' + center.name,
       onNodeClick: (n) => {
         if (clickTimer && lastId === n.id) { clearTimeout(clickTimer); clickTimer = 0; location.hash = hrefObj(n.data); return; }
         clearTimeout(clickTimer); lastId = n.id;
         clickTimer = setTimeout(() => { clickTimer = 0; if (!n.center) location.hash = '#/graph?' + qs({ uid: n.id, depth }); }, 280);
       },
-      nodeTip: (n) => [h('b', null, n.data.name), h('div', { class: 'muted small' }, n.data.type + ' · ' + n.data.id)],
+      nodeTip: (n) => [h('b', null, n.data.name), h('div', { class: 'muted small' }, typeLabel(n.data), h('span', { 'data-view': 'data' }, ' · ' + n.data.type + ' ' + n.data.id))],
       edgeTip: (e) => {
         const a = byUid.get(e.data.src), b = byUid.get(e.data.dst);
-        return [h('b', null, (a ? a.name : e.data.src) + ' → ' + (b ? b.name : e.data.dst)), h('div', { class: 'mono small' }, e.data.rels.join(', '))];
+        return [h('b', null, (a ? a.name : e.data.src) + ' → ' + (b ? b.name : e.data.dst)), h('div', { class: 'mono small', 'data-view': 'data' }, e.data.rels.join(', '))];
       },
     });
     cleanups.push(g.api.destroy, () => clearTimeout(clickTimer));

@@ -1,68 +1,110 @@
 # Melvor Idle 2 Explorer
 
-A local SQLite database and browser UI for exploring the data that ships inside
-**Melvor Idle 2** (the Early Access sequel). It answers "how do I get this item?",
-shows what each skill enables in other skills, and draws the relationships as a graph.
+A look-up tool for **Melvor Idle 2** (the Early Access sequel) that runs on your own
+computer. It reads the data that ships inside your copy of the game and shows it as
+searchable pages in your web browser: where an item comes from, what a skill unlocks at
+each level, what a monster drops.
 
-## Sourcing rule
+Nothing is uploaded anywhere and the game is not changed.
 
-Everything in the database comes from the Melvor Idle 2 install on this machine.
-Nothing is taken from the original Melvor Idle, its wiki, melvoridle.com, or anywhere
-else, even where names match.
+## What you can do with it
 
-- Every row records its source file (`source_file_id`) and the exact location inside
-  that file (`json_path`). `tests/test_db.py` re-reads the game file and checks that
-  each stored path resolves back to the stored value.
-- Anything the loader *derives* rather than copies is labelled in its own column:
-  `objects.entity_basis` (ownership), `modifiers.description_basis` (text rendered from
-  the game's own template strings), `skill_links.derived_from_*`.
-- References the game file does not disambiguate are stored in `unresolved_refs`
-  with the reason, not guessed.
-- An item with no acquisition source in the game files is shown as **Unknown**.
+- **How do I get this item?** Every way the game's data gives it: make it, gather it,
+  fight for it, buy it, open it from a container, or earn it as a reward.
+- **What do I need first?** The skill level, the ingredients, the price.
+- **What does this monster drop, and how often?**
+- **What does this skill unlock, level by level?** Both inside the skill and elsewhere.
+- **What is this item used for?** The recipes, purchases and upgrades that spend it.
+- **What does the shop sell, and what does each purchase give?**
+- **How do the skills feed each other?** A graph of which skill supplies or gates which.
 
-The game install is opened read-only and never modified. Extracted game data and the
-database are written to `data/`, which is git-ignored (it is the game's content, not ours).
+Example: search for *Rune Sword*. The page says you can **make** it with Smithing at
+level 58 from 2 Runite Bar, or **fight** for it: Phantasm Knight in the Mausoleum drops
+it about 15% of the time.
 
-## Use
+## Getting started
 
-Requires Python 3.10+ and nothing else.
+You need:
+
+- Melvor Idle 2 installed through Steam.
+- Python 3.10 or newer. Nothing else has to be installed.
+
+Open a terminal in this folder and run:
 
 ```
-python -m m2db.build            # finds the Steam install, extracts, writes data/melvor2.db
-python -m m2db.server           # http://127.0.0.1:8765/
-python -m unittest discover tests
+python -m m2db.build
+python -m m2db.server
 ```
 
-`--game-dir "<folder containing Melvor2.exe>"` (or `MELVOR2_DIR`) overrides auto-detection.
-Re-run the build after a game update.
+Then open <http://127.0.0.1:8765/> in your browser.
 
-## Where the data lives in the game
+The first command finds the game, reads its data and builds the database. The second
+command starts the explorer and keeps running until you press Ctrl+C.
 
-Melvor Idle 2 is a Godot 4 / C# game. `Melvor2.exe` carries a Godot PCK archive in a PE
-section named `pck`; `m2db/pck.py` reads its index and pulls out one file,
-`res://Data/Packages/MelvorBase.json`, which holds every data object and the per-skill
-`EntityConfig` lists.
+Things to know:
 
-## Database
+- **If the game is not found**, tell the build where it is. The folder is the one that
+  contains `Melvor2.exe`:
 
-| Table | Contents |
+  ```
+  python -m m2db.build --game-dir "D:\Games\Melvor Idle 2"
+  ```
+
+  Setting an environment variable named `MELVOR2_DIR` to that folder does the same.
+- **After a game update**, run the build again so the explorer shows the new data.
+- **Stop the server before you rebuild.** On Windows the build fails while the server is
+  running, because the database file is in use. Press Ctrl+C in the server's terminal,
+  run the build, then start the server again.
+
+## How to read a page
+
+**Player view and Data view.** Each page can be shown two ways. Player view uses plain
+sentences. Data view adds the detail behind them: the game's internal names, and where
+in the game's data file each fact was read from, so you can check it.
+
+**Ways to get an item.** The explorer sorts every source into six groups:
+
+| Group | Meaning |
 | --- | --- |
-| `source_files`, `meta` | Provenance: executable, archive path, byte offset, SHA-256, build time |
-| `entities` / view `skills` | The game's entities (skills, Shop, Combat, Bank, ...) |
-| `objects` | Every data object (items, enemies, recipes, ...) with its raw JSON |
-| `entity_members` | Which entity lists each object |
-| `items`, `monsters`, `recipes`, `shop_purchases` | Typed columns for the main kinds |
-| `item_sources` | Every way an item is produced: drops, crafting, shops, gathering, quests, upgrades, containers |
-| `drop_tables` / view `drop_table_entries` | Drop lists with roll chance and weight shares |
-| `item_uses`, `currency_amounts` | Ingredients, costs, requirements and other item/currency references |
-| `requirements` | Unlock requirements on any object |
-| `modifiers` | Bonuses an object grants and the entity they apply to |
-| `edges`, `entity_refs`, `unresolved_refs` | Every object-to-object reference, for the graph |
-| `skill_links` | Derived cross-skill effects (level gates, object gates, bonuses, item flow) |
-| `objects_fts` | Full-text search index |
+| Make | A recipe or an upgrade turns other items into this one. |
+| Gather | A skill action gives it without needing other items first. |
+| Fight | A monster drops it, or a dungeon rewards it. |
+| Buy | A shop purchase includes it. |
+| Open | Another item can be opened and may contain it. |
+| Earn | A quest, an event or a skill's reward mode hands it out. |
 
-## Layout
+**Unknown.** If an item is marked Unknown, the game's data file contains nothing that
+produces it. It may be unfinished, or handed out by the game's program code instead of
+its data. The explorer does not guess.
 
-- `m2db/pck.py` reads the archive, `m2db/build.py` loads SQLite, `m2db/server.py` serves the API and UI
-- `web/` static front end (no build step, no external requests)
-- `tests/` database-versus-game-file integrity checks
+**Chances are estimates.** A figure such as "about 15% per kill" is worked out by the
+explorer from numbers in the game's data file. It ignores any bonuses your character
+has, so treat it as a baseline. When the file does not give enough to work out a
+figure, the explorer says so instead of showing a partial one.
+
+The [player guide](docs/using-the-explorer.md) goes through every page.
+
+## Where the information comes from
+
+Every fact about the game in this explorer comes from the Melvor Idle 2 install on your
+computer. Nothing comes from the original Melvor Idle, from any wiki or website, or
+from anyone's memory of how a game "usually" works, even where a name looks familiar.
+
+That rule is about where *facts* come from. The explorer still does its own work on
+top of those facts: it gives things plain names, groups them, counts them, estimates
+odds and draws graphs. Anything that is the explorer's own wording or calculation is
+marked as such, and Data view shows the original value it was built from.
+
+The game install is only read, never modified. The data taken from it and the database
+built from it are saved in the `data/` folder. Git ignores that folder, so the game's
+content is never committed or shared with this project: it belongs to the game.
+
+## More documentation
+
+- [Using the explorer](docs/using-the-explorer.md): a page-by-page guide for players.
+- [Data dictionary](docs/data-dictionary.md): every table and column in the database,
+  with example queries.
+- [For game designers](docs/for-game-designers.md): using the database as a design
+  reference.
+- [How it works](docs/how-it-works.md): for developers. Where the data lives in the
+  game, how the database is built, the web API, the tests and the known limitations.

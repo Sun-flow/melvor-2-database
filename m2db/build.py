@@ -39,8 +39,11 @@ PRODUCE_KEYS = {"UpgradedItem", "JunkItem"}
 CONSUME_RE = re.compile(r"(Costs?|Ingredients|Eats|Treats)$")
 REQUIRE_RE = re.compile(r"Requirements$")
 # Object-level field holding the roll chance of a drop list (same object, sibling field).
-ROLL_CHANCE_FIELD = {"CommonDropTable": "BaseCommonLootChance", "RareDropTable": "BaseRareLootChance"}
+ROLL_CHANCE_FIELD = {"CommonDropTable": "BaseCommonLootChance", "RareDropTable": "BaseRareLootChance",
+                     "RandomProducts": "FishChance"}
 # Types that have no EntityConfig membership but are unambiguously combat data.
+# Requirement fields that gate access to a thing (as opposed to display or automation rules).
+GATING_FIELDS = {"Requirements", "UnlockRequirements", "AccessRequirements"}
 COMBAT_TYPES = {"Enemy", "Dungeon", "CombatArea", "Attack", "CombatPassive"}
 SHARED_TYPES = {"Item", "Currency", "CombatStat", "Element", "DamageType", "CombatStyle"}
 
@@ -55,7 +58,8 @@ CREATE TABLE entities (
 CREATE TABLE objects (
   uid INTEGER PRIMARY KEY, type TEXT, id TEXT, ref TEXT, name TEXT, name_is_id INTEGER,
   description TEXT, icon TEXT, entity TEXT, entity_basis TEXT, about_entity TEXT,
-  registered INTEGER, json TEXT, source_file_id INTEGER, json_path TEXT);
+  registered INTEGER, in_game INTEGER, in_game_basis TEXT,
+  json TEXT, source_file_id INTEGER, json_path TEXT);
 CREATE INDEX objects_type ON objects(type);
 CREATE INDEX objects_ref ON objects(ref);
 CREATE INDEX objects_entity ON objects(entity);
@@ -84,6 +88,7 @@ CREATE INDEX dt_owner ON drop_tables(owner_uid);
 CREATE TABLE item_sources (
   id INTEGER PRIMARY KEY, item_uid INTEGER, source_uid INTEGER, method TEXT, detail TEXT,
   qty_min REAL, qty_max REAL, chance REAL, weight REAL, weight_share REAL,
+  chance_estimate REAL, chance_basis TEXT,
   drop_table_id INTEGER, source_file_id INTEGER, json_path TEXT);
 CREATE INDEX is_item ON item_sources(item_uid);
 CREATE INDEX is_source ON item_sources(source_uid);
@@ -105,6 +110,7 @@ CREATE INDEX rq_target ON requirements(target_uid);
 CREATE TABLE modifiers (
   id INTEGER PRIMARY KEY, object_uid INTEGER, scope TEXT, stats_type TEXT, stat_name TEXT,
   value REAL, target_entity TEXT, context TEXT, description TEXT, description_basis TEXT,
+  description_parts TEXT,
   source_file_id INTEGER, json_path TEXT);
 CREATE INDEX md_obj ON modifiers(object_uid);
 CREATE INDEX md_target ON modifiers(target_entity);
@@ -128,6 +134,59 @@ CREATE INDEX sl_from ON skill_links(from_entity);
 CREATE INDEX sl_to ON skill_links(to_entity);
 CREATE VIRTUAL TABLE objects_fts USING fts5(name, id, type, description, content='', tokenize='unicode61');
 CREATE VIEW skills AS SELECT * FROM entities WHERE is_skill = 1;
+-- Readable views: plain column names, no joins needed.
+CREATE VIEW how_to_get AS
+  SELECT i.name AS item, i.id AS item_id,
+         CASE s.method WHEN 'monster_drop' THEN 'Fight' WHEN 'dungeon_reward' THEN 'Fight'
+           WHEN 'craft' THEN 'Make' WHEN 'upgrade' THEN 'Make' WHEN 'skill_action' THEN 'Gather'
+           WHEN 'shop' THEN 'Buy' WHEN 'open_container' THEN 'Open' ELSE 'Earn' END AS way,
+         s.method, src.name AS source, src.type AS source_type,
+         (SELECT name FROM entities e WHERE e.id = src.entity) AS skill,
+         (SELECT max(r.level) FROM requirements r WHERE r.object_uid = src.uid AND r.type = 'Level'
+            AND r.entity = src.entity
+            AND r.field IN ('Requirements','UnlockRequirements','AccessRequirements')) AS level_required,
+         s.qty_min, s.qty_max, s.chance_estimate AS chance_per_action, s.chance_basis,
+         s.json_path AS found_at
+  FROM item_sources s JOIN objects i ON i.uid = s.item_uid JOIN objects src ON src.uid = s.source_uid;
+CREATE VIEW monster_drops AS
+  SELECT m.name AS monster, i.name AS item, s.qty_min, s.qty_max,
+         s.chance_estimate AS chance_per_kill, s.chance_basis, t.label AS drop_list,
+         s.json_path AS found_at
+  FROM item_sources s JOIN objects m ON m.uid = s.source_uid JOIN objects i ON i.uid = s.item_uid
+  LEFT JOIN drop_tables t ON t.id = s.drop_table_id WHERE m.type = 'Enemy';
+CREATE VIEW recipe_book AS
+  SELECT (SELECT name FROM entities e WHERE e.id = r.skill) AS skill, o.name AS recipe,
+         r.recipe_type, r.level_required, r.base_experience AS experience,
+         r.base_interval / 1000.0 AS seconds,
+         (SELECT group_concat(CAST(u.quantity AS INTEGER) || ' x ' || io.name, ', ')
+            FROM item_uses u JOIN objects io ON io.uid = u.item_uid
+            WHERE u.object_uid = o.uid AND u.role = 'consume') AS ingredients,
+         (SELECT group_concat(po.name, ', ') FROM item_sources s JOIN objects po ON po.uid = s.item_uid
+            WHERE s.source_uid = o.uid) AS products,
+         o.json_path AS found_at
+  FROM recipes r JOIN objects o ON o.uid = r.object_uid;
+CREATE VIEW shop_catalogue AS
+  SELECT o.name AS purchase, o.description,
+         (SELECT c.name FROM objects c WHERE c.type = 'ShopCategory' AND c.ref = p.category) AS category,
+         (SELECT sc.name FROM objects sc WHERE sc.type = 'ShopSubcategory' AND sc.ref = p.subcategory) AS section,
+         (SELECT group_concat(CAST(c.qty_min AS INTEGER) || ' ' || co.name, ', ')
+            FROM currency_amounts c JOIN objects co ON co.uid = c.currency_uid
+            WHERE c.object_uid = o.uid AND c.role = 'consume') AS price,
+         (SELECT group_concat(CAST(u.quantity AS INTEGER) || ' x ' || io.name, ', ')
+            FROM item_uses u JOIN objects io ON io.uid = u.item_uid
+            WHERE u.object_uid = o.uid AND u.role = 'consume') AS item_cost,
+         (SELECT group_concat(po.name, ', ') FROM item_sources s JOIN objects po ON po.uid = s.item_uid
+            WHERE s.source_uid = o.uid) AS gives_items,
+         (SELECT count(*) FROM modifiers m WHERE m.object_uid = o.uid) AS bonuses,
+         p.default_buy_limit AS buy_limit, o.in_game AS listed_in_shop, o.json_path AS found_at
+  FROM shop_purchases p JOIN objects o ON o.uid = p.object_uid;
+CREATE VIEW skill_unlocks AS
+  SELECT (SELECT name FROM entities e WHERE e.id = r.entity) AS skill, r.level,
+         o.name AS unlocks, o.type AS kind,
+         (SELECT name FROM entities e WHERE e.id = o.entity) AS belongs_to, r.field AS requirement_field,
+         r.json_path AS found_at
+  FROM requirements r JOIN objects o ON o.uid = r.object_uid
+  WHERE r.type = 'Level' AND r.entity IS NOT NULL;
 CREATE VIEW drop_table_entries AS
   SELECT s.drop_table_id, s.item_uid, s.qty_min, s.qty_max, s.weight, s.weight_share, s.chance,
          s.source_file_id, s.json_path
@@ -187,6 +246,7 @@ class Loader:
                     "description": desc if isinstance(desc, str) else None,
                     "icon": o.get("Icon") or o.get("Media") or o.get("Sprite"),
                     "entity": None, "entity_basis": None, "about_entity": None, "registered": 0,
+                    "in_game": 0, "in_game_basis": None,
                     "raw": o, "json_path": f"$.Objects.{t}[{i}]",
                 })
                 self.by_type_id[(t, o["Id"])] = uid
@@ -371,7 +431,7 @@ class Loader:
                 self.rows["modifiers"].append(
                     (o["uid"], "global", None, node["StatGroup"], num(node["Value"]), None,
                      None, self.global_desc(node), "game template (GlobalModifierDescriptions)"
-                     if self.global_desc(node) else None, self.sfid, jpath))
+                     if self.global_desc(node) else None, None, self.sfid, jpath))
             # currency amount
             if isinstance(node.get("Currency"), str) and \
                     any(k in node for k in ("Quantity", "MinQuantity", "MaxQuantity")):
@@ -446,15 +506,50 @@ class Loader:
                 w = num(entry.get("Weight"))
                 share = (w / dt["total_weight"]) if (w is not None and dt["total_weight"]) else None
             else:
-                w, share = None, None
+                w, share, dt = None, None, None
+            chance = num(entry.get("Chance"))
+            est, basis = self.estimate_chance(o, key, chance, share, dt)
             self.rows["item_sources"].append(
                 (item_uid, o["uid"], self.method_for(o), npath.lstrip("."), qmin, qmax,
-                 num(entry.get("Chance")), w, share, table_id, self.sfid, jpath))
+                 chance, w, share, est, basis, table_id, self.sfid, jpath))
         else:
             if role == "reference" and not any(s in CONTEXT_SEGS for s in segs):
                 self.unclassified_item_paths[(o["type"], npath)] += 1
             self.rows["item_uses"].append(
                 (item_uid, o["uid"], role, npath.lstrip("."), q, self.sfid, jpath))
+
+    @staticmethod
+    def estimate_chance(o, key, chance, share, dt):
+        """Chance per action, multiplied out of the pieces the file gives. Returns (estimate, basis).
+
+        The estimate is NULL when a piece is missing (a weighted list with no roll chance),
+        so a partial figure is never presented as the full odds.
+        """
+        if key == "JunkItem":
+            fish = num(o["raw"].get("FishChance"))
+            if fish is None:
+                return None, "junk catch; FishChance not given"
+            return 1 - fish, "1 - FishChance (the catch is junk when it is not a fish)"
+        pieces, est = [], 1.0
+        if chance is not None and not 0 <= chance <= 1:
+            return None, f"the file gives Chance = {chance:g}, which is not a probability; shown as written"
+        if chance is not None:
+            est *= chance
+            pieces.append("entry Chance")
+        if share is not None:
+            est *= share
+            pieces.append("share of the list's total Weight")
+            roll = dt["roll_chance"] if dt else None
+            if roll is not None:
+                est *= roll
+                pieces.append(f"the list's roll chance ({dt['roll_chance_field']})")
+            elif o["type"] == "Item":
+                pieces.append("one roll per container opened (assumed: the file gives no roll chance)")
+            else:
+                return None, "share of the list's total Weight only; the file gives no roll chance for this list"
+        if not pieces:
+            return 1.0, "listed without a chance or weight, so treated as always given"
+        return est, " x ".join(pieces)
 
     def _currency(self, o, node, jpath, segs):
         m = REF_RE.match(node["Currency"])
@@ -536,28 +631,41 @@ class Loader:
             subs = [(len(c), t) for c, t in options if c <= nonnull]
             if subs:
                 tpl = max(subs)[1]
-        desc = None
+        desc, parts = None, []
         if tpl:
             def rep(m):
                 expr, fmt = m.group(1), m.group(2)
                 if expr == "Value":
                     return self.fmt_value(num(node.get("Value")), fmt)
-                parts = expr.split(".")
-                if parts[0] == "LocalContext" and len(parts) >= 2:
-                    if parts[1] == "Component":
+                names = expr.split(".")
+                if names[0] == "LocalContext" and len(names) >= 2:
+                    if names[1] == "Component":
                         e = self.entities.get(target_entity)
-                        return e["name"] if e else str(target_entity)
-                    v = lc.get(parts[1])
+                        return {"t": e["name"], "entity": target_entity} if e else str(target_entity)
+                    v = lc.get(names[1])
                     mm = REF_RE.match(v) if isinstance(v, str) else None
                     if mm:
-                        uid, _, _ = self.resolve(o["type"], parts[1], "", mm.group(1), target_entity)
-                        return self.objects[uid - 1]["name"] if uid else mm.group(1)
+                        uid, _, _ = self.resolve(o["type"], names[1], "", mm.group(1), target_entity)
+                        if not uid:
+                            return mm.group(1)
+                        t = self.objects[uid - 1]
+                        return {"t": t["name"], "uid": uid, "type": t["type"]}
                 return m.group(0)
-            desc = re.sub(r"\{([^{}:]+)(?::([^{}]*))?\}", rep, tpl)
+            # Keep the sentence both as text and as parts, so pages can link the names in it.
+            pos = 0
+            for m in re.finditer(r"\{([^{}:]+)(?::([^{}]*))?\}", tpl):
+                parts.append({"t": tpl[pos:m.start()]})
+                piece = rep(m)
+                parts.append(piece if isinstance(piece, dict) else {"t": piece})
+                pos = m.end()
+            parts.append({"t": tpl[pos:]})
+            parts = [p for p in parts if p["t"]]
+            desc = "".join(p["t"] for p in parts)
         self.rows["modifiers"].append(
             (o["uid"], "component", st["StatsType"].split(":")[-1], st["Name"], num(node.get("Value")),
              target_entity, json.dumps({k: v for k, v in lc.items() if v is not None}),
-             desc, "game template (ComponentModifierDescriptions)" if desc else None, self.sfid, jpath))
+             desc, "game template (ComponentModifierDescriptions)" if desc else None,
+             json.dumps(parts) if desc and any(len(p) > 1 for p in parts) else None, self.sfid, jpath))
 
     # ---------- ownership inference ----------
     def infer_owners(self):
@@ -584,6 +692,29 @@ class Loader:
                 o["entity"] = "MelvorBase:Combat"
                 o["entity_basis"] = f"loader rule: every {o['type']} is combat data"
                 self.owner[o["uid"]] = o["entity"]
+
+    # ---------- is the object reachable from the game's own lists? ----------
+    def mark_in_game(self):
+        """An object counts as in the game when an EntityConfig list names it, or when
+        something that is in the game refers to it (a combat area listing a monster)."""
+        out = collections.defaultdict(list)
+        for src, dst, *_ in self.rows["edges"]:
+            out[src].append(dst)
+        frontier = []
+        for o in self.objects:
+            if o["registered"]:
+                o["in_game"], o["in_game_basis"] = 1, "named in an EntityConfig list"
+                frontier.append(o["uid"])
+        while frontier:
+            nxt = []
+            for uid in frontier:
+                for dst in out.get(uid, ()):
+                    t = self.objects[dst - 1]
+                    if not t["in_game"]:
+                        t["in_game"] = 1
+                        t["in_game_basis"] = "derived: referred to by an object that is in the game"
+                        nxt.append(dst)
+            frontier = nxt
 
     # ---------- derived cross-skill links ----------
     def skill_links(self):
@@ -643,8 +774,11 @@ class Loader:
     def typed_tables(self):
         lvl = {}
         for r in self.rows["requirements"]:
-            if r[2] == "Level" and r[1] == "Requirements" and r[3] == self.owner.get(r[0]) and r[4] is not None:
+            if r[2] == "Level" and r[1] in GATING_FIELDS and r[3] == self.owner.get(r[0]) and r[4] is not None:
                 lvl[r[0]] = max(lvl.get(r[0], 0), r[4])
+        # A purchase names only its subcategory; the subcategory object names the category.
+        shop_category = {"MelvorBase:" + sc["Id"]: sc.get("Category")
+                         for sc in self.d["Objects"].get("ShopSubcategory", [])}
         for o in self.objects:
             raw, t, jp = o["raw"], o["type"], o["json_path"]
             if t == "Item":
@@ -660,7 +794,7 @@ class Loader:
             elif t == "ShopPurchase":
                 sub = raw.get("Subcategory")
                 self.rows["shop_purchases"].append(
-                    (o["uid"], None, sub, raw.get("DefaultBuyLimit"),
+                    (o["uid"], shop_category.get(sub), sub, raw.get("DefaultBuyLimit"),
                      1 if raw.get("AllowBulkPurchase") else 0, self.sfid, jp))
             if t.endswith("Recipe"):
                 interval = raw.get("BaseInterval")
@@ -703,6 +837,7 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
     L.collect_path_values()
     L.process()
     L.infer_owners()
+    L.mark_in_game()
     L.typed_tables()
     L.skill_links()
 
@@ -728,9 +863,10 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
                    [(e["id"], e["name"], e["is_skill"], e["config_keys"], e["json_path"])
                     for e in L.entities.values()])
     db.executemany(
-        "INSERT INTO objects VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
+        "INSERT INTO objects VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
         [(o["uid"], o["type"], o["id"], o["ref"], o["name"], o["name_is_id"], o["description"], o["icon"],
           o["entity"], o["entity_basis"], o["about_entity"], o["registered"],
+          o["in_game"], o["in_game_basis"],
           json.dumps(o["raw"], ensure_ascii=False), o["json_path"]) for o in L.objects])
     db.executemany("INSERT INTO objects_fts(rowid,name,id,type,description) VALUES (?,?,?,?,?)",
                    [(o["uid"], o["name"], re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", o["id"]), o["type"],
@@ -743,17 +879,19 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
     }
     for table, n in simple.items():
         db.executemany(f"INSERT INTO {table} VALUES ({','.join('?' * n)})", L.rows[table])
-    auto = {"item_sources": 12, "item_uses": 7, "currency_amounts": 8, "requirements": 11,
-            "modifiers": 11, "edges": 6, "entity_refs": 5, "unresolved_refs": 8, "skill_links": 8}
+    auto = {"item_sources": 14, "item_uses": 7, "currency_amounts": 8, "requirements": 11,
+            "modifiers": 12, "edges": 6, "entity_refs": 5, "unresolved_refs": 8, "skill_links": 8}
     for table, n in auto.items():
         db.executemany(f"INSERT INTO {table} VALUES (NULL,{','.join('?' * n)})", L.rows[table])
     # shop category comes from the subcategory object where the file gives one
     db.commit()
     db.execute("VACUUM")
     db.close()
-    if os.path.exists(db_path):
-        os.remove(db_path)
-    os.replace(tmp, db_path)
+    try:
+        os.replace(tmp, db_path)
+    except PermissionError:
+        sys.exit(f"Could not replace {db_path}: it is open in another program, most likely the explorer "
+                 f"server. Stop the server and run the build again. (The new database is at {tmp}.)")
     return report(db_path)
 
 
