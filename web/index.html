@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Melvor Idle 2 Explorer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#/">Melvor Idle 2 Explorer</a>
+  <div class="searchbox" role="search">
+    <input id="q" type="search" autocomplete="off" spellcheck="false"
+           placeholder="Search all objects  ( / )" aria-label="Search all objects"
+           aria-controls="q-results" aria-expanded="false">
+    <div id="q-results" class="dropdown" role="listbox" hidden></div>
+  </div>
+  <nav class="nav" aria-label="Main">
+    <a href="#/skills" data-nav="skills">Skills</a>
+    <a href="#/list?type=Item" data-nav="items">Items</a>
+    <a href="#/list?type=Enemy" data-nav="monsters">Monsters</a>
+    <a href="#/list?type=ShopPurchase" data-nav="shop">Shop</a>
+    <a href="#/graph" data-nav="graph">Graph</a>
+    <a href="#/quality" data-nav="quality">Data quality</a>
+  </nav>
+</header>
+<main id="view" tabindex="-1"></main>
+<noscript><p style="padding:1rem">This explorer needs JavaScript.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>
