@@ -13,9 +13,10 @@ Counts on this page are from the game build read on 2026-11-29.
 | `m2db/pck.py` | Finds the game install and reads one file out of the game executable. |
 | `m2db/build.py` | Loads that file into SQLite. `SCHEMA` holds every table and view; `Loader` holds the rules. |
 | `m2db/labels.py` | Plain-language labels and the glossary. The explorer's own wording, no game facts. |
+| `m2db/termmap.py` | Writes `docs/term-map.md` from the labels and the requirement phrases. |
 | `m2db/server.py` | Read-only HTTP server: the JSON API and the static files. |
 | `web/` | The front end. Plain HTML, CSS and JavaScript. No build step, no external requests. |
-| `tests/` | Checks that the database agrees with the game's data file. |
+| `tests/` | Checks that the database agrees with the data file. |
 | `data/` | Output, git-ignored: `melvor2.db` and `extracted/MelvorBase.json`. |
 
 Only the Python standard library is used.
@@ -146,13 +147,14 @@ several object types", and 1 is "no data object has this id".
 
 ## How ownership is assigned
 
-"Part of" is `objects.entity` (the pages show it as "Used in" in Uses tables and "From" in Acquisition tables). `objects.entity_basis` says how it was decided.
+"Part of" is `objects.entity`. The pages show it as "Used in" in Uses tables and as
+"Skill" in Acquisition tables. `objects.entity_basis` says how it was decided.
 
 | `entity_basis` | Rule | Objects |
 | --- | --- | --- |
 | `EntityConfig membership` | The object is in the lists of exactly one entity. Stated by the game. | 6,570 |
 | `inferred: only referenced by objects of this entity` | The object is in no list, and every owned object that points at it has the same owner. Repeated up to three times so that ownership spreads along chains. | 1,598 |
-| `derived: ...` | The object still has no owner, and its own data settles it. A recipe takes the skill of its only level requirement. A Mastery Guild task takes the skill its id starts with. Any other object takes the owner that every other object of its type has, when there is exactly one. | 408 |
+| `derived: …` | The object still has no owner, and its own data settles it. A recipe takes the skill of its only level requirement. A Mastery Guild task takes the skill its id starts with. Any other object takes the owner that every other object of its type has, when there is exactly one. | 408 |
 | `loader rule: every <Type> is combat data` | The object still has no owner and its type is `Enemy`, `Dungeon`, `CombatArea`, `Attack` or `CombatPassive`. It is assigned to Combat. | 180 |
 | (empty) | No owner. | 2,192 |
 
@@ -214,7 +216,7 @@ The `method` of a source comes from the type of the producing object (`method_fo
 
 `labels.category_of` then turns the method and the source's type into the acquisition
 category shown to players. Most methods map to one category. Two are split by source
-type: `craft` becomes Farming for a `FarmingRecipe` and Crafting otherwise, and
+type: `craft` becomes Farming for a `FarmingRecipe` and Recipes otherwise, and
 `skill_action` becomes Thieving for a `ThievingRecipe`, Ranching for a `RanchingAnimal`
 and Gathering otherwise. Each category in `labels.CATEGORIES` lists the columns of its
 table. The `how_to_get` view repeats the same mapping in SQL, and `labels.use_category`
@@ -251,14 +253,16 @@ Special cases:
 - **Weighted list elsewhere, no roll chance.** The estimate is **left empty**. A share
   alone would be presented as the full odds, and it is not. The basis says the file
   gives no roll chance for the list. 38 rows are in this state.
-- **`JunkItem`.** The estimate is `1 - FishChance`.
+- **`JunkItem`.** The estimate is 1 − `FishChance`. The basis states the assumption:
+  the junk item is caught whenever the fish roll fails. 24 rows.
 
 The estimate ignores every bonus. It is per roll of the list, so it is the chance per
 kill, per action or per open only on the assumption that the list is rolled once each
 time.
 
 Worked example, Rune Sword from Phantasm Knight: `Weight` 30 of a total 121, and the
-table's `Chance` is 0.6. 30 / 121 x 0.6 = 0.1488. The web pages show "about 15%".
+table's `Chance` is 0.6. 30 / 121 × 0.6 = 0.1488. The web pages show "about 15%" in
+the sentence and "15%" in the table.
 
 ## How cross-skill links are derived
 
@@ -283,7 +287,7 @@ Details:
 - `to_entity` is empty when the object has no effective entity (765 rows).
 - A `modifier` link is made only when both ends are known entities.
 - `item_flow` is recorded once per (from, to, item, spending object).
-- Links from an entity to itself are kept (3,394 rows). The skill graph leaves them
+- Links from an entity to itself are kept (3,513 rows). The skill graph leaves them
   out.
 
 ## API endpoints
@@ -295,11 +299,12 @@ read-only. Every endpoint is a `GET` that returns JSON.
 | Endpoint | Returns |
 | --- | --- |
 | `/api/meta` | Build facts, the source file, object counts by type, row counts by table. |
-| `/api/labels` | Plain labels for types, methods, ways and link kinds, plus the glossary. |
+| `/api/labels` | Plain labels for types and methods, the acquisition categories, the use categories, the requirement groups, the list names, the link kinds and the glossary. |
 | `/api/search?q=&type=&limit=` | Full-text search over objects. Prefix match on each word. |
 | `/api/list?type=&entity=&q=&limit=&offset=` | Objects filtered by type, owner or name. |
 | `/api/object/<uid>` | Everything about one object: raw data, requirements, bonuses, what it produces and spends, references in and out. |
-| `/api/item/<uid>/guide` | The player-facing answer to "how do I get this?": sources grouped by way, with a headline sentence per way. |
+| `/api/item/<uid>/guide` | Where an item comes from: its sources grouped by acquisition category, with a headline sentence per category. |
+| `/api/item/<uid>/uses` | What an item is used for: the objects that spend, require or mention it, grouped by use category. |
 | `/api/item/<uid>/tree?depth=` | The item's sources, then the sources of their ingredients, to a depth of 1 to 4. |
 | `/api/skills` | All entities with object counts. |
 | `/api/skill/<id>` | One entity: its unlock requirements, its lists, and link counts to and from each other entity. |
@@ -320,7 +325,7 @@ python -m unittest discover tests -v
 Run the build first. The tests are skipped if `data/melvor2.db` or
 `data/extracted/MelvorBase.json` is missing.
 
-`tests/test_db.py` checks the database against the game's data file:
+`tests/test_db.py` checks the database against the data file:
 
 - every object is loaded exactly once, and each type's count matches;
 - every stored `json_path` for objects, item sources, item uses, edges, requirements
@@ -356,7 +361,10 @@ All of these can be confirmed in the code or the current database.
 - 320 estimates for container contents rest on an assumption (one roll per open).
 - 2,580 objects are in no entity list. Whether they are unused is not something the
   data says.
-- 313 objects have no display name and no composed one, so their id is shown as the name. Item upgrades and Mastery Guild tasks have none in the file either; the loader names them after the item they produce and after their goal.
+- 313 objects have no display name and no composed one, so their id is shown as the
+  name. Item upgrades and Mastery Guild tasks (3,527 objects) have none in the file
+  either; the loader names them after the item they produce and after their goal, and
+  the pages mark those names as written by the explorer.
 - 5 bonuses have no description because no game template matches them.
 - 353 item mentions on 5 paths are not classified as a source, a cost or a
   requirement. The largest are `EquipmentSetBonus.Items[]` (168) and
@@ -367,7 +375,7 @@ All of these can be confirmed in the code or the current database.
 **Things the estimate does not cover**
 
 - Bonuses of any kind are ignored.
-- One source has a `Chance` of 2 in the game's file (the recipe for Ironsteel
+- One source has a `Chance` of 2 in the data file (the recipe for Ironsteel
   Platebody). That is not a probability, so its `chance_estimate` is left empty and
   `chance_basis` says why. The value as written stays in `item_sources.chance`.
 

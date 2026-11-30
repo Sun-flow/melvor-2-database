@@ -49,7 +49,7 @@ NATIVE_USE = {
     "set": "role = reference on an EquipmentSetBonus (Items)",
     "goal": "role = reference under a Goal (MasteryGuildTask, Quest)",
     "chain": "role = reference on an ItemUpgrade (RootItems)",
-    "mention": "role = reference anywhere else (bonus context, preferred bait ...)",
+    "mention": "role = reference anywhere else (bonus context, preferred bait …)",
 }
 
 NATIVE_REQUIREMENT_GROUP = {
@@ -67,48 +67,57 @@ NATIVE_REQUIREMENT_GROUP = {
 # (native view, player view) for wording that lives in the web pages.
 PAGE_WORDING = [
     ("Any page", [
-        ("objects.type (e.g. ArtisanRecipe)", "plain kind (e.g. Smithing recipe)"),
+        ("objects.type (e.g. ArtisanRecipe)", "Type, in plain words (e.g. Smithing recipe)"),
         ("objects.ref / id (MelvorBase:RuneSword)", "hidden; the name only (Rune Sword)"),
+        ("objects.name_is_id = 1 (the id stands in for a name)", "no display name in the game data"),
+        ("objects.name_is_id = 2 (Mastery Guild tasks, item upgrades)", "name written by the explorer"),
         ("objects.entity (\"Owner entity\") on an object page", "Part of"),
         ("objects.entity in a Uses table", "Used in"),
-        ("objects.entity in an Acquisition table", "From"),
-        ("objects.type as a table column (\"Kind\")", "dropped; shown as a small note only when one activity has rows of different kinds"),
+        ("objects.entity in an Acquisition table", "Skill"),
+        ("objects.type as a table column or filter", "Type"),
+        ("objects.type in a Uses table",
+         "dropped; shown as a small note only where one skill or system has sources of different types"),
         ("objects.about_entity", "Is about"),
         ("objects.in_game = 0", "Not listed in the game"),
-        ("json_path (\"src\")", "Found at (Data view only)"),
+        ("json_path", "Found at (Data view only)"),
         ("entity_basis / in_game_basis", "How that was decided (Data view only)"),
-        ("graph neighbourhood (\"Show in graph\")", "Show connections"),
+        ("graph neighbourhood of one object", "Connections (\"Show connections\")"),
         ("refs_out / refs_in, raw JSON, EntityConfig memberships", "hidden behind \"Show technical details\""),
-        ("requirements", "What you need"),
-        ("item_sources rows of this object (\"produces\")", "What it gives"),
-        ("item_uses role = consume + currency_amounts (\"consumes\")", "What it costs"),
-        ("modifiers", "Bonuses it gives"),
+        ("requirements", "Requirements"),
+        ("requirements.field = Requirements / UnlockRequirements / AccessRequirements",
+         "General / To unlock / To access (headings shown only where several fields exist)"),
+        ("item_sources rows of this object (\"produces\")", "Output"),
+        ("item_uses role = consume + currency_amounts (\"consumes\")", "Costs"),
+        ("item_uses role = requirement", "Item costs"),
+        ("item_uses with any other role", "Item mentions"),
+        ("modifiers", "Bonuses"),
         ("modifiers.target_entity", "Applies to"),
         ("modifier with no template sentence (stats_type.stat_name = value)",
          "<Stat name>: <value> (the game's data has no sentence for this one)"),
-        ("locations (objects that list this one)", "Where it is found"),
+        ("locations (objects that list this one)", "Locations"),
     ]),
     ("Item page", [
         ("item_sources", "Acquisition"),
         ("item_uses", "Uses"),
         ("no rows in item_sources", "Unknown: nothing in the game's data produces this item"),
         ("items.sells_for_quantity + sells_for_currency (SellsFor)", "Sells for"),
-        ("items.capabilities (Equipment, Weapon, Toolbelt ...)", "Item features"),
-        ("qty_min / qty_max", "Amount (\"3\", \"25-100\")"),
+        ("items.capabilities (Equipment, Weapon, Toolbelt …)", "Item features"),
+        ("qty_min / qty_max", "Amount (\"3\", \"25–100\")"),
+        ("item_uses.quantity next to a name", "N × Name (\"2 × Runite Bar\")"),
     ]),
     ("Chances", [
-        ("item_sources.chance_estimate", "a percentage, plus \"about 1 in N\" below 10%"),
-        ("chance_estimate = 1", "Always"),
-        ("chance_estimate IS NULL", "No single figure (with the reason from chance_basis)"),
-        ("chance_basis", "How is this worked out?"),
-        ("item_sources.chance (entry Chance)", "Chance given for this entry"),
+        ("item_sources.chance_estimate", "a percentage (\"15%\", \"0.75%\"), plus \"about 1 in N\" below 10%"),
+        ("chance_estimate >= 0.9995", "Always"),
+        ("chance_estimate IS NULL", "No single figure (with the reason in plain words)"),
+        ("chance_basis", "How is this worked out? (plain words; the chance_basis text itself is Data view only)"),
+        ("item_sources.chance (entry Chance)", "Chance given in the game's data"),
         ("item_sources.weight_share", "Share of its drop list"),
         ("drop_tables.roll_chance", "Chance the list is rolled"),
     ]),
     ("Monster page", [
         ("Enemy", "Monster"),
         ("monsters.levels", "Levels"),
-        ("locations (CombatArea, Dungeon, SlayerMaster)", "Where to find it"),
+        ("locations (CombatArea, Dungeon, SlayerMaster)", "Locations"),
         ("item_sources of the monster", "Drops"),
         ("Drops.FixedItems (no chance, no weight)", "Dropped without a roll"),
         ("currency_amounts role = produce", "Currency dropped"),
@@ -117,21 +126,24 @@ PAGE_WORDING = [
     ]),
     ("Skill page", [
         ("entity (is_skill = 1)", "Skill"),
-        ("entity (is_skill = 0)", "Other parts of the game"),
-        ("requirements on the skill's navigation option", "How to unlock this skill (\"You need ...\")"),
-        ("/progression here (objects with a Level requirement in their own skill)", "What you can do here, by level"),
-        ("/progression elsewhere", "What levels in this skill unlock elsewhere"),
+        ("entity (is_skill = 0)", "System (listed under \"Other systems\")"),
+        ("requirements on the skill's navigation option", "Unlock (\"You need …\")"),
+        ("/progression here (objects with a Level requirement in their own skill)", "Unlocks by level"),
+        ("/progression elsewhere", "Unlocks elsewhere"),
         ("elsewhere rows with no owner entity", "Items and other things"),
-        ("skill_links from this entity (\"enables\")", "Helps"),
-        ("skill_links to this entity (\"enabled_by\")", "Is helped by"),
+        ("skill_links of this entity", "Connections"),
+        ("skill_links from this entity (\"enables\")", "Supports"),
+        ("skill_links to this entity (\"enabled_by\")", "Relies on"),
         ("recipes.base_experience", "XP"),
-        ("recipes.base_interval (milliseconds)", "seconds"),
-        ("requirements.level", "Lv N"),
+        ("recipes.base_interval (milliseconds)", "seconds (\"2 s\")"),
+        ("requirements.level", "Level N"),
         ("entity_members / owned types", "Everything in <skill>"),
     ]),
     ("Data quality page", [
         ("items with no item_sources", "Items with no known source"),
         ("unresolved_refs", "References that could not be matched"),
+        ("objects.entity_basis, counted", "How \"Part of\" was decided"),
+        ("objects.in_game = 0, counted by type", "Not listed in the game"),
         ("unclassified_item_paths", "Item mentions that were not classified"),
         ("modifiers with description IS NULL", "Bonuses without a sentence"),
     ]),
@@ -176,7 +188,7 @@ def render(type_names):
         kids.append((2 if c.get("parent") else 1, NATIVE_ACQUISITION[c["key"]], c["label"], row))
     out.append(tree("item_sources", "Acquisition", kids))
     out.append("Names for the list an item sits in inside its source (first part of `item_sources.detail`), "
-               "shown in the \"Given as\" and \"Loot list\" columns:\n")
+               "shown in the \"Given as\" column:\n")
     out.append(block(sorted(labels.LIST_NAMES.items())))
 
     out.append("## Uses: what an item is for\n\n`item_uses.role` plus the type of the object using the item.\n")
@@ -185,7 +197,7 @@ def render(type_names):
 
     out.append("## Requirements: what you need first\n\n`requirements.type`, grouped by what the player has "
                "to go and do.\n")
-    out.append(tree("requirements", "What you need",
+    out.append(tree("requirements", "Requirements",
                     [(1, NATIVE_REQUIREMENT_GROUP[g["key"]], g["label"], None) for g in labels.REQUIREMENT_GROUPS]))
     out.append("Sentences. `{target}` is the object the requirement names, `{entity}` the skill, `{n}` a count "
                "such as \"5 times\". Every name in a sentence is a link.\n")
@@ -193,7 +205,7 @@ def render(type_names):
     pairs += list(server.TYPE_PHRASES.items())
     pairs += [(f"*Statistic with Statistic = {s}", p) for s, p in server.STATISTIC_PHRASES.items()]
     pairs.append(("any other type (e.g. ItemStatistic, QuestStepActive)",
-                  "<type or statistic name split into words>: {target} x {value}"))
+                  "<type or statistic name split into words>: {target} × {value}"))
     out.append(block(pairs))
 
     out.append("## Mastery Guild task names\n\nA task has no name in the game's file, only goals. Each goal "
@@ -216,7 +228,7 @@ def render(type_names):
 
     special = sorted(t for t in type_names if t in labels.TYPE_OVERRIDES)
     plain = sorted(t for t in type_names if t not in labels.TYPE_OVERRIDES)
-    out.append("## Kinds of thing (object types)\n\nRenamed by hand because splitting the name into words "
+    out.append("## Types\n\nThe game's object types. Renamed by hand because splitting the name into words "
                "reads badly:\n")
     out.append(block([(t, labels.type_label(t)) for t in special]))
     out.append("An `ArtisanRecipe` also takes its skill's name, so it shows as \"Smithing recipe\", "

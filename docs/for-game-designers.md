@@ -21,7 +21,7 @@ read on 2026-11-29.
 | How many things unlock at each level of a skill? | `skill_unlocks` |
 | How do skills depend on each other? | `skill_links` |
 | What do things cost in the shop, and what do they require? | `shop_catalogue`, `requirements` |
-| What kinds of bonus exist, and how large are they? | `modifiers` (`stat_name`, `value`, `description`) |
+| What types of bonus exist, and how large are they? | `modifiers` (`stat_name`, `value`, `description`) |
 | How many sources does a typical item have? | `how_to_get`, grouped by `item` |
 | What does an item sell for? | `items` (`sells_for_quantity`) |
 | What is the complete definition of one object? | `objects.json` |
@@ -100,7 +100,7 @@ add up, use `item_uses` where `role = 'consume'`.
 
 ## Example 3: how skills feed each other
 
-Count the links into one skill, by where they come from and what kind they are.
+Count the links into one skill, by where they come from and their `kind`.
 
 ```sql
 SELECT (SELECT name FROM entities WHERE id = from_entity) AS from_skill,
@@ -133,7 +133,7 @@ The four kinds:
 | `modifier` | Something in `from_entity` grants a bonus that applies to `to_entity`. |
 
 Swap `to_entity` and `from_entity` in the query to see what a skill supplies instead of
-what it receives. Remove the `WHERE to_entity = ...` condition and group by both ends
+what it receives. Remove the `WHERE to_entity = …` condition and group by both ends
 to get the whole network, which is what the skill graph in the web pages draws.
 
 To see the individual facts behind a count, select `object_uid`, `via_uid` and `detail`
@@ -167,9 +167,8 @@ Copper Bar      Copper Ore
   settle: items with no source, sources with no chance estimate, references left
   unmatched.
 - **Unlisted objects.** `objects.in_game = 0` marks objects that none of the game's
-  lists name and nothing in the game refers to. Decide whether to count them. `shop_catalogue.listed_in_shop` exposes
-  the same flag for purchases.
+  lists name and nothing in the game refers to. Decide whether to count them.
+  `shop_catalogue.listed_in_shop` exposes the same flag for purchases.
 - **Empty levels.** `level_required` is empty where the data gives no level in the
   recipe's own skill. Filter with `IS NOT NULL`, as the examples do.
-- **Game updates.** The game is in Early Access. Rebuild after an update and expect the
-  numbers to move.
+- **Game updates.** Rebuild after a game update and expect the numbers to move.

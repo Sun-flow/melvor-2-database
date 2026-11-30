@@ -14,7 +14,7 @@
   <a class="brand" href="#/">Melvor Idle 2 Explorer</a>
   <div class="searchbox" role="search">
     <input id="q" type="search" autocomplete="off" spellcheck="false"
-           placeholder="Search items, monsters, skills…  ( / )" aria-label="Search everything"
+           placeholder="Search items, monsters, skills… (press /)" aria-label="Search everything"
            aria-controls="q-results" aria-expanded="false">
     <div id="q-results" class="dropdown" role="listbox" hidden></div>
   </div>
@@ -32,6 +32,7 @@
     <button type="button" data-mode="data" aria-pressed="false" title="Adds ids, raw names and where each fact was read from">Data view</button>
   </div>
 </header>
+<nav id="toc" class="toc" aria-label="On this page" hidden></nav>
 <main id="view" tabindex="-1"></main>
 <noscript><p style="padding:1rem">This explorer needs JavaScript.</p></noscript>
 <script src="app.js"></script>

@@ -50,7 +50,7 @@ alone.
 
 | View | Answers | Rows |
 | --- | --- | --- |
-| `how_to_get` | Every way to obtain every item. | 3,547 |
+| `how_to_get` | Every source of every item. | 3,547 |
 | `monster_drops` | What each monster drops, and how often. | 794 |
 | `recipe_book` | Every recipe: skill, level, experience, time, ingredients, products. | 1,155 |
 | `shop_catalogue` | Every shop purchase: price, what it gives, limits. | 499 |
@@ -61,17 +61,17 @@ row was read from.
 
 ### `how_to_get`
 
-One row for each way of obtaining an item.
+One row for each source of an item.
 
 | Column | Meaning |
 | --- | --- |
 | `item` | The item's name. |
 | `item_id` | The item's internal id in the game's data, for example `RuneSword`. |
-| `way` | The explorer's acquisition category: `Crafting`, `Upgrading`, `Farming`, `Ranching`, `Gathering`, `Thieving`, `Combat`, `Dungeon rewards`, `Shop`, `Containers`, `Quest rewards`, `Random events` or `Skill reward modes`. |
+| `way` | The explorer's acquisition category: `Recipes`, `Upgrading`, `Farming`, `Ranching`, `Gathering`, `Thieving`, `Combat`, `Dungeon rewards`, `Shop`, `Containers`, `Quest rewards`, `Random events` or `Skill reward modes`. |
 | `method` | The loader's broader category behind `way`. See [`item_sources.method`](#item_sources). |
 | `source` | The name of the thing that gives the item: a recipe, monster, purchase, container, quest. |
 | `source_type` | The game's type name for the source, for example `Enemy` or `ArtisanRecipe`. |
-| `skill` | The skill or system the source belongs to, for example `Smithing` or `Combat`. Empty when the source belongs to none. |
+| `skill` | The skill or system the source is part of, for example `Smithing` or `Combat`. Empty when the source is part of none. |
 | `level_required` | The level of that same skill the source needs. Empty when the data gives none. |
 | `qty_min`, `qty_max` | The smallest and largest quantity given. |
 | `chance_per_action` | The explorer's estimate of the chance per kill, per action or per open, from 0 to 1. Empty when it cannot be worked out. |
@@ -99,10 +99,10 @@ ingredients and some only take time.
 
 | Column | Meaning |
 | --- | --- |
-| `skill` | The skill the recipe belongs to. Never empty. |
+| `skill` | The skill the recipe is part of. Never empty. |
 | `recipe` | The recipe's name. |
 | `recipe_type` | The game's type name, for example `ArtisanRecipe` or `MiningRecipe`. |
-| `level_required` | The level of its own skill the recipe needs. Empty for 15 recipes. |
+| `level_required` | The level of its own skill the recipe needs. Empty for 7 recipes. |
 | `experience` | The game's base experience value for one action. |
 | `seconds` | The game's base time for one action, in seconds. Empty for 185 recipes where the data gives no base time. |
 | `ingredients` | The items used up, as text: `2 x Runite Bar`. Empty when there are none. |
@@ -117,7 +117,7 @@ One row for each shop purchase.
 | --- | --- |
 | `purchase` | The purchase's name. |
 | `description` | The game's description text, where it has one. |
-| `category` | The name of the shop category the section belongs to. |
+| `category` | The name of the shop category the section is in. |
 | `section` | The name of the shop section it is filed under. |
 | `price` | The currency cost, as text: `2000 Gold Pieces`. Empty for 130 purchases with no currency cost. |
 | `item_cost` | The items it costs, as text: `25 x Copper Bar`. |
@@ -155,9 +155,9 @@ WHERE item = 'Rune Sword';
 ```
 
 ```
-item        way       source           skill     level_required  chance
-Rune Sword  Crafting  Rune Sword       Smithing  58              1.0
-Rune Sword  Combat    Phantasm Knight  Combat                    0.149
+item        way      source           skill     level_required  chance
+Rune Sword  Recipes  Rune Sword       Smithing  58              1.0
+Rune Sword  Combat   Phantasm Knight  Combat                    0.149
 ```
 
 **2. What does Phantasm Knight drop?**
@@ -212,10 +212,10 @@ LIMIT 4;
 
 ```
 level  unlocks                kind          belongs_to
+5      Copper Pickaxe         ShopPurchase  Shop
 5      Copper Pickaxe Head    ShopPurchase  Shop
 5      Wooden Pickaxe Handle  ShopPurchase  Shop
 10     Basic Pickaxe Binding  ShopPurchase  Shop
-10     Iron Pickaxe Head      ShopPurchase  Shop
 ```
 
 ## How to tell copied facts from worked-out ones
@@ -240,7 +240,7 @@ build, so you can follow a path yourself. The tests do exactly that for every ro
 
 | Column | In table | Meaning |
 | --- | --- | --- |
-| `entity_basis` | `objects` | How "belongs to" was decided for this object. `EntityConfig membership` means the game lists the object under that skill directly. A value starting with `inferred:` or `loader rule:` means the explorer worked it out. Empty means the object belongs to nothing. |
+| `entity_basis` | `objects` | How "part of" was decided for this object. `EntityConfig membership` means the game lists the object under that skill or system directly (6,570 objects). A value starting with `inferred:` (1,598), `derived:` (408) or `loader rule:` (180) means the explorer worked it out. Empty means the object is part of nothing (2,192). |
 | `description_basis` | `modifiers` | Where a bonus's sentence comes from. Always one of the game's own template lists, named in the value. Empty when there is no sentence. |
 | `chance_estimate` | `item_sources` | The explorer's estimate of the chance per action, from 0 to 1. Empty when a piece is missing. |
 | `chance_basis` | `item_sources` | A sentence listing the pieces multiplied to get `chance_estimate`, or the reason it is empty. Never empty. |
@@ -249,23 +249,23 @@ build, so you can follow a path yourself. The tests do exactly that for every ro
 The pieces behind `chance_estimate` are kept beside it, exactly as the file gives them:
 `chance`, `weight` and `weight_share` in `item_sources`, and `roll_chance` in
 `drop_tables`. For Rune Sword from Phantasm Knight: weight 30 of a total 121 gives a
-share of 0.248; the list's roll chance is 0.6; 0.248 x 0.6 = 0.149.
+share of 0.248; the list's roll chance is 0.6; 0.248 × 0.6 = 0.149.
 
 The values `chance_basis` takes, with the number of rows for each:
 
 | `chance_basis` | Rows |
 | --- | --- |
 | entry Chance | 1,305 |
-| the file gives Chance = 2, which is not a probability; shown as written | 1 (no estimate) |
-| share of the list's total Weight x the list's roll chance (Chance) | 686 |
+| share of the list's total Weight × the list's roll chance (Chance) | 686 |
 | listed without a chance or weight, so treated as always given | 641 |
-| share of the list's total Weight x the list's roll chance (BaseCommonLootChance) | 363 |
-| share of the list's total Weight x one roll per container opened (assumed: the file gives no roll chance) | 320 |
-| share of the list's total Weight x the list's roll chance (BaseRareLootChance) | 111 |
+| share of the list's total Weight × the list's roll chance (BaseCommonLootChance) | 363 |
+| share of the list's total Weight × one roll per container opened (assumed: the file gives no roll chance) | 320 |
+| share of the list's total Weight × the list's roll chance (BaseRareLootChance) | 111 |
+| share of the list's total Weight × the list's roll chance (FishChance) | 38 |
 | share of the list's total Weight only; the file gives no roll chance for this list | 38 (no estimate) |
-| share of the list's total Weight x the list's roll chance (FishChance) | 38 |
-| share of the list's total Weight x the list's roll chance (CollectableWeight / (BonusXpWeight + BonusSaleValueWeight + CollectableWeight)) | 20 |
-| 1 - FishChance (the catch is junk when it is not a fish) | 24 |
+| 1 − FishChance (assumed: the junk item is caught whenever the fish roll fails) | 24 |
+| share of the list's total Weight × the list's roll chance (CollectableWeight / (BonusXpWeight + BonusSaleValueWeight + CollectableWeight)) | 20 |
+| the file gives Chance = 2, which is not a probability; shown as written | 1 (no estimate) |
 
 The name in brackets is the field in the game's data file that holds the roll chance.
 
@@ -275,7 +275,7 @@ Readable views (described above):
 
 | Name | Purpose | Rows |
 | --- | --- | --- |
-| `how_to_get` | Every way to obtain every item, in plain columns. | 3,547 |
+| `how_to_get` | Every source of every item, in plain columns. | 3,547 |
 | `monster_drops` | Monster drops with estimated chance. | 794 |
 | `recipe_book` | Recipes with ingredients and products as text. | 1,155 |
 | `shop_catalogue` | Shop purchases with price and contents as text. | 499 |
@@ -285,15 +285,15 @@ Where the data came from:
 
 | Name | Purpose | Rows |
 | --- | --- | --- |
-| `meta` | Facts about this build: game folder, game file date, when it was built. | 12 |
+| `meta` | Facts about this build: game folder, game file date, when it was built. | 13 |
 | `source_files` | The file the data was read from, with its checksum. | 1 |
 
 The game's objects:
 
 | Name | Purpose | Rows |
 | --- | --- | --- |
-| `objects` | Every object in the game's data, of every kind, with its original data. | 10,948 |
-| `entities` | The game's skills and systems (Smithing, Combat, Shop, Bank ...). | 33 |
+| `objects` | Every object in the game's data, of every type, with its original data. | 10,948 |
+| `entities` | The game's skills and systems (Smithing, Combat, Shop, Bank …). | 33 |
 | `skills` (view) | The entities that are skills. | 25 |
 | `entity_members` | Which entity's lists include which object. | 8,525 |
 | `items` | Extra columns for items. | 1,811 |
@@ -315,7 +315,7 @@ How objects relate:
 | `edges` | Every reference from one object to another. | 36,918 |
 | `entity_refs` | Every reference from an object to an entity. | 12,288 |
 | `unresolved_refs` | References that could not be matched to one object. | 144 |
-| `skill_links` | Worked-out links between skills. | 13,371 |
+| `skill_links` | Worked-out links between skills. | 13,948 |
 
 Search:
 
@@ -349,7 +349,9 @@ Two words used throughout:
 
 The keys are: `game`, `game_dir`, `executable`, `executable_size`, `executable_mtime`
 (when the game file was last changed), `godot_version`, `data_namespace`,
-`data_package`, `data_package_sha256`, `built_at`, `sourcing_rule`, and
+`data_package`, `data_package_sha256`, `built_at`, `sourcing_rule`,
+`task_goal_types_without_phrase` (Mastery Guild goal types the explorer has no short
+phrase for, with a count of each; empty in the current build) and
 `unclassified_item_paths` (a list used by the Data quality page).
 
 ### `source_files`
@@ -372,14 +374,14 @@ One row for every object in the game's data.
 | Column | Meaning |
 | --- | --- |
 | `uid` | The explorer's own number for the object. It can change between builds. |
-| `type` | The game's type name: `Item`, `Enemy`, `ArtisanRecipe`, `Quest` ... There are 130 types. |
+| `type` | The game's type name: `Item`, `Enemy`, `ArtisanRecipe`, `Quest` … There are 130 types. |
 | `id` | The game's id for the object, for example `RuneSword`. Unique within a type but not across types: the item and the recipe are both `RuneSword`. |
 | `ref` | The id as the game writes it when one object points at another: `MelvorBase:RuneSword`. |
 | `name` | The game's display name. If the game gives none, the id is used. |
 | `name_is_id` | 0 when `name` is the game's display name. 1 when the game gives none and `name` is only the id. 2 when the loader composed the name because the game gives none: an item upgrade is named after the item it produces, and a Mastery Guild task after its goal. |
 | `description` | The game's description text, where it has one. |
 | `icon` | The game's path to the object's picture, where it has one. |
-| `entity` | The skill or system the object belongs to. Empty for 2,192 objects, including every item. |
+| `entity` | The skill or system the object is part of. Empty for 2,192 objects, including every item. |
 | `entity_basis` | How `entity` was decided. See [above](#where-the-explorer-worked-something-out). |
 | `about_entity` | For navigation entries only: the skill or system the entry leads to. |
 | `registered` | 1 if at least one entity's list names the object directly, 0 if none does (2,580 objects). |
@@ -434,7 +436,7 @@ One row each time an entity's list includes an object.
 | --- | --- |
 | `object_uid` | The recipe. |
 | `recipe_type` | The game's type name. Every type whose name ends in `Recipe` is included. |
-| `skill` | The entity the recipe belongs to (the same value as `objects.entity`). |
+| `skill` | The entity the recipe is part of (the same value as `objects.entity`). |
 | `category` | The recipe's `Category` in the game's data, or its `Location` if it has no category. A ref. |
 | `subcategory` | Its `Subcategory`, as a ref. |
 | `base_experience` | The game's base experience value for one action. |
@@ -489,7 +491,7 @@ The values of `method`:
 
 | `method` | Meaning | Category on the web pages | Rows |
 | --- | --- | --- | --- |
-| `craft` | Made with a recipe that uses ingredients. | Crafting (1,013); Farming when the recipe is a crop (49) | 1,062 |
+| `craft` | Made with a recipe that uses ingredients. | Recipes (1,013); Farming when the recipe is a crop (49) | 1,062 |
 | `upgrade` | Upgraded from another item. | Upgrading | 124 |
 | `skill_action` | Given by a skill action with no item ingredients. | Gathering (421); Thieving (512); Ranching (47) | 980 |
 | `monster_drop` | Dropped by a monster. | Combat | 794 |
@@ -575,7 +577,7 @@ One row each time one object points at another. This is what the graph draws.
 | `id` | The row's number. |
 | `src_uid` | The object doing the pointing. |
 | `dst_uid` | The object pointed at. |
-| `rel` | The name of the field holding the reference: `Item`, `Currency`, `Enemies` ... |
+| `rel` | The name of the field holding the reference: `Item`, `Currency`, `Enemies` … |
 | `path` | Where the field sits inside the object, with list positions removed. |
 
 ### `entity_refs`
@@ -614,8 +616,8 @@ Links between skills, worked out by the build. See
 | --- | --- |
 | `id` | The row's number. |
 | `from_entity` | The skill or system that supplies or gates. |
-| `to_entity` | The skill or system that receives or is gated. Empty for 765 rows where the object involved belongs to none. |
-| `kind` | `level_requirement` (3,416 rows), `object_requirement` (1,074), `modifier` (1,163) or `item_flow` (7,718). |
+| `to_entity` | The skill or system that receives or is gated. Empty for 765 rows where the object involved is part of none. |
+| `kind` | `level_requirement` (3,416 rows), `object_requirement` (1,081), `modifier` (1,211) or `item_flow` (8,240). |
 | `object_uid` | The object the link is about: the one with the requirement, the one granting the bonus, or the one spending the item. |
 | `via_uid` | For `item_flow`, the item that moves. For `object_requirement`, the object required, where there is one. |
 | `detail` | A short description: the requirement, the bonus sentence, or where the item is spent. |

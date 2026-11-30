@@ -1,4 +1,4 @@
-"""Local read-only web server for the Melvor Idle 2 explorer.
+"""Local read-only web server for the Melvor Idle 2 Explorer.
 
 Usage:  python -m m2db.server [--db data/melvor2.db] [--port 8765]
 """
@@ -57,23 +57,41 @@ def entity_name(eid):
     return r["name"] if r else eid.split(":")[-1]
 
 
+# Requirement lines. Keyed by the requirement's Statistic, a Statistic suffix, or its Type.
+# {target} is the object the row names, {entity} its skill or system, {n} "N times" or "once",
+# {count} "N tasks", {level} the level; any other {Name} is that field of the row's data.
+# A phrase is used only when every placeholder in it can be filled.
 STATISTIC_PHRASES = {
     "CombatEnemyKilled": "Kill {target} {n}",
     "CombatDungeonCompleted": "Complete {target} {n}",
     "AgilityCourseCompleted": "Complete {target} {n}",
     "SlayerMasterTasksCompleted": "Complete {count} for {target}",
+    "EnemyTasksCompleted": "Complete {count} of {target}",
     "AstrologyTimesEventObserved": "Observe {target} {n}",
     "FarmingRecipeHarvested": "Harvest {target} {n}",
+    "HuntingAnimalSpeciesTrapped": "Trap the species {target} {n}",
+    "BankItemFound": "Find {target} {n}",
+}
+STATISTIC_SUFFIX_PHRASES = {
+    "ItemGained": "Gain {target} {n}",
+    "ItemSpent": "Spend {target} {n}",
 }
 TYPE_PHRASES = {
     "QuestComplete": "Complete the quest {target}",
+    "QuestStepActive": "Active quest step: {target}",
+    "QuestTaskGoalActive": "Active quest goal: {target}",
     "ShopPurchase": "Buy {target} in the shop",
     "MasteryGuildRank": "Reach the {entity} Mastery Guild rank {target}",
     "AstrologyMajorNodeUnlocked": "Unlock the Astrology node {target}",
     "ToolbeltItemEquipped": "Have {target} in the {entity} toolbelt",
     "EquipmentItemEquipped": "Have {target} equipped",
     "AgilityTechniqueLevel": "{target} technique level {level}",
-    "HuntingAnimalSpecies": "Find the species {target}",
+    "AgilityNumTechniquesLevel": "{NumTechniques} techniques at level {level}",
+    "HuntingAnimalSpecies": "Trap the species {target}",
+    "CharacterUsingStance": "Use the stance {target}",
+    "CharacterUsingCombatStyle": "Use the combat style {target}",
+    "ActionIsActive": "{entity} action active",
+    "FightingSlayerTask": "On a Slayer task",
 }
 
 
@@ -114,47 +132,78 @@ def tidy(parts):
     return out
 
 
+def split_id(ref):
+    """'MelvorBase:IridanMajor2' -> 'Iridan Major 2': a readable form of an id that names no known object."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Z])", " ", ref.split(":")[-1])
+
+
 def req_parts(r):
-    """A plain sentence, as linkable parts, built only from the requirement row's own fields."""
+    """A plain line, as linkable parts, built only from the requirement row's own fields."""
     tgt = summary(r["target_uid"])
     ent = r["entity"]
     if r["type"] == "Level" and ent:
         return tidy([part_ent(ent), {"t": f" level {r['level']}"}])
     data = json.loads(r["data"]) if isinstance(r["data"], str) else (r["data"] or {})
     stat = (data.get("Statistic") or "").split(":")[-1]
-    fields = {"level": str(r["level"]), "n": times(r["value"]),
-              "count": f"{int(r['value']):,} tasks" if r["value"] is not None else "tasks"}
-    tpl = STATISTIC_PHRASES.get(stat) if tgt else None
-    if tpl is None and tgt:
-        tpl = TYPE_PHRASES.get(r["type"])
-    if tpl:
-        parts = []
+    value = r["value"]
+    # the object the row names: a link when it is known, else its id made readable
+    if tgt:
+        target = part_obj(tgt)
+    else:
+        raw = next((v for k, v in data.items() if isinstance(v, str) and k not in ("Statistic",)
+                    and re.match(r"^MelvorBase:\w+$", v)), None)
+        target = {"t": split_id(raw)} if raw else None
+
+    def fill(name):
+        if name == "target":
+            return target
+        if name == "entity":
+            return part_ent(ent) if ent else None
+        if name == "n":
+            return {"t": times(value)} if value is not None else None
+        if name == "count":
+            if value is None:
+                return None
+            return {"t": f"{int(value):,} task" + ("" if value == 1 else "s")}
+        if name == "level":
+            return {"t": str(r["level"])} if r["level"] is not None else None
+        v = data.get(name)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return {"t": f"{int(v):,}" if float(v).is_integer() else f"{v:g}"}
+        return None
+
+    candidates = [STATISTIC_PHRASES.get(stat)]
+    candidates += [p for suffix, p in STATISTIC_SUFFIX_PHRASES.items() if stat.endswith(suffix)]
+    candidates.append(TYPE_PHRASES.get(r["type"]))
+    for tpl in candidates:
+        if not tpl:
+            continue
+        parts, ok = [], True
         for chunk in re.split(r"(\{\w+\})", tpl):
-            if chunk == "{target}":
-                parts.append(part_obj(tgt))
-            elif chunk == "{entity}":
-                parts.append(part_ent(ent))
-            elif chunk.startswith("{"):
-                parts.append({"t": fields.get(chunk[1:-1], "")})
+            if chunk.startswith("{"):
+                got = fill(chunk[1:-1])
+                if got is None:
+                    ok = False
+                    break
+                parts.append(got)
             else:
                 parts.append({"t": chunk})
-        if r["type"] == "ShopPurchase" and r["value"] and r["value"] > 1:
-            parts.append({"t": f" {times(r['value'])}"})
-        parts = tidy(parts)
-        if parts and len(parts[-1]) == 1:
-            parts[-1] = {"t": parts[-1]["t"].rstrip()}
+        if not ok:
+            continue
+        if r["type"] == "ShopPurchase" and value and value > 1:
+            parts.append({"t": f" {times(value)}"})
         return tidy(parts)
+    # No phrase for this kind of requirement: its own name in words, then what it names.
     words = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", stat or r["type"]).lower().capitalize()
-    parts = [{"t": words + (": " if (tgt or ent) else "")}]
-    if tgt:
-        parts.append(part_obj(tgt))
+    parts = [{"t": words + (": " if (target or ent) else "")}]
+    if target:
+        parts.append(target)
     elif ent:
         parts.append(part_ent(ent))
     if r["level"] is not None:
         parts.append({"t": f" level {r['level']}"})
-    if r["value"] is not None:
-        v = r["value"]
-        parts.append({"t": f" x {int(v):,}" if float(v).is_integer() else f" x {v}"})
+    if value is not None and value != 1:
+        parts.append({"t": f" × {int(value):,}" if float(value).is_integer() else f" × {value}"})
     return tidy(parts)
 
 
@@ -358,7 +407,7 @@ def api_skill(eid):
         agg = {}
         for r in rows:
             a = agg.setdefault(r["entity"], {"entity": r["entity"], "name": entity_name(r["entity"]) or
-                                             "Items and other unowned objects", "kinds": {}, "total": 0})
+                                             "Items and other things", "kinds": {}, "total": 0})
             a["kinds"][r["kind"]] = r["n"]
             a["total"] += r["n"]
         return sorted(agg.values(), key=lambda a: -a["total"])
@@ -468,20 +517,25 @@ def api_labels(_):
 def fmt_qty(v):
     if v is None:
         return ""
-    return str(int(v)) if float(v).is_integer() else f"{v:g}"
+    return f"{int(v):,}" if float(v).is_integer() else f"{v:g}"
 
 
 def fmt_pct(p):
     if p is None:
         return None
+    # One rule, shared with the pages (pct in web/app.js): two significant figures,
+    # "always" from 99.95%, and never a rounded-up 100%.
     if p >= 0.9995:
         return "always"
     x = p * 100
+    if x >= 99.5:
+        return "99%"
     if x >= 10:
         return f"{x:.0f}%"
-    if x >= 1:
-        return f"{x:.1f}%"
-    return f"{x:.2g}%"
+    text = f"{x:.2g}"
+    if "e" in text:
+        text = f"{x:.10f}".rstrip("0").rstrip(".")
+    return text + "%"
 
 
 def own_level(uid, entity):
@@ -522,7 +576,7 @@ def headline_parts(way, opt):
     if cost and opt["inputs"]:
         cost.append({"t": " and "})
     for n, i in enumerate(opt["inputs"][:4]):
-        cost += [{"t": ", " if n else ""}, {"t": f"{fmt_qty(i['quantity'])} x "}, part_obj(i["item"])]
+        cost += [{"t": ", " if n else ""}, {"t": f"{fmt_qty(i['quantity'])} × "}, part_obj(i["item"])]
     if len(opt["inputs"]) > 4:
         cost.append({"t": f" and {len(opt['inputs']) - 4} more"})
     pct = fmt_pct(opt["chance_estimate"])
@@ -534,7 +588,7 @@ def headline_parts(way, opt):
         else:
             parts = who + [T(": "), src] + ([T(" from ")] + cost if cost else [])
     elif way in ("gathering", "thieving", "ranching"):
-        parts = (who + [T(": ")] if who else []) + [src] + ([T(f", about {pct} each time")] if rare else [])
+        parts = (who + [T(": ")] if who else []) + [src] + ([T(f", about {pct} per action")] if rare else [])
     elif way in ("combat", "dungeon"):
         if opt["method"] == "dungeon_reward":
             parts = [T("Complete "), src] + ([T(f", about {pct} per completion")] if rare else [])
@@ -547,7 +601,7 @@ def headline_parts(way, opt):
     elif way == "container":
         parts = [src] + ([T(f", about {pct} per open")] if rare else [])
     else:
-        parts = [src] + ([T(f", about {pct} each time")] if rare else [])
+        parts = [src] + ([T(f", about {pct} per action")] if rare else [])
         if opt["skill"] and way != "quest":
             parts += [T(" ("), part_ent(ent), T(")")]
     return tidy(parts)
@@ -616,7 +670,7 @@ def api_item_guide(uid):
                          "parts": hp, "more": len(opts) - 1})
     return {"item": item, "unknown": not groups, "headline": headline, "groups": groups,
             "note": "Sentences and chance estimates are composed by the explorer from values in the game's "
-                    "data file. Estimates ignore any bonuses."}
+                    "data. Estimates ignore any bonuses."}
 
 
 def api_item_uses(uid):
@@ -734,7 +788,7 @@ def main(argv=None):
     if not os.path.isfile(DB_PATH):
         sys.exit(f"{DB_PATH} not found. Run:  python -m m2db.build")
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"Melvor Idle 2 explorer: http://127.0.0.1:{args.port}/")
+    print(f"Melvor Idle 2 Explorer: http://127.0.0.1:{args.port}/")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
