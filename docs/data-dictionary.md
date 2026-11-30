@@ -67,8 +67,8 @@ One row for each way of obtaining an item.
 | --- | --- |
 | `item` | The item's name. |
 | `item_id` | The item's internal id in the game's data, for example `RuneSword`. |
-| `way` | The explorer's group: `Make`, `Gather`, `Fight`, `Buy`, `Open` or `Earn`. |
-| `method` | The finer category behind `way`. See [`item_sources.method`](#item_sources). |
+| `way` | The explorer's acquisition category: `Crafting`, `Upgrading`, `Farming`, `Ranching`, `Gathering`, `Thieving`, `Combat`, `Dungeon rewards`, `Shop`, `Containers`, `Quest rewards`, `Random events` or `Skill reward modes`. |
+| `method` | The loader's broader category behind `way`. See [`item_sources.method`](#item_sources). |
 | `source` | The name of the thing that gives the item: a recipe, monster, purchase, container, quest. |
 | `source_type` | The game's type name for the source, for example `Enemy` or `ArtisanRecipe`. |
 | `skill` | The skill or system the source belongs to, for example `Smithing` or `Combat`. Empty when the source belongs to none. |
@@ -99,7 +99,7 @@ ingredients and some only take time.
 
 | Column | Meaning |
 | --- | --- |
-| `skill` | The skill the recipe belongs to. Empty for 8 recipes that belong to none. |
+| `skill` | The skill the recipe belongs to. Never empty. |
 | `recipe` | The recipe's name. |
 | `recipe_type` | The game's type name, for example `ArtisanRecipe` or `MiningRecipe`. |
 | `level_required` | The level of its own skill the recipe needs. Empty for 15 recipes. |
@@ -155,9 +155,9 @@ WHERE item = 'Rune Sword';
 ```
 
 ```
-item        way    source           skill     level_required  chance
-Rune Sword  Make   Rune Sword       Smithing  58              1.0
-Rune Sword  Fight  Phantasm Knight  Combat                    0.149
+item        way       source           skill     level_required  chance
+Rune Sword  Crafting  Rune Sword       Smithing  58              1.0
+Rune Sword  Combat    Phantasm Knight  Combat                    0.149
 ```
 
 **2. What does Phantasm Knight drop?**
@@ -255,14 +255,16 @@ The values `chance_basis` takes, with the number of rows for each:
 
 | `chance_basis` | Rows |
 | --- | --- |
-| entry Chance | 1,306 |
+| entry Chance | 1,305 |
+| the file gives Chance = 2, which is not a probability; shown as written | 1 (no estimate) |
 | share of the list's total Weight x the list's roll chance (Chance) | 686 |
 | listed without a chance or weight, so treated as always given | 641 |
 | share of the list's total Weight x the list's roll chance (BaseCommonLootChance) | 363 |
 | share of the list's total Weight x one roll per container opened (assumed: the file gives no roll chance) | 320 |
 | share of the list's total Weight x the list's roll chance (BaseRareLootChance) | 111 |
-| share of the list's total Weight only; the file gives no roll chance for this list | 58 (no estimate) |
+| share of the list's total Weight only; the file gives no roll chance for this list | 38 (no estimate) |
 | share of the list's total Weight x the list's roll chance (FishChance) | 38 |
+| share of the list's total Weight x the list's roll chance (CollectableWeight / (BonusXpWeight + BonusSaleValueWeight + CollectableWeight)) | 20 |
 | 1 - FishChance (the catch is junk when it is not a fish) | 24 |
 
 The name in brackets is the field in the game's data file that holds the roll chance.
@@ -374,10 +376,10 @@ One row for every object in the game's data.
 | `id` | The game's id for the object, for example `RuneSword`. Unique within a type but not across types: the item and the recipe are both `RuneSword`. |
 | `ref` | The id as the game writes it when one object points at another: `MelvorBase:RuneSword`. |
 | `name` | The game's display name. If the game gives none, the id is used. |
-| `name_is_id` | 1 when `name` is only the id because the game gives no display name (3,840 objects). |
+| `name_is_id` | 0 when `name` is the game's display name. 1 when the game gives none and `name` is only the id. 2 when the loader composed the name because the game gives none: an item upgrade is named after the item it produces, and a Mastery Guild task after its goal. |
 | `description` | The game's description text, where it has one. |
 | `icon` | The game's path to the object's picture, where it has one. |
-| `entity` | The skill or system the object belongs to. Empty for 2,600 objects, including every item. |
+| `entity` | The skill or system the object belongs to. Empty for 2,192 objects, including every item. |
 | `entity_basis` | How `entity` was decided. See [above](#where-the-explorer-worked-something-out). |
 | `about_entity` | For navigation entries only: the skill or system the entry leads to. |
 | `registered` | 1 if at least one entity's list names the object directly, 0 if none does (2,580 objects). |
@@ -485,18 +487,18 @@ One row each time an object produces an item.
 
 The values of `method`:
 
-| `method` | Meaning | Group on the web pages | Rows |
+| `method` | Meaning | Category on the web pages | Rows |
 | --- | --- | --- | --- |
-| `craft` | Made with a recipe that uses ingredients. | Make | 1,062 |
-| `upgrade` | Upgraded from another item. | Make | 124 |
-| `skill_action` | Given by a skill action with no item ingredients. | Gather | 980 |
-| `monster_drop` | Dropped by a monster. | Fight | 794 |
-| `dungeon_reward` | Given for completing a dungeon. | Fight | 14 |
-| `shop` | Included in a shop purchase. | Buy | 167 |
-| `open_container` | Found inside another item. | Open | 325 |
-| `quest_reward` | Given by a quest. | Earn | 52 |
-| `reward_mode` | Given by a skill's reward mode. | Earn | 22 |
-| `event` | Given by a random event. | Earn | 7 |
+| `craft` | Made with a recipe that uses ingredients. | Crafting (1,013); Farming when the recipe is a crop (49) | 1,062 |
+| `upgrade` | Upgraded from another item. | Upgrading | 124 |
+| `skill_action` | Given by a skill action with no item ingredients. | Gathering (421); Thieving (512); Ranching (47) | 980 |
+| `monster_drop` | Dropped by a monster. | Combat | 794 |
+| `dungeon_reward` | Given for completing a dungeon. | Dungeon rewards, shown under Combat | 14 |
+| `shop` | Included in a shop purchase. | Shop | 167 |
+| `open_container` | Found inside another item. | Containers | 325 |
+| `quest_reward` | Given by a quest. | Quest rewards | 52 |
+| `reward_mode` | Given by a skill's reward mode. | Skill reward modes | 22 |
+| `event` | Given by a random event. | Random events | 7 |
 
 The view `drop_table_entries` shows the rows that have a `drop_table_id`, with the
 columns `drop_table_id`, `item_uid`, `qty_min`, `qty_max`, `weight`, `weight_share`,
@@ -612,7 +614,7 @@ Links between skills, worked out by the build. See
 | --- | --- |
 | `id` | The row's number. |
 | `from_entity` | The skill or system that supplies or gates. |
-| `to_entity` | The skill or system that receives or is gated. Empty for 872 rows where the object involved belongs to none. |
+| `to_entity` | The skill or system that receives or is gated. Empty for 765 rows where the object involved belongs to none. |
 | `kind` | `level_requirement` (3,416 rows), `object_requirement` (1,074), `modifier` (1,163) or `item_flow` (7,718). |
 | `object_uid` | The object the link is about: the one with the requirement, the one granting the bonus, or the one spending the item. |
 | `via_uid` | For `item_flow`, the item that moves. For `object_requirement`, the object required, where there is one. |

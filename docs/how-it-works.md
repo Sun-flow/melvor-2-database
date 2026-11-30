@@ -146,21 +146,22 @@ several object types", and 1 is "no data object has this id".
 
 ## How ownership is assigned
 
-"Belongs to" is `objects.entity`. `objects.entity_basis` says how it was decided.
+"Part of" is `objects.entity` (the pages show it as "Used in" in Uses tables and "From" in Acquisition tables). `objects.entity_basis` says how it was decided.
 
 | `entity_basis` | Rule | Objects |
 | --- | --- | --- |
 | `EntityConfig membership` | The object is in the lists of exactly one entity. Stated by the game. | 6,570 |
 | `inferred: only referenced by objects of this entity` | The object is in no list, and every owned object that points at it has the same owner. Repeated up to three times so that ownership spreads along chains. | 1,598 |
+| `derived: ...` | The object still has no owner, and its own data settles it. A recipe takes the skill of its only level requirement. A Mastery Guild task takes the skill its id starts with. Any other object takes the owner that every other object of its type has, when there is exactly one. | 408 |
 | `loader rule: every <Type> is combat data` | The object still has no owner and its type is `Enemy`, `Dungeon`, `CombatArea`, `Attack` or `CombatPassive`. It is assigned to Combat. | 180 |
-| (empty) | No owner. | 2,600 |
+| (empty) | No owner. | 2,192 |
 
-The second and third rows are inferences, and the Data quality page counts them
+Every row after the first is an inference, and the Data quality page counts them
 separately.
 
 Six types never get an owner, because they are shared across skills: `Item`,
 `Currency`, `CombatStat`, `Element`, `DamageType`, `CombatStyle`. That accounts for
-most of the 2,600. An object listed by more than one entity also gets no owner
+most of the 2,192. An object listed by more than one entity also gets no owner
 (8 objects).
 
 `objects.registered` is separate from ownership. It is 1 when any entity's list
@@ -211,10 +212,14 @@ The `method` of a source comes from the type of the producing object (`method_fo
 | a type with `RewardMode` in its name | `reward_mode` |
 | anything else | `skill_action` |
 
-`labels.WAYS` then groups methods into the six ways shown to players: Make (`craft`,
-`upgrade`), Gather (`skill_action`), Fight (`monster_drop`, `dungeon_reward`), Buy
-(`shop`), Open (`open_container`), Earn (`quest_reward`, `event`, `reward_mode`). The
-`how_to_get` view repeats the same grouping in SQL.
+`labels.category_of` then turns the method and the source's type into the acquisition
+category shown to players. Most methods map to one category. Two are split by source
+type: `craft` becomes Farming for a `FarmingRecipe` and Crafting otherwise, and
+`skill_action` becomes Thieving for a `ThievingRecipe`, Ranching for a `RanchingAnimal`
+and Gathering otherwise. Each category in `labels.CATEGORIES` lists the columns of its
+table. The `how_to_get` view repeats the same mapping in SQL, and `labels.use_category`
+does the mirror-image job for `item_uses`. [The term map](term-map.md) lists every
+category with its native condition.
 
 A produced item that sits in a list of entries becomes part of a `drop_tables` row. The
 list is `weighted` if any entry has a `Weight`, otherwise `fixed`. Plain recipe product
@@ -245,7 +250,7 @@ Special cases:
   alone. The basis states the assumption: one roll per container opened.
 - **Weighted list elsewhere, no roll chance.** The estimate is **left empty**. A share
   alone would be presented as the full odds, and it is not. The basis says the file
-  gives no roll chance for the list. 58 rows are in this state.
+  gives no roll chance for the list. 38 rows are in this state.
 - **`JunkItem`.** The estimate is `1 - FishChance`.
 
 The estimate ignores every bonus. It is per roll of the list, so it is the chance per
@@ -275,7 +280,7 @@ Details:
 - Items and shop purchases have no owning skill. For a requirement on one of them, the
   link goes to each entity that the object's own bonuses apply to, and `detail` notes
   "gates a bonus that applies here".
-- `to_entity` is empty when the object has no effective entity (872 rows).
+- `to_entity` is empty when the object has no effective entity (765 rows).
 - A `modifier` link is made only when both ends are known entities.
 - `item_flow` is recorded once per (from, to, item, spending object).
 - Links from an entity to itself are kept (3,394 rows). The skill graph leaves them
@@ -345,12 +350,13 @@ All of these can be confirmed in the code or the current database.
 
 - 144 references are unresolved and produce no edge.
 - 18 items have no source in the data and are shown as Unknown.
-- 58 item sources have no chance estimate, because the file gives a weight but no roll
-  chance for the list. 38 are on thieving recipes and 20 on a reward mode.
+- 38 item sources have no chance estimate, because the file gives a weight but no roll
+  chance for the list. All 38 are in the completion loot of thieving recipes. One more
+  has none because the file's own value is not a probability (see below).
 - 320 estimates for container contents rest on an assumption (one roll per open).
 - 2,580 objects are in no entity list. Whether they are unused is not something the
   data says.
-- 3,840 objects have no display name, so their id is shown as the name.
+- 313 objects have no display name and no composed one, so their id is shown as the name. Item upgrades and Mastery Guild tasks have none in the file either; the loader names them after the item they produce and after their goal.
 - 5 bonuses have no description because no game template matches them.
 - 353 item mentions on 5 paths are not classified as a source, a cost or a
   requirement. The largest are `EquipmentSetBonus.Items[]` (168) and

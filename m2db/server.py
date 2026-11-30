@@ -170,6 +170,7 @@ def requirements_for(uid, fields=None):
             continue
         r["parts"] = req_parts(r)
         r["text"] = parts_text(r["parts"])
+        r["group"] = labels.requirement_group(r["type"])
         r["target"] = summary(r["target_uid"])
         r["entity_name"] = entity_name(r["entity"])
         r["data"] = json.loads(r["data"])
@@ -218,7 +219,7 @@ def item_tree(item_uid, depth, path=(), max_sources=8):
         s["inputs"] = [{"quantity": i["quantity"], "detail": i["detail"], "json_path": i["json_path"],
                         "node": item_tree(i["item_uid"], depth - 1, path + (item_uid,), max_sources)}
                        for i in inputs]
-        s["currencies"] = q("""SELECT o.name AS currency, c.qty_min, c.qty_max, c.role, c.detail, c.json_path
+        s["currencies"] = q("""SELECT o.name AS currency, c.currency_uid, c.qty_min, c.qty_max, c.role, c.detail, c.json_path
                                FROM currency_amounts c JOIN objects o ON o.uid=c.currency_uid
                                WHERE c.object_uid=? AND c.role='consume'""", s["source_uid"])
         node["sources"].append(s)
@@ -308,7 +309,7 @@ def api_object(uid):
                             LEFT JOIN drop_tables t ON t.id=s.drop_table_id WHERE s.source_uid=? ORDER BY s.id""", uid)
     out["consumes"] = q(f"""SELECT {SUMMARY}, u.role, u.detail, u.quantity, u.json_path
                             FROM item_uses u JOIN objects o ON o.uid=u.item_uid WHERE u.object_uid=? ORDER BY u.id""", uid)
-    out["currencies"] = q("""SELECT o.name AS currency, c.role, c.detail, c.qty_min, c.qty_max, c.json_path
+    out["currencies"] = q("""SELECT o.name AS currency, c.currency_uid, c.role, c.detail, c.qty_min, c.qty_max, c.json_path
                              FROM currency_amounts c JOIN objects o ON o.uid=c.currency_uid WHERE c.object_uid=?""", uid)
     out["drop_tables"] = q("SELECT * FROM drop_tables WHERE owner_uid=? ORDER BY id", uid)
     out["locations"] = locations_for(uid)
@@ -491,9 +492,12 @@ def own_level(uid, entity):
     return r["lv"] if r else None
 
 
-def inputs_of(uid):
-    rows = q("""SELECT u.item_uid, u.quantity, u.json_path FROM item_uses u
-                WHERE u.object_uid=? AND u.role='consume' ORDER BY u.id""", uid)
+def inputs_of(uid, automation=False):
+    """Items a source uses up. Automation costs (paid only to automate a crop) are a separate list."""
+    op = "LIKE" if automation else "NOT LIKE"
+    rows = q(f"""SELECT u.item_uid, u.quantity, u.json_path FROM item_uses u
+                 WHERE u.object_uid=? AND u.role='consume' AND u.detail {op} 'AutomationCosts%'
+                 ORDER BY u.id""", uid)
     return [{"item": summary(r["item_uid"]), "quantity": r["quantity"], "json_path": r["json_path"]} for r in rows]
 
 
@@ -524,67 +528,111 @@ def headline_parts(way, opt):
     pct = fmt_pct(opt["chance_estimate"])
     rare = pct not in (None, "always")
     T = lambda text: {"t": text}
-    if way == "make":
+    if way in ("crafting", "upgrading", "farming"):
         if opt["method"] == "upgrade":
             parts = [T("Upgrade from ")] + cost if cost else [T("Upgrade ("), src, T(")")]
         else:
             parts = who + [T(": "), src] + ([T(" from ")] + cost if cost else [])
-    elif way == "gather":
+    elif way in ("gathering", "thieving", "ranching"):
         parts = (who + [T(": ")] if who else []) + [src] + ([T(f", about {pct} each time")] if rare else [])
-    elif way == "fight":
+    elif way in ("combat", "dungeon"):
         if opt["method"] == "dungeon_reward":
             parts = [T("Complete "), src] + ([T(f", about {pct} per completion")] if rare else [])
         else:
             where = [T(" in "), part_obj(opt["locations"][0])] if opt["locations"] else []
             odds = ", every kill" if pct == "always" else (f", about {pct} per kill" if pct else "")
             parts = [src] + where + [T(odds)]
-    elif way == "buy":
+    elif way == "shop":
         parts = [src] + ([T(" for ")] + cost if cost else [])
-    elif way == "open":
+    elif way == "container":
         parts = [src] + ([T(f", about {pct} per open")] if rare else [])
     else:
-        parts = [T(labels.METHODS.get(opt["method"], opt["method"]) + ": "), src]
+        parts = [src] + ([T(f", about {pct} each time")] if rare else [])
+        if opt["skill"] and way != "quest":
+            parts += [T(" ("), part_ent(ent), T(")")]
     return tidy(parts)
+
+
+def origin_of(item_uid):
+    """Which acquisition categories an item (e.g. a container) itself comes from."""
+    rows = q("""SELECT DISTINCT s.method, o.type FROM item_sources s JOIN objects o ON o.uid=s.source_uid
+                WHERE s.item_uid=?""", item_uid)
+    keys = {labels.category_of(r["method"], r["type"]) for r in rows}
+    return [{"key": c["key"], "label": c["label"]} for c in labels.CATEGORIES if c["key"] in keys]
 
 
 def api_item_guide(uid):
     item = summary(uid)
     if not item:
         return None
-    by_way = {w["key"]: [] for w in labels.WAYS}
+    by_cat = {c["key"]: [] for c in labels.CATEGORIES}
     for s in source_rows(uid):
         src = summary(s["source_uid"])
+        full = q1("SELECT description, json FROM objects WHERE uid=?", s["source_uid"])
+        raw = json.loads(full["json"])
         reqs = requirements_for(s["source_uid"], GATING_FIELDS)
         level = own_level(s["source_uid"], src["entity"])
+        rec = q1("SELECT base_experience, base_interval FROM recipes WHERE object_uid=?", s["source_uid"]) or {}
+        cat = labels.category_of(s["method"], src["type"])
         opt = {
-            "source": src, "method": s["method"], "method_label": labels.METHODS.get(s["method"], s["method"]),
-            "skill": src["entity_name"], "level": level,
+            "source": src, "category": cat, "method": s["method"],
+            "method_label": labels.METHODS.get(s["method"], s["method"]),
+            "skill": src["entity_name"], "skill_entity": src["entity"], "level": level,
             "qty_min": s["qty_min"], "qty_max": s["qty_max"],
             "chance_estimate": s["chance_estimate"], "chance_basis": s["chance_basis"],
             "chance": s["chance"], "weight": s["weight"], "weight_share": s["weight_share"],
             "roll_chance": s["roll_chance"], "roll_chance_field": s["roll_chance_field"],
-            "list_label": s["table_label"], "detail": s["detail"], "json_path": s["json_path"],
+            "list_label": s["table_label"], "list_name": labels.list_name(s["detail"]),
+            "detail": s["detail"], "json_path": s["json_path"],
             "other_requirements": [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"],
-                                    "json_path": r["json_path"]} for r in reqs
+                                    "group": r["group"], "json_path": r["json_path"]} for r in reqs
                                    if not (r["type"] == "Level" and r["entity"] == src["entity"])],
             "inputs": inputs_of(s["source_uid"]), "price": price_of(s["source_uid"]),
+            "automation_inputs": inputs_of(s["source_uid"], automation=True),
             "locations": locations_for(s["source_uid"]) if src["type"] == "Enemy" else [],
+            "experience": rec.get("base_experience"), "interval": rec.get("base_interval"),
+            "description": full["description"],
             "listed": src["registered"],
         }
-        by_way[labels.WAY_OF_METHOD.get(s["method"], "reward")].append(opt)
+        if cat == "shop":
+            opt["buy_limit"] = raw.get("DefaultBuyLimit")
+        if cat == "quest":
+            m = re.match(r"^MelvorBase:(\w+)$", raw.get("Category") or "")
+            act = q1("SELECT uid FROM objects WHERE type='QuestCategory' AND id=?", m.group(1)) if m else None
+            opt["act"] = summary(act["uid"]) if act else None
+        if cat == "container":
+            opt["origin"] = origin_of(s["source_uid"])
+        by_cat[cat].append(opt)
     groups, headline = [], []
-    for w in labels.WAYS:
-        opts = by_way[w["key"]]
+    for c in labels.CATEGORIES:
+        opts = by_cat[c["key"]]
         if not opts:
             continue
         opts.sort(key=lambda o: (-(o["listed"] or 0), -(o["chance_estimate"] or 0), o["level"] or 0, o["source"]["name"]))
-        groups.append({"key": w["key"], "label": w["label"], "blurb": w["blurb"], "count": len(opts), "options": opts})
-        hp = headline_parts(w["key"], opts[0])
-        headline.append({"way": w["key"], "verb": w["verb"], "text": parts_text(hp), "parts": hp,
-                         "more": len(opts) - 1})
+        groups.append({"key": c["key"], "label": c["label"], "parent": c.get("parent"), "blurb": c["blurb"],
+                       "columns": c["columns"], "count": len(opts), "options": opts})
+        hp = headline_parts(c["key"], opts[0])
+        headline.append({"way": c["key"], "verb": c["label"], "label": c["label"], "text": parts_text(hp),
+                         "parts": hp, "more": len(opts) - 1})
     return {"item": item, "unknown": not groups, "headline": headline, "groups": groups,
             "note": "Sentences and chance estimates are composed by the explorer from values in the game's "
                     "data file. Estimates ignore any bonuses."}
+
+
+def api_item_uses(uid):
+    if not summary(uid):
+        return None
+    rows = q(f"""SELECT {SUMMARY}, u.role, u.detail, u.quantity, u.json_path,
+                        coalesce(o.about_entity, o.entity) AS activity
+                 FROM item_uses u JOIN objects o ON o.uid=u.object_uid WHERE u.item_uid=?
+                 ORDER BY o.name""", uid)
+    by = {}
+    for r in rows:
+        r["activity_name"] = entity_name(r["activity"])
+        by.setdefault(labels.use_category(r["role"], r["type"], r["detail"]), []).append(r)
+    groups = [{"key": c["key"], "label": c["label"], "blurb": c["blurb"], "count": len(by[c["key"]]),
+               "rows": by[c["key"]]} for c in labels.USE_CATEGORIES if c["key"] in by]
+    return {"item": summary(uid), "total": len(rows), "groups": groups}
 
 
 def api_skill_progression(eid):
@@ -617,6 +665,7 @@ def api_skill_progression(eid):
 ROUTES = [
     (re.compile(r"^/api/labels$"), lambda m, p: api_labels(p)),
     (re.compile(r"^/api/item/(\d+)/guide$"), lambda m, p: api_item_guide(int(m.group(1)))),
+    (re.compile(r"^/api/item/(\d+)/uses$"), lambda m, p: api_item_uses(int(m.group(1)))),
     (re.compile(r"^/api/skill/([\w:]+)/progression$"), lambda m, p: api_skill_progression(m.group(1))),
     (re.compile(r"^/api/meta$"), lambda m, p: api_meta(p)),
     (re.compile(r"^/api/search$"), lambda m, p: api_search(p)),
