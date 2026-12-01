@@ -12,6 +12,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["site/node_modules/astro/bin/astro.mjs", "preview", "--root", "site", "--port", "4321"],
       "port": 4321
+    },
+    {
+      "name": "melvor2-site-pages",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set M2_BASE=/melvor-2-database&& set M2_OUT=./dist-pages&& node site/node_modules/astro/bin/astro.mjs preview --root site --port 4322"],
+      "port": 4322
     }
   ]
 }

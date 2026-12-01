@@ -1,0 +1,10 @@
+---
+// Shown for an address the site does not have.
+import Layout from '../layouts/Layout.astro';
+import { href } from '../lib/data';
+---
+<Layout title="Page not found">
+  <h1 class="t-title">Page not found</h1>
+  <p class="mt-2">The explorer has no page at this address. It may have been renamed in a newer build.</p>
+  <p class="mt-2">Search from the box at the top, or go to the <a href={href('')}>home page</a>.</p>
+</Layout>
