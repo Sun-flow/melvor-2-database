@@ -65,7 +65,7 @@ Do not set `M2_BASE` by hand in Git Bash on Windows: it rewrites a value that st
 | Skill | Unlock, Unlocks by level, Unlocks elsewhere, Connections |
 | Home, Items, Monsters, Shop, Skills | Lists, with a filter |
 | Search | In the header on every page; looks through names |
-| Item categories | Items in groups (by slot, weapon type, ammo type, toolbelt slot, recipe group, use), an index of them, and a page per group; found by search too |
+| Item categories | Groups of items shown as tags on each item's page, with a page per group. Fourteen families: the game's Found in and Used in tags, slot, required skill, sets, weapon type and element, ammo, toolbelt slots, recipe category (gear tiers) and group, name groups, potion tiers, and what an item does |
 | Bonuses | One page per kind of bonus (Stealth, Max hit %...), listing everything that gives it; found by search too |
 | Glossary, Data quality | Moved over |
 | Skill graph | The picture, plus every connection as a list. The per-thing connection graph is not moved over; Data view's "Points to" and "Pointed to by" lists cover it |

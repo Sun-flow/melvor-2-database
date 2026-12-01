@@ -10,6 +10,6 @@ export const GET: APIRoute = () => {
   });
   const places = skills().map((s) => ({ n: s.name, k: s.is_skill ? 'Skill' : 'System', p: s.path, f: 1 }));
   const boosts = bonuses().map((b) => ({ n: b.label, k: 'Bonus', p: b.path, f: 1 }));
-  const groups = itemCategories().categories.map((c) => ({ n: c.label, k: 'Item category', p: c.path, ...(c.skill_name ? { e: c.skill_name } : {}), f: 1 }));
+  const groups = itemCategories().categories.map((c) => ({ n: c.family === 'found' || c.family === 'used' ? c.family_label + ' ' + c.label : c.label, k: 'Item category', p: c.path, ...(c.skill_name ? { e: c.skill_name } : {}), f: 1 }));
   return new Response(JSON.stringify([...places, ...boosts, ...groups, ...things]), { headers: { 'Content-Type': 'application/json' } });
 };

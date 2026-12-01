@@ -3,7 +3,8 @@
 import Layout from '../../layouts/Layout.astro';
 import Obj from '../../components/Obj.astro';
 import Skill from '../../components/Skill.astro';
-import { href, itemCategories, rowOfUid } from '../../lib/data';
+import Pic from '../../components/Pic.astro';
+import { href, imageOf, itemCategories, rowOfUid } from '../../lib/data';
 import { num, plural } from '../../lib/format';
 
 export function getStaticPaths() {
@@ -14,12 +15,18 @@ const { key } = Astro.props;
 const c = itemCategories().categories.find((x) => x.key === key)!;
 const rows = c.items.map((it: any) => ({ ...it, description: rowOfUid(it.uid)?.description ?? null }));
 const anyDescription = rows.some((r: any) => r.description);
+// "Smithing" is both a Found in and a Used in tag, so those two families carry their name in the title.
+const title = c.family === 'found' || c.family === 'used' ? c.family_label + ' ' + c.label : c.label;
+const picture = c.thing ? imageOf(c.thing.uid) : null;
 const FILTER_FROM = 15;
 const CAP = 60;
 ---
-<Layout title={c.label + ' (item category)'} current="categories">
+<Layout title={title + ' (item category)'} current="categories">
   <p class="t-label"><a href={href('categories')}>Item categories</a> · <a href={href('categories') + '#family-' + c.family}>{c.family_label}</a>{c.parent ? <Fragment> · <a href={href(c.parent.path)}>{c.parent.label}</a></Fragment> : null}</p>
-  <h1 class="t-title">{c.label}<span class="t-label ml-2">{plural(rows.length, 'item')}</span></h1>
+  <div class="pagehead mt-1">
+    {picture ? <Pic image={picture} size={48} full class="pagehead-pic" /> : null}
+    <h1 class="t-title">{title}<span class="t-label ml-2">{plural(rows.length, 'item')}</span></h1>
+  </div>
   <p class="mt-2">{c.description}</p>
   <p class="t-label mt-1">
     {c.thing ? <Fragment>Named after the game's <Obj of={c.thing} kind />.{' '}</Fragment> : null}

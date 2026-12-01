@@ -86,6 +86,12 @@ const questline = isQuest ? (d.facts || []).find((f: any) => f.key === 'Category
 const details: any[] = (d.facts || []).filter((f: any) => f !== questline);
 const quest = d.quest && d.quest.steps.length ? d.quest : null;
 const itemGroups: any[] = d.categories || [];
+// Tags under the title: the game's own Found in and Used in tags first, then every other group.
+const tagRows = [
+  { label: 'Found in', tags: itemGroups.filter((g) => g.family === 'found') },
+  { label: 'Used in', tags: itemGroups.filter((g) => g.family === 'used') },
+  { label: 'Categories', tags: itemGroups.filter((g) => g.family !== 'found' && g.family !== 'used') },
+].filter((r) => r.tags.length);
 const picture = imageOf(o.uid);
 const pictureSize = picture ? Math.min(d.monster ? 192 : 96, Math.max(picture.w, picture.h)) : 0;
 
@@ -130,11 +136,25 @@ const toc = [
   </div>
   {o.description ? <p class="mt-3">{o.description}</p> : null}
 
-  {features.length || monsterFacts.length || o.about_entity || facts.length || combat?.food || itemGroups.length ? (
+  {tagRows.length ? (
+    <dl class="tag-rows mt-3">
+      {tagRows.map((row) => (
+        <div class="tag-row">
+          <dt class="t-label">{row.label}</dt>
+          <dd>
+            <ul class="plain tags">
+              {row.tags.map((g: any) => (
+                <li><a href={href(g.path)} class="tag tap"><Pic image={g.thing_uid ? imageOf(g.thing_uid) : null} size={20} class="tag-pic" />{g.label}</a></li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  ) : null}
+
+  {features.length || monsterFacts.length || o.about_entity || facts.length || combat?.food ? (
     <dl class="kv mt-3">
-      {itemGroups.length ? (
-        <Fragment><dt>Categories</dt><dd>{itemGroups.map((g: any, i: number) => <Fragment>{i ? ', ' : ''}<a href={href(g.path)}>{g.label}</a></Fragment>)}</dd></Fragment>
-      ) : null}
       {o.about_entity ? <Fragment><dt>Is about</dt><dd><Skill id={o.about_entity} name={o.about_entity_name} /></dd></Fragment> : null}
       {features.length ? <Fragment><dt>Item features</dt><dd>{features.map((f) => splitWords(f)).join(', ')}<code class="t-label" data-view="data"> {features.join(' ')}</code></dd></Fragment> : null}
       {facts.map(([label, things]) => (
