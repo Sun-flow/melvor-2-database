@@ -43,6 +43,16 @@ class ItemCategoriesTest(unittest.TestCase):
         for not_a_seed in ("Coal", "Charcoal", "Onion"):
             self.assertNotIn(not_a_seed, seeds)
 
+    def test_seeds_split_into_one_subgroup_per_kind_of_farming_plot(self):
+        seeds = self.by_key["use-seeds"]
+        self.assertEqual([k["label"] for k in seeds["children"]],
+                         ["Seeds: Allotments", "Seeds: Flowers", "Seeds: Herbs", "Seeds: Mill Farm", "Seeds: Orchard", "Seeds: Trees"])
+        self.assertEqual(sum(k["count"] for k in seeds["children"]), seeds["count"])
+        self.assertEqual(self.by_key["use-seeds-trees"]["parent"]["key"], "use-seeds")
+        self.assertIn("Willow Tree Seed", self.names("use-seeds-trees"))
+        potato = server.q1("SELECT uid FROM objects WHERE type='Item' AND name='Potato Seed'")["uid"]
+        self.assertEqual([g["label"] for g in categories.of_items(self.data)[potato]], ["Seeds: Allotments"])
+
     def test_made_groups_come_from_the_recipe_that_makes_the_item(self):
         self.assertIn("Steel Bar", self.names("made-bars"))
         self.assertEqual(self.by_key["made-bars"]["skill_name"], "Smithing")

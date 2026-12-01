@@ -113,6 +113,8 @@ export function imgSrc(file: string): string {
 export interface ItemCategory {
   key: string; path: string; family: string; family_label: string; label: string; description: string;
   basis: string; thing: Summary | null; skill?: string; skill_name?: string; count: number; items: Summary[];
+  parent: { key: string; path: string; label: string } | null;
+  children: { key: string; path: string; label: string; count: number }[];
 }
 export interface ItemCategories {
   families: { key: string; label: string; blurb: string }[]; categories: ItemCategory[]; note: string;

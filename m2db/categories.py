@@ -94,10 +94,22 @@ def build(q):
     compost = {it["ref"] for it in cats.get("use-compost", {"items": {}})["items"].values()}
     for row in q("""SELECT u.item_uid, o.json FROM item_uses u JOIN objects o ON o.uid = u.object_uid
                     WHERE o.type='FarmingRecipe' AND u.role='consume' AND u.detail LIKE 'Ingredients%'"""):
-        product = json.loads(row["json"]).get("Product")
+        recipe = json.loads(row["json"])
+        product = recipe.get("Product")
         makes = product.get("Item") if isinstance(product, dict) else None
-        if makes not in compost and row["item_uid"] in by_uid:
-            category("use", "seeds", label, sentence, basis)["items"][row["item_uid"]] = by_uid[row["item_uid"]]
+        if makes in compost or row["item_uid"] not in by_uid:
+            continue
+        category("use", "seeds", label, sentence, basis)["items"][row["item_uid"]] = by_uid[row["item_uid"]]
+        # A subgroup for each kind of plot the seed is planted in: the Farming recipe's category.
+        plot = recipe.get("Category")
+        if isinstance(plot, str):
+            kind = combat.named(q, plot, "FarmingCategory")
+            sub = category("use", "seeds-" + plot.split(":")[-1], f"Seeds: {kind['name']}",
+                           f"Seeds planted in {kind['name']} in Farming.",
+                           "the item is a planting cost of a Farming recipe in this Farming category",
+                           kind if kind.get("uid") else None)
+            sub["parent"] = "use-seeds"
+            sub["items"][row["item_uid"]] = by_uid[row["item_uid"]]
 
     # Made by a recipe group: the recipe's subcategory, or its category when it has none.
     made = q("""SELECT DISTINCT s.item_uid, coalesce(r.subcategory, r.category) AS grp, r.skill
@@ -134,6 +146,17 @@ def build(q):
                 key += "-2"
             taken.add(key)
             c["key"], c["path"] = key, "category/" + key
+    # A subgroup points at its parent by the parent's final key, and a parent lists its subgroups.
+    for c in cats.values():
+        parent = cats.get(c.get("parent"))
+        c["parent"] = {"key": parent["key"], "path": parent["path"], "label": parent["label"]} if parent else None
+        c["children"] = []
+    for c in sorted(cats.values(), key=lambda c: c["label"].lower()):
+        if c["parent"]:
+            holder = next(x for x in cats.values() if x["key"] == c["parent"]["key"])
+            holder["children"].append({"key": c["key"], "path": c["path"], "label": c["label"], "count": len(c["items"])})
+    for family, _, _ in FAMILIES:
+        for c in sorted((c for c in cats.values() if c["family"] == family), key=lambda c: c["label"].lower()):
             c["items"] = sorted(c["items"].values(), key=lambda i: i["name"].lower())
             c["count"] = len(c["items"])
             out.append(c)
@@ -148,5 +171,10 @@ def of_items(result):
     for c in result["categories"]:
         for it in c["items"]:
             found.setdefault(it["uid"], []).append(
-                {"key": c["key"], "path": c["path"], "label": c["label"], "family": c["family"], "family_label": c["family_label"]})
+                {"key": c["key"], "path": c["path"], "label": c["label"], "family": c["family"],
+                 "family_label": c["family_label"], "parent": (c.get("parent") or {}).get("key")})
+    # An item in a subgroup is listed under the subgroup only, not also under its parent.
+    for uid, groups in found.items():
+        parents = {g["parent"] for g in groups if g["parent"]}
+        found[uid] = [g for g in groups if g["key"] not in parents]
     return found
