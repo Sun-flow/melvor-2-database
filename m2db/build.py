@@ -630,15 +630,47 @@ class Loader:
 
     @staticmethod
     def fmt_value(v, fmt):
+        """Render a value the way a game template's format asks.
+
+        Handles the formats the data file uses: "+0.##%;-#.##%" style number patterns,
+        "cond:<0?A|>=0?B" (a word chosen by the value's sign), "intervaltime:" (milliseconds
+        shown as seconds) and .NET "N0" / "P0". Anything else falls back to the plain number.
+        """
         if v is None:
             return "?"
-        fmt = (fmt or "").split(";")[0]
-        pct = "%" in fmt
+        fmt = fmt or ""
+        if fmt.startswith("cond:"):
+            for rule in fmt[5:].split("|"):
+                test, _, text = rule.partition("?")
+                if (test == "<0" and v < 0) or (test == ">=0" and v >= 0):
+                    return text
+            return ""
+        if fmt.startswith("intervaltime"):
+            return f"{v / 1000:.2f}".rstrip("0").rstrip(".") + "s"
+        fmt = fmt.split(";")[0]
+        pct = "%" in fmt or fmt.startswith("P")
         x = v * 100 if pct else v
-        s = f"{x:.2f}".rstrip("0").rstrip(".") if isinstance(x, float) else str(x)
+        if "," in fmt or fmt.startswith("N"):
+            s = f"{x:,.2f}".rstrip("0").rstrip(".")
+        else:
+            s = f"{x:.2f}".rstrip("0").rstrip(".") if isinstance(x, float) else str(x)
         if fmt.startswith("+") and x >= 0:
             s = "+" + s
         return s + ("%" if pct else "")
+
+    def combat_stat_value(self, v, stat_ref):
+        """A combat stat bonus, formatted by the stat's own NumberFormat with a sign in front.
+
+        The template says only "{0:combatStatModifier:}", which is a formatter in game code.
+        The explorer's reading: the stat's NumberFormat gives the unit, and a gain shows "+".
+        """
+        m = REF_RE.match(stat_ref) if isinstance(stat_ref, str) else None
+        uid = self.by_type_id.get(("CombatStat", m.group(1))) if m else None
+        if v is None or not uid:
+            return None
+        inner = re.match(r"\{0:([^{}]*)\}", self.objects[uid - 1]["raw"].get("NumberFormat") or "")
+        text = self.fmt_value(v, inner.group(1) if inner else "")
+        return text if v < 0 or text.startswith("+") else "+" + text
 
     def global_desc(self, node):
         tpl = self.global_templates.get(node.get("StatGroup"))
@@ -666,6 +698,8 @@ class Loader:
                 expr, fmt = m.group(1), m.group(2)
                 if expr == "Value":
                     return self.fmt_value(num(node.get("Value")), fmt)
+                if expr == "0" and (fmt or "").startswith("combatStatModifier"):
+                    return self.combat_stat_value(num(node.get("Value")), lc.get("CombatStat")) or m.group(0)
                 names = expr.split(".")
                 if names[0] == "LocalContext" and len(names) >= 2:
                     if names[1] == "Component":

@@ -510,6 +510,36 @@ def api_quality(_):
     }
 
 
+def api_bonuses(_):
+    """Every bonus in the data, grouped by what it changes, with the things that give it."""
+    rows = q(f"""SELECT {SUMMARY}, m.id AS modifier_id, m.stat_name, m.stats_type, m.scope, m.value,
+                        m.description AS text, m.description_parts, m.target_entity, m.context, m.json_path
+                 FROM modifiers m JOIN objects o ON o.uid = m.object_uid ORDER BY m.id""")
+    combat_stats = {r["ref"]: r["name"] for r in q("SELECT ref, name FROM objects WHERE type='CombatStat'")}
+    groups = {}
+    for r in rows:
+        context = json.loads(r.pop("context") or "{}")
+        stat_ref = context.get("CombatStat") if isinstance(context, dict) else None
+        r["parts"] = json.loads(r.pop("description_parts")) if r["description_parts"] else None
+        r["target_entity_name"] = entity_name(r["target_entity"]) if r["target_entity"] else None
+        key = r["stat_name"] + ("." + stat_ref.split(":")[-1] if stat_ref in combat_stats else "")
+        g = groups.setdefault(key, {
+            "key": key, "stat": r["stat_name"], "combat_stat": stat_ref if stat_ref in combat_stats else None,
+            "label": labels.bonus_label(r["stat_name"], combat_stats.get(stat_ref)), "rows": []})
+        g["rows"].append(r)
+    out = []
+    for g in groups.values():
+        g["rows"].sort(key=lambda r: (-(r["value"] if r["value"] is not None else float("-inf")), r["name"]))
+        g["count"] = len(g["rows"])
+        g["item_count"] = sum(1 for r in g["rows"] if r["type"] == "Item")
+        g["applies_to"] = sorted({r["target_entity_name"] for r in g["rows"] if r["target_entity_name"]})
+        g["example"] = next((r["text"] for r in g["rows"] if r["text"]), None)
+        out.append(g)
+    out.sort(key=lambda g: g["label"].lower())
+    return {"bonuses": out, "total": len(rows),
+            "note": "Bonus names are the explorer's wording. Each sentence is rendered from the game's own template."}
+
+
 def api_labels(_):
     return labels.all_labels([r["type"] for r in q("SELECT DISTINCT type FROM objects ORDER BY type")])
 
@@ -733,6 +763,7 @@ ROUTES = [
     (re.compile(r"^/api/graph/skills$"), lambda m, p: api_graph_skills(p)),
     (re.compile(r"^/api/graph$"), lambda m, p: api_graph(p)),
     (re.compile(r"^/api/quality$"), lambda m, p: api_quality(p)),
+    (re.compile(r"^/api/bonuses$"), lambda m, p: api_bonuses(p)),
 ]
 
 

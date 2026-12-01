@@ -38,6 +38,7 @@ To build for a sub-folder address, such as GitHub Pages, set `M2_BASE=/melvor-2-
 | Skill | Unlock, Unlocks by level, Unlocks elsewhere, Connections |
 | Home, Items, Monsters, Shop, Skills | Lists, with a filter |
 | Search | In the header on every page; looks through names |
+| Bonuses | One page per kind of bonus (Stealth, Max hit %...), listing everything that gives it; found by search too |
 | Glossary, Data quality | Moved over |
 | Skill graph | The picture, plus every connection as a list. The per-thing connection graph is not moved over; Data view's "Points to" and "Pointed to by" lists cover it |
 | Data view | Ids, where each fact was read from, lists that name a thing, what it points to and is pointed to by, the source tree, raw data |

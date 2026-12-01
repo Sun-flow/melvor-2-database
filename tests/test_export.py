@@ -3,7 +3,7 @@ import json
 import os
 import unittest
 
-from m2db import export
+from m2db import export, labels
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "export")
@@ -18,6 +18,19 @@ class KebabTest(unittest.TestCase):
     def test_clashing_addresses_get_the_uid(self):
         rows = [{"uid": 1, "type": "Item", "id": "Coal_Ore"}, {"uid": 2, "type": "Item", "id": "CoalOre"}]
         self.assertEqual(export.page_paths(rows), {1: "item/coal-ore", 2: "item/coal-ore-2"})
+
+
+class BonusLabelTest(unittest.TestCase):
+    def test_flat_and_percent_prefixes_become_a_plain_name(self):
+        self.assertEqual(labels.bonus_label("FlatStealth"), "Stealth")
+        self.assertEqual(labels.bonus_label("PercentMaxHit"), "Max hit %")
+        self.assertEqual(labels.bonus_label("PercentXPGained"), "XP gained %")
+        self.assertEqual(labels.bonus_label("DoublingChance"), "Doubling chance")
+        self.assertEqual(labels.bonus_label("GlobalPercentActionInterval"), "Global action interval %")
+
+    def test_a_combat_stat_bonus_takes_the_stats_own_name(self):
+        self.assertEqual(labels.bonus_label("FlatCombatStatValue", "Lifesteal"), "Lifesteal")
+        self.assertEqual(labels.bonus_label("PercentCombatStatValue", "Armour"), "Armour %")
 
 
 @unittest.skipUnless(os.path.isfile(os.path.join(OUT, "index.json")), "run python -m m2db.export first")
@@ -50,3 +63,13 @@ class ExportedFilesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_every_bonus_is_listed_once_under_one_address(self):
+        with open(os.path.join(OUT, "bonuses.json"), encoding="utf8") as f:
+            data = json.load(f)
+        paths = [b["path"] for b in data["bonuses"]]
+        self.assertEqual(len(paths), len(set(paths)))
+        self.assertEqual(sum(b["count"] for b in data["bonuses"]), data["total"])
+        stealth = next(b for b in data["bonuses"] if b["label"] == "Stealth")
+        self.assertEqual(stealth["item_count"], 23)
+        self.assertTrue(all(r["target_entity_name"] == "Thieving" for r in stealth["rows"]))

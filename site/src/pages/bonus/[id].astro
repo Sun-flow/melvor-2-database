@@ -1,0 +1,88 @@
+---
+// One kind of bonus, and everything in the game's data that gives it.
+import Layout from '../../layouts/Layout.astro';
+import Obj from '../../components/Obj.astro';
+import Skill from '../../components/Skill.astro';
+import Rich from '../../components/Rich.astro';
+import { bonuses, href, typeLabel } from '../../lib/data';
+import { num, plural } from '../../lib/format';
+
+export function getStaticPaths() {
+  return bonuses().map((b) => ({ params: { id: b.path.split('/')[1] }, props: { key: b.key } }));
+}
+
+const { key } = Astro.props;
+const b = bonuses().find((x) => x.key === key)!;
+const rows = b.rows;
+const kinds = new Map<string, number>();
+for (const r of rows) kinds.set(r.type, (kinds.get(r.type) || 0) + 1);
+const kindList = Array.from(kinds).sort((x, y) => y[1] - x[1]);
+const FILTER_FROM = 15;
+const CAP = 30;
+---
+<Layout title={b.label + ' bonuses'} current="bonuses">
+  <p class="t-label"><a href={href('bonuses')}>Bonuses</a></p>
+  <h1 class="t-title">{b.label}<span class="t-label ml-2">{plural(rows.length, 'bonus', 'bonuses')}</span></h1>
+  <p class="mt-2">Everything in the game's data that gives this bonus. Largest first.</p>
+  <p class="t-label mt-1">
+    Each sentence is the game's own wording. The data does not say here how long a bonus lasts or whether bonuses add together.
+    <span data-view="data"> Stat <code>{b.stat}</code>{b.combat_stat ? <Fragment>, combat stat <code>{b.combat_stat}</code></Fragment> : null}.</span>
+  </p>
+
+  <div data-tools={String(CAP)} class="mt-4">
+    {rows.length > 1 ? (
+      <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+        <label class="t-label flex flex-col gap-1">Sort by
+          <select data-sort class="btn tap justify-start">
+            <option value="">Largest first</option>
+            <option value="value:asc">Smallest first</option>
+            <option value="name:asc">Given by, A to Z</option>
+          </select>
+        </label>
+        {kindList.length > 1 ? (
+          <label class="t-label flex flex-col gap-1">Show only
+            <select data-pick class="btn tap justify-start">
+              <option value="">Everything ({num(rows.length)})</option>
+              {kindList.map(([type, n]) => <option value={type}>{typeLabel(type)} ({num(n)})</option>)}
+            </select>
+          </label>
+        ) : null}
+        {rows.length >= FILTER_FROM ? (
+          <label class="t-label flex flex-col gap-1">Filter these {num(rows.length)}
+            <input type="search" data-filter class="field tap justify-start" />
+          </label>
+        ) : null}
+        <p class="t-label" role="status" aria-live="polite" data-status></p>
+      </div>
+    ) : null}
+    <table class="dt">
+      <caption class="sr-only">Everything that gives {b.label}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Given by</th><th scope="col">Kind</th><th scope="col">Bonus</th><th scope="col">Applies to</th>
+          <th scope="col" data-view="data">Found at</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr data-kind={r.type} data-sort-value={r.value ?? ''} data-sort-name={r.name.toLowerCase()}
+            data-text={(r.name + ' ' + typeLabel(r.type) + ' ' + (r.text || '') + ' ' + (r.target_entity_name || '')).toLowerCase()}>
+            <td class="lead" data-label="Given by">
+              <Obj of={r} />
+              {r.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
+            </td>
+            <td data-label="Kind">{typeLabel(r.type)}</td>
+            <td data-label="Bonus">
+              {r.text ? <Rich parts={r.parts} text={r.text} /> : <span class="text-muted">The game's data has no sentence for this one. Value {num(r.value)}.</span>}
+            </td>
+            <td data-label="Applies to" class:list={[!r.target_entity_name && 'blank']}>
+              {r.target_entity ? <Skill id={r.target_entity} name={r.target_entity_name} /> : null}
+            </td>
+            <td data-label="Found at" data-view="data"><code class="t-label break-all">{r.json_path}</code></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {rows.length > CAP ? <button type="button" class="btn tap mt-2" data-more data-controls hidden></button> : null}
+  </div>
+</Layout>

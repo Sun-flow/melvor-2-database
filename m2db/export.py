@@ -95,6 +95,10 @@ def main(argv=None):
     write(args.out, "labels.json", server.api_labels({}))
     write(args.out, "quality.json", server.api_quality({}))
     write(args.out, "graph-skills.json", server.api_graph_skills({}))
+    bonuses = server.api_bonuses({})
+    for b in bonuses["bonuses"]:
+        b["path"] = "bonus/" + kebab(b["label"].replace("%", "percent"))
+    write(args.out, "bonuses.json", bonuses)
     skills = server.api_skills({})
     for e in skills["entities"]:
         e["path"] = "skill/" + kebab(e["id"].split(":")[-1])
