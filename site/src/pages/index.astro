@@ -1,7 +1,7 @@
 ---
 // Home: what the explorer is, and the ways in.
 import Layout from '../layouts/Layout.astro';
-import { bonuses, href, index, skills } from '../lib/data';
+import { bonuses, href, index, itemCategories, skills } from '../lib/data';
 import { num } from '../lib/format';
 
 const rows = index();
@@ -11,6 +11,7 @@ const trainable = all.filter((s) => s.is_skill);
 const systems = all.filter((s) => !s.is_skill);
 const entries = [
   { to: href('items'), title: 'Browse items', n: count('Item'), what: 'Every item, and how to get it.' },
+  { to: href('categories'), title: 'Browse item categories', n: itemCategories().categories.length, what: 'Items in groups: by slot, weapon type, recipe group and use.' },
   { to: href('monsters'), title: 'Browse monsters', n: count('Enemy'), what: 'What each monster drops and where it is found.' },
   { to: href('skills'), title: 'Browse skills', n: trainable.length, what: 'What each level unlocks, and how skills connect.' },
   { to: href('shop'), title: 'Browse the shop', n: count('ShopPurchase'), what: 'What can be bought, and what each purchase needs.' },

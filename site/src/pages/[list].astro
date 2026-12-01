@@ -20,6 +20,7 @@ const anyDescription = rows.some((r) => r.description);
 ---
 <Layout title={title} current={key}>
   <h1 class="t-title">{title}<span class="t-label ml-2">{num(rows.length)}</span></h1>
+  {key === 'items' ? <p class="mt-2">Looking for a kind of item? <a href={href('categories')}>Browse item categories</a>.</p> : null}
   <div data-tools="60" class="mt-4">
     <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
       <label class="t-label flex flex-col gap-1">Filter these {num(rows.length)}

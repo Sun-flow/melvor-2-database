@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from . import labels
 from . import combat
 from . import details
+from . import categories
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 # `registered` in API summaries means "in the game": named by a list, or referred to by
@@ -550,6 +551,11 @@ def api_bonuses(_):
             "note": "Bonus names are the explorer's wording. Each sentence is rendered from the game's own template."}
 
 
+def api_categories(_):
+    """Groups of items, each with its items."""
+    return categories.build(q)
+
+
 def api_labels(_):
     return labels.all_labels([r["type"] for r in q("SELECT DISTINCT type FROM objects ORDER BY type")])
 
@@ -774,6 +780,7 @@ ROUTES = [
     (re.compile(r"^/api/graph$"), lambda m, p: api_graph(p)),
     (re.compile(r"^/api/quality$"), lambda m, p: api_quality(p)),
     (re.compile(r"^/api/bonuses$"), lambda m, p: api_bonuses(p)),
+    (re.compile(r"^/api/categories$"), lambda m, p: api_categories(p)),
 ]
 
 

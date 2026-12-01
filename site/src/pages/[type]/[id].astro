@@ -85,6 +85,7 @@ const isQuest = o.type === 'Quest';
 const questline = isQuest ? (d.facts || []).find((f: any) => f.key === 'Category') : null;
 const details: any[] = (d.facts || []).filter((f: any) => f !== questline);
 const quest = d.quest && d.quest.steps.length ? d.quest : null;
+const itemGroups: any[] = d.categories || [];
 const picture = imageOf(o.uid);
 const pictureSize = picture ? Math.min(d.monster ? 192 : 96, Math.max(picture.w, picture.h)) : 0;
 
@@ -129,8 +130,11 @@ const toc = [
   </div>
   {o.description ? <p class="mt-3">{o.description}</p> : null}
 
-  {features.length || monsterFacts.length || o.about_entity || facts.length || combat?.food ? (
+  {features.length || monsterFacts.length || o.about_entity || facts.length || combat?.food || itemGroups.length ? (
     <dl class="kv mt-3">
+      {itemGroups.length ? (
+        <Fragment><dt>Categories</dt><dd>{itemGroups.map((g: any, i: number) => <Fragment>{i ? ', ' : ''}<a href={href(g.path)}>{g.label}</a></Fragment>)}</dd></Fragment>
+      ) : null}
       {o.about_entity ? <Fragment><dt>Is about</dt><dd><Skill id={o.about_entity} name={o.about_entity_name} /></dd></Fragment> : null}
       {features.length ? <Fragment><dt>Item features</dt><dd>{features.map((f) => splitWords(f)).join(', ')}<code class="t-label" data-view="data"> {features.join(' ')}</code></dd></Fragment> : null}
       {facts.map(([label, things]) => (

@@ -108,3 +108,13 @@ export function imageOf(uid: number): Picture | null {
 export function imgSrc(file: string): string {
   return import.meta.env.BASE_URL.replace(/\/$/, '') + '/img/' + file;
 }
+
+/** A group of items (Torso, Wand, Bars, Seeds...) and the items in it. */
+export interface ItemCategory {
+  key: string; path: string; family: string; family_label: string; label: string; description: string;
+  basis: string; thing: Summary | null; skill?: string; skill_name?: string; count: number; items: Summary[];
+}
+export interface ItemCategories {
+  families: { key: string; label: string; blurb: string }[]; categories: ItemCategory[]; note: string;
+}
+export const itemCategories = (): ItemCategories => readJson<ItemCategories>('categories.json');

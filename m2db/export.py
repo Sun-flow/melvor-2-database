@@ -15,7 +15,7 @@ import shutil
 import sys
 import time
 
-from . import images, server
+from . import categories, images, server
 
 TREE_DEPTH = 2
 IMAGE_DIR = os.path.join("site", "public", "img")
@@ -71,10 +71,12 @@ def export_index(out, pictures):
     return rows
 
 
-def export_object(out, row):
+def export_object(out, row, item_categories):
     uid = row["uid"]
     page = server.api_object(uid)
     page["path"] = row["path"]
+    if row["type"] == "Item":
+        page["categories"] = item_categories.get(uid, [])
     if row["type"] == "Item":
         page["guide"] = server.api_item_guide(uid)
         page["uses"] = server.api_item_uses(uid)
@@ -115,6 +117,9 @@ def main(argv=None):
     for b in bonuses["bonuses"]:
         b["path"] = "bonus/" + kebab(b["label"].replace("%", "percent"))
     write(args.out, "bonuses.json", bonuses)
+    groups = server.api_categories({})
+    write(args.out, "categories.json", groups)
+    item_categories = categories.of_items(groups)
     skills = server.api_skills({})
     for e in skills["entities"]:
         e["path"] = "skill/" + kebab(e["id"].split(":")[-1])
@@ -123,7 +128,7 @@ def main(argv=None):
 
     todo = index[:args.limit] if args.limit else index
     for n, row in enumerate(todo, 1):
-        export_object(args.out, row)
+        export_object(args.out, row, item_categories)
         if n % 2000 == 0:
             print(f"  {n:,} of {len(todo):,}")
     print(f"Exported {len(todo):,} things and {len(skills['entities'])} skills and systems "

@@ -1,6 +1,6 @@
 // The list of names the search box looks through: skills and systems, kinds of bonus, then every thing.
 import type { APIRoute } from 'astro';
-import { bonuses, index, skills, typeLabel } from '../lib/data';
+import { bonuses, index, itemCategories, skills, typeLabel } from '../lib/data';
 
 export const GET: APIRoute = () => {
   const things = index().map((r) => {
@@ -10,5 +10,6 @@ export const GET: APIRoute = () => {
   });
   const places = skills().map((s) => ({ n: s.name, k: s.is_skill ? 'Skill' : 'System', p: s.path, f: 1 }));
   const boosts = bonuses().map((b) => ({ n: b.label, k: 'Bonus', p: b.path, f: 1 }));
-  return new Response(JSON.stringify([...places, ...boosts, ...things]), { headers: { 'Content-Type': 'application/json' } });
+  const groups = itemCategories().categories.map((c) => ({ n: c.label, k: 'Item category', p: c.path, ...(c.skill_name ? { e: c.skill_name } : {}), f: 1 }));
+  return new Response(JSON.stringify([...places, ...boosts, ...groups, ...things]), { headers: { 'Content-Type': 'application/json' } });
 };
