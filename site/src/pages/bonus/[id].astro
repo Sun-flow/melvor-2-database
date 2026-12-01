@@ -68,7 +68,7 @@ const CAP = 30;
           <tr data-kind={r.type} data-sort-value={r.value ?? ''} data-sort-name={r.name.toLowerCase()}
             data-text={(r.name + ' ' + typeLabel(r.type) + ' ' + (r.text || '') + ' ' + (r.target_entity_name || '')).toLowerCase()}>
             <td class="lead" data-label="Given by">
-              <Obj of={r} />
+              <Obj of={r} icon />
               {r.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
             </td>
             <td data-label="Kind">{typeLabel(r.type)}</td>

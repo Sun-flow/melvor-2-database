@@ -1,0 +1,17 @@
+---
+// One of the game's pictures. It always sits beside the thing's name, so it is decorative
+// and has an empty alt (design tenet 44). `size` is the largest side on screen, in pixels.
+import { imgSrc, type Picture } from '../lib/data';
+
+interface Props { image: Picture | null | undefined; size: number; full?: boolean; class?: string }
+const { image, size, full = false, class: extra } = Astro.props;
+const useThumb = !!image?.thumb && !full && size <= 64;
+const src = image ? imgSrc(useThumb ? image.thumb! : image.src) : null;
+const w = image ? (useThumb ? image.tw! : image.w) : 0;
+const h = image ? (useThumb ? image.th! : image.h) : 0;
+const scale = image ? size / Math.max(w, h) : 1;
+---
+{image && src ? (
+  <img src={src} alt="" width={Math.round(w * scale)} height={Math.round(h * scale)}
+    loading={full ? 'eager' : 'lazy'} decoding="async" class:list={['pic', extra]} />
+) : null}

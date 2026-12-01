@@ -63,7 +63,7 @@ const toc = [
           <tbody>
             {here.map((r) => (
               <tr data-text={(r.object.name + ' ' + r.products.map((p: any) => p.name).join(' ')).toLowerCase()}>
-                <td class="lead" data-label="Unlocks"><Obj of={r.object} kind /></td>
+                <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
                 <td data-label="Level" class="md:text-right md:tabular-nums">{r.level != null ? num(r.level) : '—'}</td>
                 <td data-label="Gives" class:list={[!r.products.length && 'blank']}>
                   {r.products.map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}
@@ -92,7 +92,7 @@ const toc = [
           <tbody>
             {elsewhere.map((r) => (
               <tr data-text={r.object.name.toLowerCase()}>
-                <td class="lead" data-label="Unlocks"><Obj of={r.object} kind /></td>
+                <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
                 <td data-label="Level" class="md:text-right md:tabular-nums">{num(r.level)}</td>
                 <td data-label="Part of" class:list={[!r.belongs && 'blank']}>{r.belongs ? <Skill id={r.belongs} name={r.belongs_name} /> : null}</td>
               </tr>

@@ -244,3 +244,12 @@
   .attack-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
   @media (min-width: 64rem) { .attack-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 }
+
+@layer components {
+  /* The game's pictures */
+  .pic { object-fit: contain; flex: none; }
+  .pic-inline { display: inline-block; vertical-align: middle; margin-right: 0.4rem; width: 1.5rem; height: 1.5rem; }
+  .pic-slot { display: inline-flex; width: 1.5rem; height: 1.5rem; flex: none; align-self: center; }
+  .pagehead { display: flex; align-items: center; gap: 1rem; }
+  .pagehead-pic { background: var(--surface); border: 1px solid var(--divider); border-radius: 6px; padding: 0.4rem; max-width: 40vw; height: auto; }
+}

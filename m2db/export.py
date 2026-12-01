@@ -15,9 +15,10 @@ import shutil
 import sys
 import time
 
-from . import server
+from . import images, server
 
 TREE_DEPTH = 2
+IMAGE_DIR = os.path.join("site", "public", "img")
 LINK_LIMIT = 2000
 
 
@@ -46,13 +47,26 @@ def write(out, rel, data):
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
 
-def export_index(out):
-    rows = server.q(f"""SELECT {server.SUMMARY}, o.description, o.name_is_id,
+def export_images(image_dir):
+    """Copy the pictures the data names out of the game's files. {} if the game is not here."""
+    exe = (server.q1("SELECT value FROM meta WHERE key='executable'") or {}).get("value")
+    if not exe or not os.path.isfile(exe):
+        print("  The game's files were not found, so no pictures were copied.")
+        return {}
+    icons = [r["icon"] for r in server.q("SELECT DISTINCT icon FROM objects WHERE icon IS NOT NULL")]
+    found = images.extract(exe, icons, image_dir)
+    print(f"  {len(found):,} pictures copied to {image_dir}")
+    return found
+
+
+def export_index(out, pictures):
+    rows = server.q(f"""SELECT {server.SUMMARY}, o.description, o.name_is_id, o.icon,
                                coalesce(o.about_entity, o.entity) AS activity
                         FROM objects o ORDER BY o.uid""")
     paths = page_paths(rows)
     for r in rows:
         r["path"] = paths[r["uid"]]
+        r["image"] = pictures.get(r.pop("icon"))
     write(out, "index.json", rows)
     return rows
 
@@ -82,6 +96,7 @@ def main(argv=None):
     ap.add_argument("--db", default=os.path.join("data", "melvor2.db"))
     ap.add_argument("--out", default=os.path.join("data", "export"))
     ap.add_argument("--limit", type=int, default=0, help="export only the first N things (for a quick try)")
+    ap.add_argument("--no-images", action="store_true", help="do not copy pictures from the game's files")
     args = ap.parse_args(argv)
     server.DB_PATH = os.path.abspath(args.db).replace("\\", "/")
     if not os.path.isfile(server.DB_PATH):
@@ -90,7 +105,8 @@ def main(argv=None):
     started = time.time()
     if os.path.isdir(args.out):
         shutil.rmtree(args.out)
-    index = export_index(args.out)
+    pictures = {} if args.no_images else export_images(IMAGE_DIR)
+    index = export_index(args.out, pictures)
     write(args.out, "meta.json", server.api_meta({}))
     write(args.out, "labels.json", server.api_labels({}))
     write(args.out, "quality.json", server.api_quality({}))

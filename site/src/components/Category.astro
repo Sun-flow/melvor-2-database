@@ -112,7 +112,7 @@ const hasChance = columns.some((c) => c.key === 'chance');
               class:list={[c.key === 'source' && 'lead', numeric.has(c.key) && 'md:text-right md:tabular-nums', isBlank(c.key, o) && 'blank']}>
               {c.key === 'source' ? (
                 <Fragment>
-                  <Obj of={o.source} />
+                  <Obj of={o.source} icon />
                   {o.listed ? null : <span class="flag ml-2">not reachable in the game</span>}
                 </Fragment>
               ) : c.key === 'skill_level' ? (
@@ -125,7 +125,7 @@ const hasChance = columns.some((c) => c.key === 'chance');
                     <ul class="plain">
                       {(o.price || []).map((p: any) => <li><span class="whitespace-nowrap">{qtyRange(p.qty_min, p.qty_max)}</span>{' '}<Obj of={{ uid: p.currency_uid, name: p.currency }} /></li>)}
                       {(o.inputs || []).map((i: any) => (
-                        <li><span class="whitespace-nowrap">{num(i.quantity)} ×</span>{' '}<Obj of={i.item} />{i.item?.uid === rootUid ? <span class="t-label"> (this item)</span> : i.item ? <HowToGet item={i.item} /> : null}</li>
+                        <li><span class="whitespace-nowrap">{num(i.quantity)} ×</span>{' '}<Obj of={i.item} icon />{i.item?.uid === rootUid ? <span class="t-label"> (this item)</span> : i.item ? <HowToGet item={i.item} /> : null}</li>
                       ))}
                     </ul>
                     {c.key === 'ingredients' && (o.automation_inputs || []).length ? (

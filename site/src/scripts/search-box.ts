@@ -53,7 +53,14 @@ export function wireSearch(): void {
       a.setAttribute('role', 'option');
       const name = document.createElement('span'); name.className = 'grow'; name.textContent = hit.n;
       const kind = document.createElement('span'); kind.className = 't-label'; kind.textContent = hit.e ? hit.k + ' · ' + hit.e : hit.k;
-      a.append(name, kind);
+      // A fixed-size slot, so names line up whether or not a thing has a picture.
+      const slot = document.createElement('span'); slot.className = 'pic-slot';
+      if (hit.i) {
+        const img = document.createElement('img');
+        img.src = base + 'img/' + hit.i; img.alt = ''; img.width = 24; img.height = 24; img.loading = 'lazy'; img.className = 'pic';
+        slot.append(img);
+      }
+      a.append(slot, name, kind);
       return a;
     });
     if (!hits.length) rows.push(note('Nothing is named "' + text + '".'));

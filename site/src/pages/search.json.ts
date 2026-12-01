@@ -5,7 +5,8 @@ import { bonuses, index, skills, typeLabel } from '../lib/data';
 export const GET: APIRoute = () => {
   const things = index().map((r) => {
     const flags = (r.type === 'Item' ? 1 : 0) | (r.type === 'Enemy' ? 2 : 0) | (r.name_is_id === 2 ? 4 : 0);
-    return { n: r.name, k: typeLabel(r.type), p: r.path, ...(r.entity_name ? { e: r.entity_name } : {}), ...(flags ? { f: flags } : {}) };
+    const pic = r.image ? r.image.thumb || r.image.src : null;
+    return { n: r.name, k: typeLabel(r.type), p: r.path, ...(r.entity_name ? { e: r.entity_name } : {}), ...(flags ? { f: flags } : {}), ...(pic ? { i: pic } : {}) };
   });
   const places = skills().map((s) => ({ n: s.name, k: s.is_skill ? 'Skill' : 'System', p: s.path, f: 1 }));
   const boosts = bonuses().map((b) => ({ n: b.label, k: 'Bonus', p: b.path, f: 1 }));

@@ -18,7 +18,10 @@ npm run build
 npm run preview
 ```
 
-`m2db.export` writes what the pages need to `data/export/`. `npm run build` turns that into
+`m2db.export` writes what the pages need to `data/export/`. It also copies the game's pictures into
+`site/public/img/` (not kept in git), unchanged. Large ones, mostly monsters, get a small copy
+for lists as well; making those needs Pillow (`pip install pillow`), and without it the site
+uses the full picture instead. `--no-images` skips the pictures. `npm run build` turns that into
 about 11,000 pages in `site/dist/`, in under half a minute.
 
 While working on one kind of page, build only that kind:
@@ -54,6 +57,7 @@ Do not set `M2_BASE` by hand in Git Bash on Windows: it rewrites a value that st
 | Page | State |
 |---|---|
 | Item | Acquisition and Uses, with sort, filter and "show all"; a "how to get" answer beside each ingredient |
+| Pictures | The game's own picture on each thing's page, and small ones in tables, lists and search |
 | Equipment, weapons, food and monsters | Stat blocks in the game's own groups, attacks and passives, set bonuses, healing |
 | Monster, recipe, shop purchase and every other thing | Locations, Levels, Requirements, Output or Drops, Costs, Bonuses |
 | Skill | Unlock, Unlocks by level, Unlocks elsewhere, Connections |

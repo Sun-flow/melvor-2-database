@@ -9,8 +9,10 @@ export interface Summary {
   entity: string | null; entity_name: string | null;
   registered: number; path?: string;
 }
+/** A picture copied from the game: its file under /img, its size, and a small copy if there is one. */
+export interface Picture { src: string; w: number; h: number; thumb?: string; tw?: number; th?: number }
 export interface IndexRow extends Summary {
-  description: string | null; name_is_id: number; activity: string | null; path: string;
+  description: string | null; name_is_id: number; activity: string | null; path: string; image: Picture | null;
 }
 export interface Part { t: string; uid?: number; entity?: string }
 export interface SkillRow { id: string; name: string; is_skill: number; object_count: number; path: string }
@@ -96,4 +98,13 @@ export function bonusOfModifier(id: number): Bonus | null {
     for (const b of bonuses()) for (const r of b.rows) bonusByModifier.set(r.modifier_id, b);
   }
   return bonusByModifier.get(id) ?? null;
+}
+
+/** The picture of a thing, if the game has one. */
+export function imageOf(uid: number): Picture | null {
+  return rowOfUid(uid)?.image ?? null;
+}
+/** The address of a picture file. */
+export function imgSrc(file: string): string {
+  return import.meta.env.BASE_URL.replace(/\/$/, '') + '/img/' + file;
 }
