@@ -1,0 +1,46 @@
+---
+// A list of every thing of one kind, by name, with a filter: items, monsters, shop purchases.
+import Layout from '../layouts/Layout.astro';
+import { href, index } from '../lib/data';
+import { num } from '../lib/format';
+
+export function getStaticPaths() {
+  const LISTS = [
+    { key: 'items', title: 'Items', type: 'Item', column: 'Item' },
+    { key: 'monsters', title: 'Monsters', type: 'Enemy', column: 'Monster' },
+    { key: 'shop', title: 'Shop', type: 'ShopPurchase', column: 'Purchase' },
+  ];
+  return LISTS.map((l) => ({ params: { list: l.key }, props: l }));
+}
+
+const { key, title, type, column } = Astro.props;
+const rows = index().filter((r) => r.type === type).sort((a, b) => a.name.localeCompare(b.name));
+const anyDescription = rows.some((r) => r.description);
+---
+<Layout title={title} current={key}>
+  <h1 class="t-title">{title}<span class="t-label ml-2">{num(rows.length)}</span></h1>
+  <div data-tools="60" class="mt-4">
+    <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+      <label class="t-label flex flex-col gap-1">Filter these {num(rows.length)}
+        <input type="search" data-filter class="field tap justify-start" />
+      </label>
+      <p class="t-label" role="status" aria-live="polite" data-status></p>
+    </div>
+    <table class="dt">
+      <caption class="sr-only">{title}</caption>
+      <thead><tr><th scope="col">{column}</th>{anyDescription ? <th scope="col">Description</th> : null}</tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr data-text={r.name.toLowerCase()}>
+            <td class="lead" data-label={column}>
+              <a href={href(r.path)}>{r.name}</a>
+              {r.registered ? null : <span class="flag ml-2" data-view="data">not reachable in the game</span>}
+            </td>
+            {anyDescription ? <td data-label="Description" class:list={[!r.description && 'blank']}>{r.description}</td> : null}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <button type="button" class="btn tap mt-2" data-more data-controls hidden></button>
+  </div>
+</Layout>

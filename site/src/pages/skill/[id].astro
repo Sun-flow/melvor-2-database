@@ -1,0 +1,125 @@
+---
+// One page per skill or system: how it is unlocked, what each level unlocks, and how it
+// connects to the rest of the game.
+import Layout from '../../layouts/Layout.astro';
+import Section from '../../components/Section.astro';
+import Obj from '../../components/Obj.astro';
+import Skill from '../../components/Skill.astro';
+import Rich from '../../components/Rich.astro';
+import { readJson, skills } from '../../lib/data';
+import { num, plural, secs } from '../../lib/format';
+
+export function getStaticPaths() {
+  return skills().map((s) => ({ params: { id: s.path.split('/')[1] }, props: { path: s.path } }));
+}
+
+const { path } = Astro.props;
+const d: any = readJson(path + '.json');
+const e = d.entity;
+const GATING = ['Requirements', 'UnlockRequirements', 'AccessRequirements'];
+const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, reqs: u.requirements.filter((r: any) => GATING.includes(r.field)) }));
+const here: any[] = d.progression?.here || [];
+const elsewhere: any[] = d.progression?.elsewhere || [];
+const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
+
+const toc = [
+  unlock.length ? { id: 'unlock', label: 'Unlock' } : null,
+  here.length ? { id: 'by-level', label: 'Unlocks by level', count: num(here.length) } : null,
+  elsewhere.length ? { id: 'elsewhere', label: 'Unlocks elsewhere', count: num(elsewhere.length) } : null,
+  (d.enables || []).length || (d.enabled_by || []).length ? { id: 'connections', label: 'Connections' } : null,
+].filter(Boolean) as { id: string; label: string; count?: string }[];
+---
+<Layout title={e.name} toc={toc} current="skills">
+  <h1 class="t-title">{e.name}</h1>
+  <p class="t-label mt-1">{e.is_skill ? 'Skill' : 'System'}<code data-view="data"> {e.id}</code></p>
+
+  {unlock.length ? (
+    <Section id="unlock" title="Unlock">
+      <ul class="plain">
+        {unlock.map((u: any) => (
+          <li class="py-1">
+            <Obj of={u.option} kind />:{' '}
+            {u.reqs.length
+              ? u.reqs.map((r: any, i: number) => <Fragment>{i ? (r.is_or ? ' or ' : ', ') : ''}<Rich parts={r.parts} text={r.text} /></Fragment>)
+              : <span class="text-muted">no requirement in the game's data</span>}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  ) : null}
+
+  {here.length ? (
+    <Section id="by-level" title="Unlocks by level" count={plural(here.length, 'unlock')}>
+      <div data-tools="20">
+        <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+          <label class="t-label flex flex-col gap-1">Filter these {num(here.length)}
+            <input type="search" data-filter class="field tap justify-start" />
+          </label>
+          <p class="t-label" role="status" aria-live="polite" data-status></p>
+        </div>
+        <table class="dt">
+          <caption class="sr-only">What each {e.name} level unlocks</caption>
+          <thead><tr><th scope="col">Unlocks</th><th scope="col" class="num">Level</th><th scope="col">Gives</th><th scope="col">Uses</th><th scope="col" class="num">XP</th><th scope="col" class="num">Time</th></tr></thead>
+          <tbody>
+            {here.map((r) => (
+              <tr data-text={(r.object.name + ' ' + r.products.map((p: any) => p.name).join(' ')).toLowerCase()}>
+                <td class="lead" data-label="Unlocks"><Obj of={r.object} kind /></td>
+                <td data-label="Level" class="md:text-right md:tabular-nums">{r.level != null ? num(r.level) : '—'}</td>
+                <td data-label="Gives" class:list={[!r.products.length && 'blank']}>
+                  {r.products.map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}
+                </td>
+                <td data-label="Uses" class:list={[!r.inputs.length && 'blank']}>
+                  {r.inputs.map((x: any, i: number) => <Fragment>{i ? ', ' : ''}{num(x.quantity)} ×{' '}<Obj of={x.item} /></Fragment>)}
+                </td>
+                <td data-label="XP" class:list={['md:text-right md:tabular-nums', r.experience == null && 'blank']}>{r.experience != null ? num(r.experience) : ''}</td>
+                <td data-label="Time" class:list={['md:text-right md:tabular-nums', r.interval == null && 'blank']}>{r.interval != null ? secs(r.interval) : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button type="button" class="btn tap" data-more data-controls hidden></button>
+      </div>
+    </Section>
+  ) : null}
+
+  {elsewhere.length ? (
+    <Section id="elsewhere" title="Unlocks elsewhere" count={plural(elsewhere.length, 'unlock')}>
+      <p class="t-label mb-3">Things outside {e.name} that need a level in it.</p>
+      <div data-tools="20">
+        <table class="dt">
+          <caption class="sr-only">Things elsewhere that need a {e.name} level</caption>
+          <thead><tr><th scope="col">Unlocks</th><th scope="col" class="num">Level</th><th scope="col">Part of</th></tr></thead>
+          <tbody>
+            {elsewhere.map((r) => (
+              <tr data-text={r.object.name.toLowerCase()}>
+                <td class="lead" data-label="Unlocks"><Obj of={r.object} kind /></td>
+                <td data-label="Level" class="md:text-right md:tabular-nums">{num(r.level)}</td>
+                <td data-label="Part of" class:list={[!r.belongs && 'blank']}>{r.belongs ? <Skill id={r.belongs} name={r.belongs_name} /> : null}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button type="button" class="btn tap" data-more data-controls hidden></button>
+      </div>
+    </Section>
+  ) : null}
+
+  {(d.enables || []).length || (d.enabled_by || []).length ? (
+    <Section id="connections" title="Connections">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {[{ title: 'Supports', rows: d.enables || [] }, { title: 'Relies on', rows: d.enabled_by || [] }].map((side) => (
+          <div class="card">
+            <h3 class="t-key">{side.title}</h3>
+            {side.rows.length ? (
+              <ul class="plain mt-2">
+                {side.rows.map((r: any) => (
+                  <li class="py-1">{r.entity ? <Skill id={r.entity} name={r.name} /> : r.name}<span class="t-label"> {kindWord(r.kinds)}</span></li>
+                ))}
+              </ul>
+            ) : <p class="t-label mt-2">Nothing in the game's data.</p>}
+          </div>
+        ))}
+      </div>
+    </Section>
+  ) : null}
+</Layout>

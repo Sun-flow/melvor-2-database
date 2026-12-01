@@ -1,0 +1,299 @@
+---
+// One page per thing in the game's data: an item, monster, recipe, shop purchase and so on.
+import Layout from '../../layouts/Layout.astro';
+import Section from '../../components/Section.astro';
+import Category from '../../components/Category.astro';
+import Chance from '../../components/Chance.astro';
+import Obj from '../../components/Obj.astro';
+import Skill from '../../components/Skill.astro';
+import Rich from '../../components/Rich.astro';
+import Refs from '../../components/Refs.astro';
+import Tree from '../../components/Tree.astro';
+import { index, readObject, typeLabel, wanted } from '../../lib/data';
+import { num, plural, qtyRange, splitWords } from '../../lib/format';
+
+export function getStaticPaths() {
+  return index().filter(wanted).map((row) => {
+    const [type, id] = row.path.split('/');
+    return { params: { type, id }, props: { uid: row.uid } };
+  });
+}
+
+const { uid } = Astro.props;
+const d = readObject(uid);
+const o = d.object;
+const isItem = o.type === 'Item';
+const guide = d.guide;
+const uses = d.uses;
+
+const sells = (d.currencies || []).filter((c: any) => c.role === 'produce' && c.detail === 'SellsFor');
+const gains = (d.currencies || []).filter((c: any) => c.role === 'produce' && !(isItem && c.detail === 'SellsFor'));
+const costs = (d.currencies || []).filter((c: any) => c.role === 'consume');
+const gating = (d.requirements || []).filter((r: any) => ['Requirements', 'UnlockRequirements', 'AccessRequirements'].includes(r.field));
+const bonuses = (d.modifiers || []).filter((m: any) => m.text);
+const levels = d.monster?.levels && typeof d.monster.levels === 'object' ? Object.entries(d.monster.levels as Record<string, number>) : [];
+
+const present = new Set((guide?.groups || []).map((g: any) => g.key));
+const topGroups = (guide?.groups || []).filter((g: any) => !(g.parent && present.has(g.parent)));
+const childrenOf = (key: string) => (guide?.groups || []).filter((g: any) => g.parent === key);
+const sourceTotal = (guide?.groups || []).reduce((a: number, g: any) => a + g.count, 0);
+
+const features: string[] = Array.isArray(d.item?.capabilities) ? d.item.capabilities : [];
+const sf = d.source_file || {};
+const workedOut = /^(inferred|derived|loader rule)/.test(o.entity_basis || '');
+/** A monster's damage type or element: the thing it names if the data resolved it, else the bare id. */
+const named = (rel: string, raw: string | null) => {
+  if (!raw) return null;
+  const hit = (d.refs_out || []).find((r: any) => r.rel === rel && r.path === '.' + rel);
+  return { hit, text: String(raw).split(':').pop(), raw };
+};
+const monsterFacts = d.monster
+  ? [['Damage type', named('DamageType', d.monster.damage_type)], ['Element', named('Element', d.monster.element)]].filter((x) => x[1]) as [string, any][]
+  : [];
+const foundAt = [
+  ['Place in the data file', o.json_path], ['Data file', sf.archive_path], ['Read from', sf.container],
+  ['Kind of file', sf.container_kind], ['sha256', sf.sha256], ['Icon, as the data names it', o.icon],
+].filter((x) => x[1]) as [string, string][];
+
+const outputLabel = d.monster ? 'Drops' : 'Output';
+const toc = [
+  isItem ? { id: 'acquisition', label: 'Acquisition', count: guide?.unknown ? 'unknown' : num(sourceTotal) } : null,
+  (d.locations || []).length ? { id: 'locations', label: 'Locations', count: num(d.locations.length) } : null,
+  levels.length ? { id: 'levels', label: 'Levels' } : null,
+  gating.length ? { id: 'requirements', label: 'Requirements', count: num(gating.length) } : null,
+  (d.produces || []).length || gains.length ? { id: 'output', label: outputLabel, count: num((d.produces || []).length + gains.length) } : null,
+  (d.consumes || []).length || costs.length ? { id: 'costs', label: 'Costs', count: num((d.consumes || []).length + costs.length) } : null,
+  bonuses.length ? { id: 'bonuses', label: 'Bonuses', count: num(bonuses.length) } : null,
+  isItem && uses?.groups?.length ? { id: 'uses', label: 'Uses', count: num(uses.total) } : null,
+  (d.memberships || []).length ? { id: 'memberships', label: 'Lists that name this', count: num(d.memberships.length), dataOnly: true } : null,
+  (d.refs_out || []).length ? { id: 'refs-out', label: 'Points to', count: num(d.refs_out_total), dataOnly: true } : null,
+  (d.refs_in || []).length ? { id: 'refs-in', label: 'Pointed to by', count: num(d.refs_in_total), dataOnly: true } : null,
+  { id: 'found-at', label: 'Found at', dataOnly: true },
+  o.json ? { id: 'raw', label: 'Raw data', dataOnly: true } : null,
+].filter(Boolean) as { id: string; label: string; count?: string; dataOnly?: boolean }[];
+---
+<Layout title={o.name} toc={toc}>
+  <h1 class="t-title">{o.name}</h1>
+  <p class="t-label mt-1">
+    {typeLabel(o.type)}{o.entity_name ? ' · ' : ''}{o.entity ? <Skill id={o.entity} name={o.entity_name} /> : null}
+    {o.name_is_id === 2 ? <span> · name written by the explorer</span> : null}
+    {o.in_game ? null : <span class="flag ml-2">not reachable in the game</span>}
+    <code data-view="data"> {o.ref}</code>
+  </p>
+  {o.description ? <p class="mt-3">{o.description}</p> : null}
+
+  {features.length || monsterFacts.length || o.about_entity ? (
+    <dl class="kv mt-3">
+      {o.about_entity ? <Fragment><dt>Is about</dt><dd><Skill id={o.about_entity} name={o.about_entity_name} /></dd></Fragment> : null}
+      {features.length ? <Fragment><dt>Item features</dt><dd>{features.map((f) => splitWords(f)).join(', ')}<code class="t-label" data-view="data"> {features.join(' ')}</code></dd></Fragment> : null}
+      {monsterFacts.map(([label, v]) => (
+        <Fragment><dt>{label}</dt><dd>{v.hit ? <Obj of={v.hit} /> : v.text}<code class="t-label" data-view="data"> {v.raw}</code></dd></Fragment>
+      ))}
+    </dl>
+  ) : null}
+  {o.entity_basis ? (
+    <p class="t-label mt-2" data-view="data">How "part of" was decided: {o.entity_basis}{workedOut ? <span class="flag ml-2">worked out</span> : null}</p>
+  ) : null}
+
+  {isItem && guide && !guide.unknown ? (
+    <div class="card answer mt-4">
+      <ul class="plain">
+        {guide.headline.map((x: any) => (
+          <li class="py-1">
+            <a href={'#cat-' + x.way} class="t-label mr-2">{x.label}</a>
+            <Rich parts={x.parts} text={x.text} />
+            {x.more ? <span class="t-label"> +{num(x.more)} more</span> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null}
+
+  {sells.length ? (
+    <p class="mt-3"><span class="t-label">Sells for </span>
+      {sells.map((c: any, i: number) => <Fragment>{i ? ', ' : ''}{qtyRange(c.qty_min, c.qty_max)}{' '}<Obj of={{ uid: c.currency_uid, name: c.currency }} /></Fragment>)}
+    </p>
+  ) : null}
+
+  {isItem ? (
+    <Section id="acquisition" title="Acquisition" count={guide?.unknown ? null : plural(sourceTotal, 'source')}>
+      {guide?.unknown ? (
+        <div class="unknown" role="note">
+          <p class="t-key">Unknown: nothing in the game's data produces this item</p>
+          <p class="t-label mt-1">No recipe, drop, shop purchase, container or reward in the game's data gives it. It may be unfinished, or handed out by game code rather than data. No guess is made here.</p>
+        </div>
+      ) : (
+        <Fragment>
+          <p class="t-label">{guide.note}</p>
+          {topGroups.map((g: any) => (
+            <Category group={g} rootUid={o.uid}>
+              {childrenOf(g.key).map((c: any) => <Category group={c} rootUid={o.uid} nested />)}
+            </Category>
+          ))}
+        </Fragment>
+      )}
+    </Section>
+  ) : null}
+
+  {isItem && d.tree && !d.tree.unknown && (d.tree.sources || []).length ? (
+    <Section id="tree" title="Source rows as a tree" count={num(d.tree.source_count)} dataOnly>
+      <details class="fold">
+        <summary class="tap">Show every source row with its ingredients expanded</summary>
+        <div class="body tree"><Tree node={d.tree} ancestors={[o.uid]} /></div>
+      </details>
+    </Section>
+  ) : null}
+
+  {(d.locations || []).length ? (
+    <Section id="locations" title="Locations" count={num(d.locations.length)}>
+      <ul class="plain">{d.locations.map((l: any) => <li class="py-1"><Obj of={l} kind /></li>)}</ul>
+    </Section>
+  ) : null}
+
+  {levels.length ? (
+    <Section id="levels" title="Levels">
+      <dl class="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {levels.map(([name, value]) => (
+          <div class="card"><dt class="t-label">{splitWords(name)}</dt><dd class="t-key">{num(value)}</dd></div>
+        ))}
+      </dl>
+    </Section>
+  ) : null}
+
+  {gating.length ? (
+    <Section id="requirements" title="Requirements" count={num(gating.length)}>
+      <ul class="plain">
+        {gating.map((r: any) => <li class="py-1">{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /><code class="t-label" data-view="data"> {r.field}</code></li>)}
+      </ul>
+    </Section>
+  ) : null}
+
+  {(d.produces || []).length || gains.length ? (
+    <Section id="output" title={outputLabel} count={num((d.produces || []).length + gains.length)}>
+      {gains.length ? (
+        <ul class="plain mb-3">{gains.map((c: any) => <li class="py-1">{qtyRange(c.qty_min, c.qty_max)}{' '}<Obj of={{ uid: c.currency_uid, name: c.currency }} /></li>)}</ul>
+      ) : null}
+      {(d.produces || []).length ? (
+        <div data-tools>
+          <table class="dt">
+            <caption class="sr-only">{outputLabel} of {o.name}</caption>
+            <thead><tr><th scope="col">Item</th><th scope="col">Chance</th><th scope="col" class="num">Amount</th></tr></thead>
+            <tbody>
+              {d.produces.map((p: any) => (
+                <tr data-text={p.name.toLowerCase()}>
+                  <td class="lead" data-label="Item"><Obj of={p} /></td>
+                  <td data-label="Chance"><Chance row={p} about={p.name} /></td>
+                  <td data-label="Amount" class="md:text-right md:tabular-nums">{qtyRange(p.qty_min, p.qty_max)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {d.produces.length > 8 ? <button type="button" class="btn tap" data-more data-controls hidden></button> : null}
+        </div>
+      ) : null}
+    </Section>
+  ) : null}
+
+  {(d.consumes || []).length || costs.length ? (
+    <Section id="costs" title="Costs" count={num((d.consumes || []).length + costs.length)}>
+      <ul class="plain">
+        {costs.map((c: any) => <li class="py-1">{qtyRange(c.qty_min, c.qty_max)}{' '}<Obj of={{ uid: c.currency_uid, name: c.currency }} /></li>)}
+        {(d.consumes || []).map((c: any) => <li class="py-1">{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c} /></li>)}
+      </ul>
+    </Section>
+  ) : null}
+
+  {bonuses.length ? (
+    <Section id="bonuses" title="Bonuses" count={num(bonuses.length)}>
+      <ul class="plain">{bonuses.map((m: any) => <li class="py-1"><Rich parts={m.parts} text={m.text} /></li>)}</ul>
+    </Section>
+  ) : null}
+
+  {isItem && uses?.groups?.length ? (
+    <Section id="uses" title="Uses" count={plural(uses.total, 'use')}>
+      {uses.groups.map((g: any) => (
+        <div class="mt-6" data-tools>
+          <h3 class="t-key">{g.label}<span class="t-label ml-2">{num(g.count)}</span></h3>
+          <p class="t-label mb-3">{g.blurb}</p>
+          <table class="dt">
+            <caption class="sr-only">{g.label}: what uses this item</caption>
+            <thead><tr><th scope="col">Used by</th><th scope="col">Used in</th><th scope="col" class="num">Amount</th></tr></thead>
+            <tbody>
+              {g.rows.map((r: any) => (
+                <tr data-text={(r.name + ' ' + (r.activity_name || '')).toLowerCase()}>
+                  <td class="lead" data-label="Used by"><Obj of={r} /></td>
+                  <td data-label="Used in" class:list={[!(r.activity || r.entity) && 'blank']}>
+                    {r.activity ? <Skill id={r.activity} name={r.activity_name} /> : r.entity ? <Skill id={r.entity} name={r.entity_name} /> : null}
+                  </td>
+                  <td data-label="Amount" class:list={['md:text-right md:tabular-nums', r.quantity == null && 'blank']}>{r.quantity != null ? num(r.quantity) : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {g.rows.length > 8 ? <button type="button" class="btn tap" data-more data-controls hidden></button> : null}
+        </div>
+      ))}
+    </Section>
+  ) : null}
+
+  {(d.memberships || []).length ? (
+    <Section id="memberships" title="Lists that name this" count={num(d.memberships.length)} dataOnly>
+      <p class="t-label mb-2">The game's EntityConfig lists that name this thing. Being named in one is what makes a thing reachable in the game.</p>
+      <table class="dt">
+        <caption class="sr-only">EntityConfig lists that name {o.name}</caption>
+        <thead><tr><th scope="col">Skill or system</th><th scope="col">List</th><th scope="col" class="num">Priority</th><th scope="col">Found at</th></tr></thead>
+        <tbody>
+          {d.memberships.map((m: any) => (
+            <tr>
+              <td class="lead" data-label="Skill or system"><Skill id={m.entity} /></td>
+              <td data-label="List"><code class="break-all">{m.list_key}</code></td>
+              <td data-label="Priority" class:list={['md:text-right md:tabular-nums', m.priority == null && 'blank']}>{m.priority != null ? num(m.priority) : ''}</td>
+              <td data-label="Found at"><code class="t-label break-all">{m.json_path}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Section>
+  ) : null}
+
+  <Refs id="refs-out" title="Points to" rows={d.refs_out || []} total={d.refs_out_total || 0} explain="Things that this thing's data names." />
+  <Refs id="refs-in" title="Pointed to by" rows={d.refs_in || []} total={d.refs_in_total || 0} explain="Things whose data names this one." />
+
+  {(d.unresolved || []).length ? (
+    <Section id="unresolved" title="Names that could not be matched" count={num(d.unresolved.length)} dataOnly>
+      <p class="t-label mb-2">Names in this thing's data that could not be matched to exactly one thing. They are listed as found, not guessed.</p>
+      <table class="dt">
+        <caption class="sr-only">Names in {o.name} that could not be matched</caption>
+        <thead><tr><th scope="col">Value</th><th scope="col">Reason</th><th scope="col">Candidates</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead>
+        <tbody>
+          {d.unresolved.map((u: any) => (
+            <tr>
+              <td class="lead" data-label="Value"><code class="break-all">{u.value}</code></td>
+              <td data-label="Reason"><span class="flag">{u.reason}</span></td>
+              <td data-label="Candidates" class:list={[!u.candidates && 'blank']}><code class="break-all">{(u.candidates || '').replace(/,/g, ', ')}</code></td>
+              <td data-label="Relation"><code class="break-all">{u.rel}</code></td>
+              <td data-label="Path"><code class="break-all">{u.path}</code></td>
+              <td data-label="Found at"><code class="t-label break-all">{u.json_path}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Section>
+  ) : null}
+
+  <Section id="found-at" title="Found at" dataOnly>
+    <dl class="kv">
+      {foundAt.map(([label, value]) => <Fragment><dt>{label}</dt><dd><code>{value}</code></dd></Fragment>)}
+      <dt>Reachable in the game</dt><dd>{o.in_game_basis}</dd>
+    </dl>
+  </Section>
+
+  {o.json ? (
+    <Section id="raw" title="Raw data" dataOnly>
+      <details class="fold">
+        <summary class="tap">Show this thing exactly as the game's data file has it</summary>
+        <div class="body"><pre class="json" tabindex="0">{JSON.stringify(o.json, null, 2)}</pre></div>
+      </details>
+    </Section>
+  ) : null}
+</Layout>

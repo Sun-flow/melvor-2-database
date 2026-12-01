@@ -1,0 +1,11 @@
+---
+// A link to one thing's page, from its summary. Falls back to plain text if it has no page.
+import { hrefUid, typeLabel } from '../lib/data';
+
+interface Props { of: { uid: number; name: string; type?: string; registered?: number } | null; kind?: boolean }
+const { of: thing, kind = false } = Astro.props;
+const to = thing ? hrefUid(thing.uid) : null;
+---
+{!thing ? <span class="text-muted">(not found in the game's data)</span>
+  : to ? <a href={to}>{thing.name}</a>
+  : <span>{thing.name}</span>}{kind && thing?.type ? <span class="t-label"> {typeLabel(thing.type)}</span> : null}

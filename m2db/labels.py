@@ -12,7 +12,7 @@ import re
 METHODS = {
     "craft": "Made with a recipe",
     "upgrade": "Upgraded from another item",
-    "skill_action": "Gathered with a skill",
+    "skill_action": "Given by a skill action",
     "monster_drop": "Dropped by a monster",
     "dungeon_reward": "Dungeon completion reward",
     "shop": "Bought in the shop",
@@ -50,12 +50,12 @@ TYPE_OVERRIDES = {
 
 LINK_KINDS = {
     "level_requirement": {
-        "label": "Level gates", "label_one": "level gate",
+        "label": "Level requirements", "label_one": "level requirement",
         "out": "Things elsewhere that need a level in this skill.",
         "in": "Things in this skill that need a level in another skill."},
     "object_requirement": {
-        "label": "Other gates", "label_one": "other gate",
-        "out": "Things elsewhere that need something from this skill (a course completed, a rank reached...).",
+        "label": "Other requirements", "label_one": "other requirement",
+        "out": "Things elsewhere that need something from this skill (a course completed, a rank reached…).",
         "in": "Things in this skill that need something from another skill."},
     "modifier": {
         "label": "Bonuses", "label_one": "bonus",
@@ -67,24 +67,23 @@ LINK_KINDS = {
         "in": "Items produced elsewhere that this skill spends."},
 }
 
-OURS = "our wording, from the structure of the game's data file"
+OURS = "the explorer's wording, from the structure of the game's data file"
 
 GLOSSARY = [
     {"term": "Skill", "data_name": "entity (is_skill)",
-     "text": "One of the game's trainable activities, such as Mining or Agility. In the data every skill is an "
-             "'entity' with its own lists of recipes, tasks and so on. Some entities are not skills: the Shop, "
-             "the Bank, Combat, Quests.", "basis": OURS},
+     "text": "A trainable activity, such as Mining or Agility. Other parts of the game, such as the Shop, the "
+             "Bank, Combat and Quests, are systems and not skills.", "basis": OURS},
     {"term": "Monster", "data_name": "Enemy",
-     "text": "Something you fight. Each has combat levels, stats and a list of drops.", "basis": OURS},
-    {"term": "Recipe", "data_name": "ArtisanRecipe, CookingRecipe, HerbloreRecipe, MiningRecipe ...",
+     "text": "Something you fight. Its page shows its levels and, where the data gives them, its drops.", "basis": OURS},
+    {"term": "Recipe", "data_name": "ArtisanRecipe, CookingRecipe, HerbloreRecipe, MiningRecipe …",
      "text": "One action a skill can perform. Some recipes use up ingredients (smithing a sword); others just "
-             "take time (mining a rock, cutting a tree). The explorer files the first kind under Crafting or Farming and the "
+             "take time (mining a rock, cutting a tree). The explorer files the first kind under Recipes or Farming and the "
              "second kind under Gathering, Thieving or Ranching.", "basis": OURS},
     {"term": "Shop purchase", "data_name": "ShopPurchase",
-     "text": "One entry in the shop. It can give items, a permanent bonus, or both, and can cost currency, "
+     "text": "One entry in the shop. It can give items, a bonus, or both, and can cost currency, "
              "items, or both.", "basis": OURS},
     {"term": "Item upgrade", "data_name": "ItemUpgrade",
-     "text": "A way to turn one item into a better one by paying a cost.", "basis": OURS},
+     "text": "A way to turn one item into another by paying a cost.", "basis": OURS},
     {"term": "Container", "data_name": "Item with the Openable capability",
      "text": "An item that can be opened for other items, such as a chest or a geode.", "basis": OURS},
     {"term": "Drop list", "data_name": "drop_tables",
@@ -92,7 +91,7 @@ GLOSSARY = [
              "divided by the total weight is its share of the list. Some lists also have a roll chance: the "
              "chance that the list is rolled at all.", "basis": OURS},
     {"term": "Chance per action", "data_name": "item_sources.chance_estimate",
-     "text": "Our estimate of how likely one kill, one catch or one action is to give the item. It multiplies "
+     "text": "The explorer's estimate of how likely one kill, one catch or one action is to give the item. It multiplies "
              "the pieces the game file gives (entry chance, share of the list, the list's roll chance) and "
              "ignores any bonuses you may have. Where a piece is missing the explorer shows the pieces it has "
              "instead of a single figure.", "basis": "calculated by this explorer from values in the game's data file"},
@@ -102,12 +101,11 @@ GLOSSARY = [
     {"term": "Bonus", "data_name": "modifiers",
      "text": "A numeric effect granted by an item, pet, purchase, rank or similar. The sentence shown for a "
              "bonus is filled in from the game's own description templates.",
-     "basis": "sentence text comes from the game's template strings; the word 'bonus' is ours"},
+     "basis": "sentence text comes from the game's template strings; the word 'bonus' is the explorer's"},
     {"term": "Toolbelt", "data_name": "Toolbelt capability, ToolbeltSlot",
-     "text": "Each skill has slots that hold items giving bonuses to that skill. An item with a Toolbelt "
-             "capability fits one type of slot.", "basis": OURS},
+     "text": "Slots that hold items. An item with a Toolbelt capability fits one type of slot.", "basis": OURS},
     {"term": "Mastery Guild", "data_name": "MasteryGuildTask, MasteryGuildRank, MasteryGuildBonus",
-     "text": "Each skill has a set of tasks, ranks reached by completing them, and bonuses unlocked by rank.",
+     "text": "Mastery Guild tasks, ranks and rank bonuses, listed per skill.",
      "basis": OURS},
     {"term": "Currency", "data_name": "Currency",
      "text": "Something you spend that is not an item, such as Gold Pieces or Slayer Coins.", "basis": OURS},
@@ -115,10 +113,10 @@ GLOSSARY = [
      "text": "The game's data file contains nothing that produces this item. It may be unfinished content, "
              "or given by game code rather than data. The explorer does not guess.", "basis": OURS},
     {"term": "Not listed in the game", "data_name": "objects.in_game = 0",
-     "text": "The object exists in the data file, but none of the game's lists name it and nothing that is in "
+     "text": "It exists in the game's data, but none of the game's lists name it and nothing that is in "
              "the game refers to it, so it may be unused or unfinished.", "basis": OURS},
     {"term": "Part of", "data_name": "objects.entity, objects.entity_basis",
-     "text": "The skill or system an object is part of. Usually the game lists it there directly; when the "
+     "text": "The skill or system a thing is part of. Usually the game lists it there directly; when the "
              "explorer worked it out from references instead, Data view says so.", "basis": OURS},
     {"term": "Found at", "data_name": "json_path",
      "text": "Where in the game's data file a fact was read from. Shown in Data view so that anything on a "
@@ -130,40 +128,40 @@ def split_words(name: str) -> str:
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name)
 
 
-# Where a player gets an item, as activities. Each category has its own row shape
+# Where a player gets an item, as categories. Each category has its own row shape
 # (`columns`), because a recipe, a monster and a shop entry need different facts shown.
 def col(key, label):
     return {"key": key, "label": label}
 
 
 CATEGORIES = [
-    {"key": "crafting", "label": "Crafting", "source_label": "Recipe",
+    {"key": "crafting", "label": "Recipes", "source_label": "Recipe",
      "blurb": "Recipes that turn other items into this one.",
-     "columns": [col("source", "Recipe"), col("skill_level", "From"), col("ingredients", "Ingredients"),
+     "columns": [col("source", "Recipe"), col("skill_level", "Skill"), col("ingredients", "Ingredients"),
                  col("amount", "Makes"), col("xp", "XP"), col("time", "Time")]},
     {"key": "upgrading", "label": "Upgrading", "source_label": "Upgrade",
      "blurb": "Upgrades that turn another item into this one.",
-     "columns": [col("ingredients", "Upgraded from, plus materials"), col("amount", "Makes"),
-                 col("requirements", "Also needs"), col("source", "Upgrade")]},
+     "columns": [col("source", "Upgrade"), col("ingredients", "Materials"), col("amount", "Makes"),
+                 col("requirements", "Needs")]},
     {"key": "farming", "label": "Farming", "source_label": "Crop",
      "blurb": "Crops that grow into this item. Planting has a cost, and the crop then grows on its own.",
-     "columns": [col("source", "Crop"), col("skill_level", "From"), col("ingredients", "Planting cost"),
+     "columns": [col("source", "Crop"), col("skill_level", "Skill"), col("ingredients", "Planting cost"),
                  col("amount", "Harvest"), col("xp", "XP")]},
     {"key": "ranching", "label": "Ranching", "source_label": "Animal",
      "blurb": "Ranch animals that produce this item over time.",
-     "columns": [col("source", "Animal"), col("skill_level", "From"), col("chance", "Chance"),
+     "columns": [col("source", "Animal"), col("skill_level", "Skill"), col("chance", "Chance per action"),
                  col("amount", "Amount")]},
-    {"key": "gathering", "label": "Gathering", "source_label": "Node",
+    {"key": "gathering", "label": "Gathering", "source_label": "Source",
      "blurb": "Skill actions that give this item without using up other items.",
-     "columns": [col("source", "Node"), col("skill_level", "From"), col("list", "Given as"),
-                 col("chance", "Chance"), col("amount", "Amount")]},
+     "columns": [col("source", "Source"), col("skill_level", "Skill"), col("list", "Given as"),
+                 col("chance", "Chance per action"), col("amount", "Amount")]},
     {"key": "thieving", "label": "Thieving", "source_label": "Target",
      "blurb": "Targets this item can be stolen from.",
-     "columns": [col("source", "Target"), col("skill_level", "From"), col("list", "Loot list"),
-                 col("chance", "Chance"), col("amount", "Amount")]},
+     "columns": [col("source", "Target"), col("skill_level", "Skill"), col("list", "Given as"),
+                 col("chance", "Chance per action"), col("amount", "Amount")]},
     {"key": "combat", "label": "Combat", "source_label": "Monster",
-     "blurb": "Monsters that drop this item, and the zone or dungeon each is found in.",
-     "columns": [col("source", "Monster"), col("zone", "Zone"), col("chance", "Chance per kill"),
+     "blurb": "Monsters that drop this item, and where each is found.",
+     "columns": [col("source", "Monster"), col("zone", "Area"), col("chance", "Chance per kill"),
                  col("amount", "Amount")]},
     {"key": "dungeon", "label": "Dungeon rewards", "source_label": "Dungeon", "parent": "combat",
      "blurb": "Dungeons that give this item for completing them.",
@@ -171,22 +169,22 @@ CATEGORIES = [
                  col("requirements", "Needs")]},
     {"key": "shop", "label": "Shop", "source_label": "Purchase",
      "blurb": "Shop purchases that include this item.",
-     "columns": [col("source", "Purchase"), col("cost", "Cost"), col("amount", "Gives"),
+     "columns": [col("source", "Purchase"), col("cost", "Cost"), col("amount", "Amount"),
                  col("description", "Description"), col("limit", "Buy limit"), col("requirements", "Needs")]},
     {"key": "container", "label": "Containers", "source_label": "Container",
      "blurb": "Items that can be opened and may contain this one.",
-     "columns": [col("source", "Container"), col("chance", "Chance per container"), col("amount", "Amount"),
-                 col("origin", "Container comes from")]},
+     "columns": [col("source", "Container"), col("chance", "Chance per open"), col("amount", "Amount"),
+                 col("origin", "Comes from")]},
     {"key": "quest", "label": "Quest rewards", "source_label": "Quest",
      "blurb": "Quests that reward this item.",
-     "columns": [col("source", "Quest"), col("act", "Part of"), col("amount", "Amount")]},
+     "columns": [col("source", "Quest"), col("act", "Quest category"), col("amount", "Amount")]},
     {"key": "event", "label": "Random events", "source_label": "Event",
      "blurb": "Events that can happen while training a skill and hand out this item.",
-     "columns": [col("source", "Event"), col("skill", "From"), col("chance", "Chance"), col("amount", "Amount"),
+     "columns": [col("source", "Event"), col("skill", "Skill"), col("chance", "Chance per action"), col("amount", "Amount"),
                  col("requirements", "Needs")]},
     {"key": "reward_mode", "label": "Skill reward modes", "source_label": "Mode",
-     "blurb": "Optional modes of a crafting skill that can pay out this item.",
-     "columns": [col("source", "Mode"), col("skill", "From"), col("chance", "Chance"), col("amount", "Amount"),
+     "blurb": "Reward modes of a skill that can pay out this item.",
+     "columns": [col("source", "Mode"), col("skill", "Skill"), col("chance", "Chance per action"), col("amount", "Amount"),
                  col("requirements", "Needs")]},
 ]
 CATEGORY_BY_KEY = {c["key"]: c for c in CATEGORIES}
@@ -233,18 +231,18 @@ USE_CATEGORIES = [
     {"key": "upgrading", "label": "Upgrade material", "blurb": "Upgrades that use this item up."},
     {"key": "shop", "label": "Shop cost", "blurb": "Shop purchases paid for with this item."},
     {"key": "quest", "label": "Quest hand-in", "blurb": "Quests that take this item from you."},
-    {"key": "spell", "label": "Spell rune cost", "blurb": "Spells and imbuements that spend this item."},
+    {"key": "spell", "label": "Spell cost", "blurb": "Spells and imbuements that spend this item."},
     {"key": "feed", "label": "Animal feed", "blurb": "Ranch animals that eat this item."},
     {"key": "build", "label": "Building cost", "blurb": "Enclosures and upgrades built with this item."},
     {"key": "entry", "label": "Entry cost", "blurb": "Courses and shortcuts that charge this item."},
     {"key": "other_cost", "label": "Other cost", "blurb": "Other things that use this item up."},
-    {"key": "unlock_skill", "label": "Unlocks a skill or page",
+    {"key": "unlock_skill", "label": "Skill or page unlock",
      "blurb": "Skills and game pages that need this item before they open."},
-    {"key": "unlock", "label": "Needed to unlock", "blurb": "Other things that require having or having used this item."},
-    {"key": "set", "label": "Part of an equipment set", "blurb": "Set bonuses this item counts towards."},
-    {"key": "goal", "label": "Task and quest goals", "blurb": "Tasks whose goal involves this item."},
+    {"key": "unlock", "label": "Unlock requirement", "blurb": "Other things that require having or having used this item."},
+    {"key": "set", "label": "Equipment set", "blurb": "Set bonuses this item counts towards."},
+    {"key": "goal", "label": "Task or quest goal", "blurb": "Tasks and quests whose goal involves this item."},
     {"key": "chain", "label": "Upgrade chain", "blurb": "Upgrades that start from this item."},
-    {"key": "mention", "label": "Mentioned by", "blurb": "Other objects whose data names this item."},
+    {"key": "mention", "label": "Other mentions", "blurb": "Anything else whose data names this item."},
 ]
 
 
@@ -287,7 +285,7 @@ REQUIREMENT_GROUPS = [
     {"key": "level", "label": "Skill levels"},
     {"key": "quest", "label": "Quests"},
     {"key": "shop", "label": "Shop purchases"},
-    {"key": "kills", "label": "Kills and completions"},
+    {"key": "kills", "label": "Totals and counts"},
     {"key": "guild", "label": "Mastery Guild rank"},
     {"key": "gear", "label": "Equipment and toolbelt"},
     {"key": "astrology", "label": "Astrology"},
@@ -328,50 +326,53 @@ WAYS = [{"key": c["key"], "label": c["label"], "verb": c["label"], "blurb": c["b
 # skill the goal's component names. A [bracketed part] is dropped when a field in it is
 # missing, and {Flag?} is empty text that counts as present only when the flag is true.
 TASK_PHRASES = {
+    # Pattern A, a counted action:  Verb object × n   (× 1 is left out)
+    # Pattern B, a running total:   Noun phrase: n
+    # Pattern C, a state to reach:  no count
     # --- Goal: progress made while the task is active ---
-    "CombatKillEnemy": "Kill {Enemy|enemies}[ ({PlayerCombatStyle})] x {n}",
-    "CombatKillEnemyTime": "Kill {Enemy|enemies} within {TimeMS:s} x {n}",
+    "CombatKillEnemy": "Kill {Enemy|monsters}[ with {PlayerCombatStyle}] × {n}",
+    "CombatKillEnemyTime": "Kill {Enemy|monsters} within {TimeMS:s} × {n}",
     "CombatDamageEnemy": "Damage dealt: {n}",
-    "CombatSingleHitDamage": "Hits of {MinDamage}+ damage x {n}",
+    "CombatSingleHitDamage": "Hits of {MinDamage}+ damage: {n}",
     "CombatEvadeAttacks": "Attacks evaded: {n}",
     "CombatHealFromAutoEat": "Healed by auto eat: {n}",
     "CombatStealHitpoints": "Hitpoints stolen: {n}",
     "CombatDamageDealtByEffect": "Damage from {CombatEffect|effects}: {n}",
-    "CombatApplyEffect": "Apply {Effect|effects} x {n}",
+    "CombatApplyEffect": "Apply {Effect|effects} × {n}",
     "CombatDamageNegatedByWard": "Damage negated by ward: {n}",
-    "SpendPrayerCurrency": "Spend {n} {Currency}",
-    "ArtisanCreateRecipe": "Create {Recipe|Subcategory|Category|recipes} x {n}",
-    "ArtisanCreateRecipeGoalCategory": "Create {GoalCategory} x {n}",
-    "ArtisanCompleteStep": "Complete steps[: {Subcategory}] x {n}",
-    "ArtisanSkipStep": "Steps skipped x {n}",
-    "ArtisanPreserveItem": "Preserve {Item|items} x {n}",
-    "PreserveHerbloreItem": "Preserve {Item|items} x {n}",
-    "PreserveCookingItem": "Preserve cooking items x {n}",
-    "HerbloreBrewPotionGroup": "Brew {PotionGroup|potions}[ {Potency}] x {n}",
-    "HerbloreBrewPotionCategory": "Brew {Category|potions}[ {Potency}] x {n}",
-    "CookRecipe": "Cook {Recipe|Subcategory|recipes} x {n}",
-    "ActionGainItem": "Gain {Item|items} x {n}",
+    "SpendPrayerCurrency": "{Currency|Currency} spent: {n}",
+    "ArtisanCreateRecipe": "Create {Recipe|Subcategory|Category|recipes} × {n}",
+    "ArtisanCreateRecipeGoalCategory": "Create {GoalCategory} × {n}",
+    "ArtisanCompleteStep": "Complete steps[ in {Subcategory}] × {n}",
+    "ArtisanSkipStep": "Steps skipped: {n}",
+    "ArtisanPreserveItem": "Preserve {Item|items} × {n}",
+    "PreserveHerbloreItem": "Preserve {Item|items} × {n}",
+    "PreserveCookingItem": "Cooking items preserved: {n}",
+    "HerbloreBrewPotionGroup": "Brew {PotionGroup|potions}[ {Potency}] × {n}",
+    "HerbloreBrewPotionCategory": "Brew {Category|potions}[ {Potency}] × {n}",
+    "CookRecipe": "Cook {Recipe|Subcategory|recipes} × {n}",
+    "ActionGainItem": "Gain {Item|items} × {n}",
     "ActionGainItemValue": "Item value gained: {n}[ {Currency}]",
-    "MiningMineRock": "Mine {Recipe|rocks} x {n}",
-    "MiningEarlyBreak": "Early rock breaks x {n}",
-    "FishingFishRecipe": "Fish {Recipe|spots} x {n}",
-    "WoodcuttingCutTree": "Cut {Recipe|trees} x {n}",
+    "MiningMineRock": "Mine {Recipe|rocks} × {n}",
+    "MiningEarlyBreak": "Early rock breaks: {n}",
+    "FishingFishRecipe": "Fish {Recipe|spots} × {n}",
+    "WoodcuttingCutTree": "Cut {Recipe|trees} × {n}",
     "WoodcuttingDamageTree": "Tree damage dealt: {n}",
-    "WoodcuttingInstantCut": "Instant cuts x {n}",
-    "FiremakingBurnRecipe": "Burn {Recipe|logs} x {n}",
-    "FarmingHarvestRecipe": "Harvest {Recipe|crops} x {n}",
-    "ThievingPickpocketTargetType": "Pickpocket {TargetType|targets}[ in {Location}] x {n}",
-    "HuntingTrapAnimal": "Trap {Animal|animals}[{UsingBait?} with bait][{WithoutFail?} without failing] x {n}",
-    "HuntingTrapAnimalLocation": "Trap animals in {Location} x {n}",
-    "RanchingPetAnimal": "Pet animals x {n}",
+    "WoodcuttingInstantCut": "Instant cuts: {n}",
+    "FiremakingBurnRecipe": "Burn {Recipe|logs} × {n}",
+    "FarmingHarvestRecipe": "Harvest {Recipe|crops} × {n}",
+    "ThievingPickpocketTargetType": "Pickpocket {TargetType|targets}[ in {Location}] × {n}",
+    "HuntingTrapAnimal": "Trap {Animal|animals}[{UsingBait?} with bait][{WithoutFail?} without failing] × {n}",
+    "HuntingTrapAnimalLocation": "Trap animals in {Location} × {n}",
+    "RanchingPetAnimal": "Pet animals × {n}",
     # --- ConditionGoal: a total or state that has to be reached ---
     "Level": "{skill} level {Level}",
-    "ItemStatistic": "Total {Item} gained: {n}",
+    "ItemStatistic": "{Item} gained: {n}",
     "RanchingAnimalStatistic/RanchingAnimalTimeSpentAliveStatistic": "{Animal} time alive: {n}",
     "SlayerMasterStatistic/SlayerMasterTasksCompleted": "{Master} tasks completed: {n}",
-    "AgilityCourseStatistic/AgilityCourseCompleted": "Complete {Course} x {n}",
-    "AstrologyEventStatistic/AstrologyTimesEventObserved": "Observe {Event} x {n}",
-    "HuntingAnimalSpecies/HuntingAnimalSpeciesTrapped": "Trap species {Species} x {n}",
+    "AgilityCourseStatistic/AgilityCourseCompleted": "Complete {Course} × {n}",
+    "AstrologyEventStatistic/AstrologyTimesEventObserved": "Observe {Event} × {n}",
+    "HuntingAnimalSpecies/HuntingAnimalSpeciesTrapped": "Trap species {Species} × {n}",
     "ValueStatistic/AstrologyTotalMajorNodesUnlocked": "Major nodes unlocked: {n}",
     "ValueStatistic/AstrologyTotalMinorNodesUnlocked": "Minor nodes unlocked: {n}",
     "AstrologyMajorNodeUnlockCount": "{Constellation} major nodes: {n}",
@@ -380,13 +381,13 @@ TASK_PHRASES = {
     "AgilityTechniqueLevel": "{Technique} technique level {Level}",
     "AgilityNumTechniquesLevel": "{NumTechniques} techniques at level {Level}",
     "AgilityShortcutsCreated": "Shortcuts created: {n}",
-    "HuntingMaxLevelAnimals": "{Count} animals at level {Level}",
+    "HuntingMaxLevelAnimals": "Animals at level {Level}: {Count}",
     "HuntingUniqueRareSpeciesFound": "Rare species found: {n}",
     "HuntingUniqueCollectablesFound": "Collectables found: {n}",
     # --- TriggerGoal: a state that has to hold ---
     "EquipmentItemEquipped": "{Item} equipped",
     "ToolbeltItemEquipped": "{Item} in toolbelt",
-    "RanchingSameAnimalCount": "{MinimumCount} x {Animal}[{SameEnclosure?} in one enclosure]",
+    "RanchingSameAnimalCount": "{Animal} × {MinimumCount}[{SameEnclosure?} in one enclosure]",
 }
 TASK_SLOTS = ("Goal", "ConditionGoal", "TriggerGoal")
 TASK_JOIN = " · "
@@ -444,7 +445,8 @@ def render_task_phrase(template: str, data: dict, name_of, skill: str | None) ->
 
     # optional [parts] first, then the rest
     body = re.sub(r"\[([^\[\]]*)\]", lambda m: fill(m.group(1), required=False), template)
-    return fill(body, required=True)
+    done = fill(body, required=True)
+    return re.sub(r" × 1$", "", done) if done else done
 
 
 def type_label(type_name: str) -> str:

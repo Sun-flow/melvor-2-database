@@ -1,0 +1,70 @@
+---
+// What the words on these pages mean, and the categories item pages sort things into.
+import Layout from '../layouts/Layout.astro';
+import Section from '../components/Section.astro';
+import { labels } from '../lib/data';
+import { num, slug } from '../lib/format';
+
+const lab = labels();
+const terms: any[] = lab.glossary || [];
+const categories: any[] = lab.categories || [];
+const useCategories: any[] = lab.use_categories || [];
+const parentLabel = (key: string | null) => (key ? categories.find((c) => c.key === key)?.label : null);
+
+const toc = [
+  { id: 'words', label: 'Words', count: num(terms.length) },
+  { id: 'sources', label: 'Where items come from', count: num(categories.length) },
+  { id: 'uses', label: 'What items are used for', count: num(useCategories.length) },
+];
+---
+<Layout title="Glossary" current="glossary" toc={toc}>
+  <h1 class="t-title">Glossary</h1>
+  <p class="mt-2">What the words on these pages mean.</p>
+  {lab.note ? <p class="t-label mt-1">{lab.note}</p> : null}
+
+  <Section id="words" title="Words" count={num(terms.length)}>
+    <dl class="gl">
+      {terms.map((g) => (
+        <div class="gl-row" id={slug(g.term)} tabindex="-1">
+          <dt class="t-key">{g.term}</dt>
+          <dd>
+            {g.text}
+            <div class="t-label mt-1" data-view="data">
+              <div>Name in the data: <code>{g.data_name}</code></div>
+              <div>Basis: {g.basis}</div>
+            </div>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </Section>
+
+  <Section id="sources" title="Where items come from" count={num(categories.length)}>
+    <p class="t-label mb-2">The Acquisition part of an item page sorts every source of the item into these categories, in this order.</p>
+    <dl class="gl">
+      {categories.map((c) => (
+        <div class="gl-row">
+          <dt class="t-key">{c.label}</dt>
+          <dd>
+            {c.blurb}{parentLabel(c.parent) ? ' Shown under ' + parentLabel(c.parent) + '.' : ''}
+            <div class="t-label mt-1" data-view="data">
+              Key: <code>{c.key}</code> · Columns: {(c.columns || []).map((x: any) => <Fragment><code>{x.key}</code>{' '}</Fragment>)}
+            </div>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </Section>
+
+  <Section id="uses" title="What items are used for" count={num(useCategories.length)}>
+    <p class="t-label mb-2">The Uses part of an item page sorts everything that needs the item into these categories.</p>
+    <dl class="gl">
+      {useCategories.map((c) => (
+        <div class="gl-row">
+          <dt class="t-key">{c.label}</dt>
+          <dd>{c.blurb}<div class="t-label mt-1" data-view="data">Key: <code>{c.key}</code></div></dd>
+        </div>
+      ))}
+    </dl>
+  </Section>
+</Layout>

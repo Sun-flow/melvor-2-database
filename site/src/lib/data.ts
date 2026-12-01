@@ -1,0 +1,83 @@
+// Reads the files written by `python -m m2db.export`. Used at build time only.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.env.M2_EXPORT || path.resolve(process.cwd(), '..', 'data', 'export');
+
+export interface Summary {
+  uid: number; type: string; id: string; name: string;
+  entity: string | null; entity_name: string | null;
+  registered: number; path?: string;
+}
+export interface IndexRow extends Summary {
+  description: string | null; name_is_id: number; activity: string | null; path: string;
+}
+export interface Part { t: string; uid?: number; entity?: string }
+export interface SkillRow { id: string; name: string; is_skill: number; object_count: number; path: string }
+
+const cache = new Map<string, unknown>();
+export function readJson<T>(rel: string): T {
+  if (!cache.has(rel)) {
+    const full = path.join(ROOT, rel);
+    if (!fs.existsSync(full)) throw new Error(full + ' not found. Run:  python -m m2db.export');
+    cache.set(rel, JSON.parse(fs.readFileSync(full, 'utf8')));
+  }
+  return cache.get(rel) as T;
+}
+/** One thing's page data. Not cached: there are thousands and each is read once. */
+export function readObject(uid: number): any {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, 'object', uid + '.json'), 'utf8'));
+}
+
+export const index = (): IndexRow[] => readJson<IndexRow[]>('index.json');
+export const skills = (): SkillRow[] => readJson<{ entities: SkillRow[] }>('skills.json').entities;
+export const labels = (): any => readJson('labels.json');
+export const meta = (): any => readJson('meta.json');
+
+let byUid: Map<number, IndexRow> | null = null;
+let bySkill: Map<string, SkillRow> | null = null;
+export function rowOfUid(uid: number): IndexRow | null {
+  if (!byUid) byUid = new Map(index().map((r) => [r.uid, r]));
+  return byUid.get(uid) ?? null;
+}
+export function skillOf(entity: string): SkillRow | null {
+  if (!bySkill) bySkill = new Map(skills().map((s) => [s.id, s]));
+  return bySkill.get(entity) ?? null;
+}
+
+/** A site address for a page path such as "item/coal". The empty path is the home page. */
+export function href(pagePath: string): string {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const clean = pagePath.replace(/^\/|\/$/g, '');
+  return clean ? base + '/' + clean + '/' : base + '/';
+}
+export function hrefUid(uid: number): string | null {
+  const row = rowOfUid(uid);
+  return row ? href(row.path) : null;
+}
+export function hrefSkill(entity: string): string | null {
+  const s = skillOf(entity);
+  return s ? href(s.path) : null;
+}
+
+export function typeLabel(type: string): string {
+  return labels().types[type] || type;
+}
+
+/** Limit a build to some types while developing: M2_ONLY=item,enemy */
+export function wanted(row: IndexRow): boolean {
+  const only = (process.env.M2_ONLY || '').toLowerCase().split(',').filter(Boolean);
+  return !only.length || only.includes(row.path.split('/')[0]);
+}
+
+/** The short "how to get it" answer for an item, for showing beside an ingredient. */
+export interface Headline { unknown: boolean; lines: { label: string; text: string; parts?: Part[]; more?: number }[] }
+const headlines = new Map<number, Headline | null>();
+export function headlineOf(uid: number): Headline | null {
+  if (!headlines.has(uid)) {
+    const row = rowOfUid(uid);
+    const guide = row && row.type === 'Item' ? readObject(uid).guide : null;
+    headlines.set(uid, guide ? { unknown: !!guide.unknown, lines: guide.unknown ? [] : guide.headline } : null);
+  }
+  return headlines.get(uid) ?? null;
+}

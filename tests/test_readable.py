@@ -62,6 +62,13 @@ class ReadableLayer(unittest.TestCase):
             self.assertIsNone(est)
             self.assertIn("no roll chance", basis)
 
+    def test_player_text_uses_the_multiplication_sign_and_no_times_one(self):
+        names = [n for (n,) in self.q("SELECT name FROM objects WHERE type='MasteryGuildTask'")]
+        self.assertFalse([n for n in names if " x " in n][:3])
+        # a count of one adds nothing at the end of a counted action ("Gain Bandit Gloves × 1")
+        self.assertFalse([n for n in names if n.endswith(" × 1") or " × 1 (" in n][:3])
+        self.assertFalse([n for n in names if "enemies" in n][:3])
+
     # ----- readable views -----
     def test_views_exist_and_cover_their_tables(self):
         self.assertEqual(self.q("SELECT count(*) FROM how_to_get"), self.q("SELECT count(*) FROM item_sources"))
@@ -75,7 +82,7 @@ class ReadableLayer(unittest.TestCase):
         recipe = next(r for r in self.doc["Objects"]["ArtisanRecipe"] if r["Id"] == "RuneSword")
         level = next(r["Data"]["Level"] for r in recipe["Requirements"] if r["Type"] == "MelvorBase:Level")
         rows = self.q("SELECT way, skill, level_required FROM how_to_get WHERE item_id='RuneSword' AND method='craft'")
-        self.assertEqual(rows, [("Crafting", "Smithing", level)])
+        self.assertEqual(rows, [("Recipes", "Smithing", level)])
 
     # ----- labels -----
     def test_every_type_and_method_has_a_plain_label(self):
@@ -107,7 +114,9 @@ class ReadableLayer(unittest.TestCase):
         goal = task["Goal"]["Data"]
         tree = next(r for r in self.doc["Objects"]["WoodcuttingRecipe"] if "MelvorBase:" + r["Id"] == goal["Recipe"])
         name = self.q("SELECT name FROM objects WHERE type='MasteryGuildTask' AND id='WoodcuttingTask1'")[0][0]
-        self.assertEqual(name, f"Cut {tree['DisplayName']} x {goal['MaxProgress']:,}")
+        category = next(c for c in self.doc["Objects"]["MasteryGuildCategory"]
+                        if "MelvorBase:" + c["Id"] == task["Category"])
+        self.assertEqual(name, f"Cut {tree['DisplayName']} × {goal['MaxProgress']:,} ({category['DisplayName']})")
 
     # ----- guide API -----
     def test_guide_groups_every_source_exactly_once(self):

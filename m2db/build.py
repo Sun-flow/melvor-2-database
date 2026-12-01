@@ -138,7 +138,7 @@ CREATE VIEW skills AS SELECT * FROM entities WHERE is_skill = 1;
 CREATE VIEW how_to_get AS
   SELECT i.name AS item, i.id AS item_id,
          CASE WHEN s.method = 'craft' AND src.type = 'FarmingRecipe' THEN 'Farming'
-              WHEN s.method = 'craft' THEN 'Crafting'
+              WHEN s.method = 'craft' THEN 'Recipes'
               WHEN s.method = 'upgrade' THEN 'Upgrading'
               WHEN s.method = 'skill_action' AND src.type = 'ThievingRecipe' THEN 'Thieving'
               WHEN s.method = 'skill_action' AND src.type = 'RanchingAnimal' THEN 'Ranching'
@@ -276,7 +276,8 @@ class Loader:
         memberships = collections.defaultdict(set)
         for ent, cfg in self.d["EntityConfig"].items():
             short = ent.split(":")[1]
-            self.entities[ent] = {"id": ent, "name": short, "is_skill": 0,
+            # an entity has no display name of its own; a navigation option may supply one later
+            self.entities[ent] = {"id": ent, "name": labels.split_words(short), "is_skill": 0,
                                   "config_keys": json.dumps(list(cfg.keys())),
                                   "json_path": f"$.EntityConfig['{ent}']"}
             for key, lst in cfg.items():
@@ -557,7 +558,7 @@ class Loader:
             fish = num(o["raw"].get("FishChance"))
             if fish is None:
                 return None, "junk catch; FishChance not given"
-            return 1 - fish, "1 - FishChance (the catch is junk when it is not a fish)"
+            return 1 - fish, "1 − FishChance (assumed: the junk item is caught whenever the fish roll fails)"
         pieces, est = [], 1.0
         if chance is not None and not 0 <= chance <= 1:
             return None, f"the file gives Chance = {chance:g}, which is not a probability; shown as written"
@@ -577,7 +578,7 @@ class Loader:
                 return None, "share of the list's total Weight only; the file gives no roll chance for this list"
         if not pieces:
             return 1.0, "listed without a chance or weight, so treated as always given"
-        return est, " x ".join(pieces)
+        return est, " × ".join(pieces)
 
     def _currency(self, o, node, jpath, segs):
         m = REF_RE.match(node["Currency"])
@@ -794,10 +795,14 @@ class Loader:
                     words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", label).lower()
                     n = next((num(data.get(k)) for k in ("MaxProgress", "Value", "Count", "Level")
                               if num(data.get(k)) is not None), None)
-                    phrase = words[:1].upper() + words[1:] + (f" x {int(n):,}" if n is not None else "")
+                    phrase = words[:1].upper() + words[1:] + (f": {int(n):,}" if n is not None else "")
                 phrases.append(phrase)
             if phrases:
-                o["name"], o["name_is_id"] = labels.TASK_JOIN.join(phrases), 2
+                # Many tasks share a goal at different difficulties; the task's own category tells them apart.
+                m = REF_RE.match(o["raw"].get("Category") or "")
+                cat = self.by_type_id.get(("MasteryGuildCategory", m.group(1))) if m else None
+                suffix = f" ({self.objects[cat - 1]['name']})" if cat else ""
+                o["name"], o["name_is_id"] = labels.TASK_JOIN.join(phrases) + suffix, 2
 
     # ---------- is the object reachable from the game's own lists? ----------
     def mark_in_game(self):
@@ -962,8 +967,7 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
         "data_package": "res://" + DATA_PACKAGE,
         "data_package_sha256": sha,
         "built_at": datetime.datetime.now().isoformat(timespec="seconds"),
-        "sourcing_rule": "All rows come from the Melvor Idle 2 install. No data from the original "
-                         "Melvor Idle, any wiki, or the web.",
+        "sourcing_rule": "Nothing comes from the original Melvor Idle, any wiki or the web.",
         "task_goal_types_without_phrase": json.dumps(dict(L.task_goal_types_without_phrase)),
         "unclassified_item_paths": json.dumps(
             [{"type": t, "path": p, "count": n} for (t, p), n in L.unclassified_item_paths.most_common()]),

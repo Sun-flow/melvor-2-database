@@ -1,0 +1,39 @@
+---
+// A chance: the figure, "about 1 in N" when it is small, and how it was worked out.
+import { chanceText, chancePlain, hasChanceDetail, oneIn, pct, num, type ChanceRow } from '../lib/format';
+
+interface Props { row: ChanceRow; about: string }
+const { row, about } = Astro.props;
+const estimate = row.chance_estimate;
+const odds = estimate != null ? oneIn(estimate) : null;
+const pieces: [string, string, string | null][] = [];
+if (row.chance != null) pieces.push(["Chance given in the game's data", row.chance > 1 ? num(row.chance) + ' (as written)' : pct(row.chance), null]);
+if (row.weight_share != null) pieces.push(['Share of its drop list', pct(row.weight_share), row.weight != null ? 'weight ' + num(row.weight) : null]);
+if (row.roll_chance != null) pieces.push(['Chance the list is rolled', pct(row.roll_chance), row.roll_chance_field ? 'field ' + row.roll_chance_field : null]);
+---
+{hasChanceDetail(row) ? (
+  <details class="why">
+    <summary class="tap justify-start gap-2">
+      {estimate != null ? <b class="tabular-nums whitespace-nowrap">{chanceText(estimate)}</b> : <span>No single figure</span>}
+      {odds ? <span class="t-label">{odds}</span> : null}
+      <span class="q" aria-hidden="true">?</span>
+      <span class="sr-only">How this chance is worked out ({about})</span>
+    </summary>
+    <div class="panel">
+      <p>{chancePlain(row)}.</p>
+      {pieces.length ? (
+        <ul class="plain mt-1">
+          {pieces.map(([label, value, raw]) => (
+            <li>{label}: <b>{value}</b>{raw ? <span class="t-label" data-view="data"> ({raw})</span> : null}</li>
+          ))}
+        </ul>
+      ) : null}
+      {row.chance_basis ? <p class="t-label" data-view="data">chance_basis: <code>{row.chance_basis}</code></p> : null}
+    </div>
+  </details>
+) : (
+  <div class="flex flex-wrap items-center gap-x-2">
+    {estimate != null ? <b class="tabular-nums whitespace-nowrap">{chanceText(estimate)}</b> : <span>{chancePlain(row)}.</span>}
+    {odds ? <span class="t-label">{odds}</span> : null}
+  </div>
+)}

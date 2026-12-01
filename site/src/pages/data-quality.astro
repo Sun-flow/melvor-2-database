@@ -1,0 +1,136 @@
+---
+// What the game's data does not say, or says unclearly. Nothing here is filled in by guessing.
+import Layout from '../layouts/Layout.astro';
+import Section from '../components/Section.astro';
+import Obj from '../components/Obj.astro';
+import { href, readJson, typeLabel } from '../lib/data';
+import { num, plural, slug } from '../lib/format';
+
+const d: any = readJson('quality.json');
+const workedOut = (basis: string) => /^(inferred|derived|loader rule)/.test(basis);
+const gloss = (term: string) => href('glossary') + '#' + slug(term);
+const LISTS: Record<string, string> = { Item: 'items', Enemy: 'monsters', ShopPurchase: 'shop' };
+
+const toc = [
+  { id: 'no-source', label: 'Items with no known source', count: num(d.unknown_items.length) },
+  { id: 'unmatched', label: 'References not matched', count: num(d.unresolved.length) },
+  { id: 'part-of', label: 'How "Part of" was decided' },
+  { id: 'not-reachable', label: 'Not reachable in the game', count: num(d.unregistered.length) },
+  { id: 'unclassified', label: 'Item mentions not classified', count: num(d.unclassified_item_paths.length) },
+  { id: 'bonuses', label: 'Bonuses without a sentence', count: num(d.modifiers_without_text) },
+];
+---
+<Layout title="Data quality" current="data-quality" toc={toc}>
+  <h1 class="t-title">Data quality</h1>
+  <p class="mt-2">What the game's data does not say, or says unclearly. Nothing on this page is filled in by guessing.</p>
+  <p class="t-label mt-1">This page is more technical than the rest. Most players only need the first list: items that nothing in the game's data produces.</p>
+
+  <Section id="no-source" title="Items with no known source" count={num(d.unknown_items.length)}>
+    <p class="t-label mb-2">Items that no drop, recipe, shop purchase, container or reward in the data gives. <a href={gloss('Unknown')}>What "unknown" means</a></p>
+    {d.unknown_items.length ? (
+      <div data-tools="25">
+        <table class="dt">
+          <caption class="sr-only">Items with no known source</caption>
+          <thead><tr><th scope="col">Item</th><th scope="col" data-view="data">Id</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            {d.unknown_items.map((r: any) => (
+              <tr>
+                <td class="lead" data-label="Item"><Obj of={r} /></td>
+                <td data-label="Id" data-view="data"><code>{r.id}</code></td>
+                <td data-label="Status" class:list={[r.registered && 'blank']}>{r.registered ? '' : <span class="flag">not reachable in the game</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {d.unknown_items.length > 25 ? <button type="button" class="btn tap mt-2" data-more data-controls hidden></button> : null}
+      </div>
+    ) : <p class="text-muted">None.</p>}
+  </Section>
+
+  <Section id="unmatched" title="References that could not be matched" count={plural(d.unresolved.length, 'group')}>
+    <p class="t-label mb-2">Places where the data names something that could not be matched to exactly one thing, grouped by reason. One example is given per group.</p>
+    {d.unresolved.length ? (
+      <table class="dt">
+        <caption class="sr-only">References that could not be matched</caption>
+        <thead><tr><th scope="col">Reason</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col" class="num">Count</th><th scope="col">Example value</th><th scope="col">Candidate types</th></tr></thead>
+        <tbody>
+          {d.unresolved.map((r: any) => (
+            <tr>
+              <td class="lead" data-label="Reason">{r.reason}</td>
+              <td data-label="Relation"><code class="break-all">{r.rel}</code></td>
+              <td data-label="Path"><code class="break-all">{r.path}</code></td>
+              <td data-label="Count" class="md:text-right md:tabular-nums">{num(r.n)}</td>
+              <td data-label="Example value" class:list={[!r.example && 'blank']}><code class="break-all">{r.example}</code></td>
+              <td data-label="Candidate types" class:list={[!r.candidates && 'blank']}><code class="break-all">{(r.candidates || '').replace(/,/g, ', ')}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : <p class="text-muted">None.</p>}
+  </Section>
+
+  <Section id="part-of" title={'How "Part of" was decided'}>
+    <p class="t-label mb-2">How each thing was assigned to a skill or system. Rows marked "worked out" were decided by the explorer, not stated directly in the data. <a href={gloss('Part of')}>What "part of" means</a></p>
+    <table class="dt">
+      <caption class="sr-only">How each thing was assigned to a skill or system</caption>
+      <thead><tr><th scope="col">Basis</th><th scope="col" class="num">Count</th></tr></thead>
+      <tbody>
+        {d.ownership.map((r: any) => (
+          <tr>
+            <td class="lead" data-label="Basis">{r.basis}{workedOut(r.basis) ? <span class="flag ml-2">worked out</span> : null}</td>
+            <td data-label="Count" class="md:text-right md:tabular-nums">{num(r.n)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="t-label mb-2 mt-4">Whether each thing can be reached in the game, and how that was decided.</p>
+    <table class="dt">
+      <caption class="sr-only">Whether each thing can be reached in the game</caption>
+      <thead><tr><th scope="col">Basis</th><th scope="col" class="num">Count</th></tr></thead>
+      <tbody>
+        {d.in_game.map((r: any) => (
+          <tr><td class="lead" data-label="Basis">{r.basis}</td><td data-label="Count" class="md:text-right md:tabular-nums">{num(r.n)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </Section>
+
+  <Section id="not-reachable" title="Not reachable in the game" count={plural(d.unregistered.length, 'type')}>
+    <p class="t-label mb-2">Things in the data file that no list in the game names and nothing in the game refers to, counted by type.</p>
+    <ul class="plain grid grid-cols-1 gap-x-6 md:grid-cols-2 lg:grid-cols-3">
+      {d.unregistered.map((t: any) => (
+        <li class="flex justify-between gap-2 border-b border-divider py-1">
+          <span>
+            {LISTS[t.type] ? <a href={href(LISTS[t.type])}>{typeLabel(t.type)}</a> : typeLabel(t.type)}
+            {typeLabel(t.type) !== t.type ? <code class="t-label" data-view="data"> {t.type}</code> : null}
+          </span>
+          <span class="t-label tabular-nums">{num(t.n)}</span>
+        </li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section id="unclassified" title="Item mentions that were not classified" count={num(d.unclassified_item_paths.length)}>
+    <p class="t-label mb-2">Places in the data where an item is named but the explorer did not classify it as a source, a cost or a requirement.</p>
+    {d.unclassified_item_paths.length ? (
+      <table class="dt">
+        <caption class="sr-only">Item mentions that were not classified</caption>
+        <thead><tr><th scope="col">Type</th><th scope="col">Path</th><th scope="col" class="num">Count</th></tr></thead>
+        <tbody>
+          {d.unclassified_item_paths.map((r: any) => (
+            <tr>
+              <td class="lead" data-label="Type">{typeLabel(r.type)}{typeLabel(r.type) !== r.type ? <code class="t-label" data-view="data"> {r.type}</code> : null}</td>
+              <td data-label="Path"><code class="break-all">{r.path}</code></td>
+              <td data-label="Count" class="md:text-right md:tabular-nums">{num(r.count)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : <p class="text-muted">None.</p>}
+  </Section>
+
+  <Section id="bonuses" title="Bonuses without a sentence">
+    <p class="t-label mb-2">Bonuses for which the game's data has no description sentence. They are shown as a stat name and a value. <a href={gloss('Bonus')}>What "bonus" means</a></p>
+    <p><b>{num(d.modifiers_without_text)}</b> bonuses.</p>
+  </Section>
+</Layout>

@@ -1,0 +1,41 @@
+---
+// Data view: the things one thing's data points to (or is pointed to by), grouped by type.
+import Section from './Section.astro';
+import Obj from './Obj.astro';
+import Skill from './Skill.astro';
+import { typeLabel } from '../lib/data';
+import { num } from '../lib/format';
+
+interface Props { id: string; title: string; rows: any[]; total: number; explain: string }
+const { id, title, rows, total, explain } = Astro.props;
+const groups = new Map<string, any[]>();
+for (const r of rows) groups.set(r.type, (groups.get(r.type) || []).concat([r]));
+const openAll = groups.size === 1 && rows.length <= 25;
+---
+{rows.length ? (
+  <Section id={id} title={title} count={total > rows.length ? 'showing ' + num(rows.length) + ' of ' + num(total) : num(rows.length)} dataOnly>
+    <p class="t-label mb-2">{explain}{total > rows.length ? ' Only the first ' + num(rows.length) + ' are listed; ' + num(total - rows.length) + ' are left out.' : ''}</p>
+    {Array.from(groups, ([type, list]) => (
+      <details class="fold" open={openAll}>
+        <summary class="tap">{typeLabel(type)}{typeLabel(type) !== type ? <code class="t-label">{type}</code> : null}<span class="t-label tabular-nums">{num(list.length)}</span></summary>
+        <div class="body">
+          <table class="dt">
+            <caption class="sr-only">{title}: {typeLabel(type)}</caption>
+            <thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead>
+            <tbody>
+              {list.map((r) => (
+                <tr>
+                  <td class="lead" data-label="Thing"><Obj of={r} /></td>
+                  <td data-label="Part of" class:list={[!r.entity && 'blank']}>{r.entity ? <Skill id={r.entity} name={r.entity_name} /> : null}</td>
+                  <td data-label="Relation"><code class="break-all">{r.rel}</code></td>
+                  <td data-label="Path"><code class="break-all">{r.path}</code></td>
+                  <td data-label="Found at"><code class="t-label break-all">{r.json_path}</code></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    ))}
+  </Section>
+) : null}

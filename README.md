@@ -1,26 +1,27 @@
 # Melvor Idle 2 Explorer
 
-A look-up tool for **Melvor Idle 2** (the Early Access sequel) that runs on your own
-computer. It reads the data that ships inside your copy of the game and shows it as
-searchable pages in your web browser: where an item comes from, what a skill unlocks at
-each level, what a monster drops.
+A look-up tool for **Melvor Idle 2** that runs on your own computer. It reads the data
+that ships inside your copy of the game and shows it as searchable pages in your web
+browser: where an item comes from, what a skill unlocks at each level, what a monster
+drops.
 
 Nothing is uploaded anywhere and the game is not changed.
 
 ## What you can do with it
 
-- **How do I get this item?** Every source in the game's data, sorted by activity:
-  crafting, gathering, combat, the shop, containers, quests and more.
+- **Where does this item come from?** Every source in the game's data, sorted by
+  category: recipes, gathering, combat, the shop, containers, quests and more.
 - **What do I need first?** The skill level, the ingredients, the price.
 - **What does this monster drop, and how often?**
 - **What does this skill unlock, level by level?** Both inside the skill and elsewhere.
 - **What is this item used for?** The recipes, purchases and upgrades that spend it.
 - **What does the shop sell, and what does each purchase give?**
-- **How do the skills feed each other?** A graph of which skill supplies or gates which.
+- **How do the skills feed each other?** A graph of which skill supplies which, and
+  which skill another one requires.
 
-Example: search for *Rune Sword*. The page says you can **make** it with Smithing at
-level 58 from 2 Runite Bar, or **fight** for it: Phantasm Knight in the Mausoleum drops
-it about 15% of the time.
+Example: search for *Rune Sword*. Its page lists it under **Recipes** (Smithing level
+58, from 2 × Runite Bar) and under **Combat** (Phantasm Knight in Mausoleum, about 15%
+per kill).
 
 ## Getting started
 
@@ -60,14 +61,14 @@ Things to know:
 
 **Player view and Data view.** Each page can be shown two ways. Player view uses plain
 sentences. Data view adds the detail behind them: the game's internal names, and where
-in the game's data file each fact was read from, so you can check it.
+in the game's data each fact was read from, so you can check it.
 
-**Acquisition.** The explorer sorts every source of an item by the activity it belongs to.
-Each category is a table with the columns that suit it:
+**Acquisition.** The explorer sorts every source of an item into a category. Each
+category is a table with the columns that suit it:
 
 | Category | Meaning |
 | --- | --- |
-| Crafting | A recipe turns other items into this one. |
+| Recipes | A recipe turns other items into this one. |
 | Upgrading | An upgrade turns another item into this one. |
 | Farming | A crop grows into it. Planting has a cost. |
 | Ranching | A ranch animal produces it over time. |
@@ -78,16 +79,16 @@ Each category is a table with the columns that suit it:
 | Containers | Another item can be opened and may contain it. |
 | Quest rewards | A quest rewards it. |
 | Random events | An event that can happen while training a skill hands it out. |
-| Skill reward modes | An optional mode of a crafting skill can pay it out. |
+| Skill reward modes | A reward mode of a skill can pay it out. |
 
-**Unknown.** If an item is marked Unknown, the game's data file contains nothing that
+**Unknown.** If an item is marked Unknown, the game's data contains nothing that
 produces it. It may be unfinished, or handed out by the game's program code instead of
 its data. The explorer does not guess.
 
 **Chances are estimates.** A figure such as "about 15% per kill" is worked out by the
-explorer from numbers in the game's data file. It ignores any bonuses your character
-has, so treat it as a baseline. When the file does not give enough to work out a
-figure, the explorer says so instead of showing a partial one.
+explorer from numbers in the game's data. It ignores any bonuses your character has,
+so treat it as a baseline. When the data does not give enough to work out a figure, the
+explorer says so instead of showing a partial one.
 
 The [player guide](docs/using-the-explorer.md) goes through every page.
 
