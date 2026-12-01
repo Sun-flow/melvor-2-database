@@ -85,11 +85,11 @@
   }
   /** A chance as shown in a cell or sentence: "Always" from 99.95%. */
   function chanceText(x) { return x >= ALWAYS ? 'Always' : pct(x); }
-  /** "about 1 in N" for chances below 10%. */
+  /** "1 in N" for chances below 10%. */
   function oneIn(p) {
     if (!(p > 0) || p >= 0.1) return null;
     const n = 1 / p;
-    return 'about 1 in ' + (n >= 10 ? num(Math.round(n)) : String(parseFloat(n.toFixed(1))));
+    return '1 in ' + (n >= 10 ? num(Math.round(n)) : String(parseFloat(n.toFixed(1))));
   }
   function secs(ms) { return String(parseFloat((ms / 1000).toFixed(2))) + ' s'; }
   function qtyRange(a, b) {

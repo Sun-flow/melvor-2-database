@@ -28,7 +28,7 @@ export const chanceText = (x: number): string => (x >= ALWAYS ? 'Always' : pct(x
 export function oneIn(p: number): string | null {
   if (!(p > 0) || p >= 0.1) return null;
   const n = 1 / p;
-  return 'about 1 in ' + (n >= 10 ? num(Math.round(n)) : String(parseFloat(n.toFixed(1))));
+  return '1 in ' + (n >= 10 ? num(Math.round(n)) : String(parseFloat(n.toFixed(1))));
 }
 
 export const secs = (ms: number): string => String(parseFloat((ms / 1000).toFixed(2))) + ' s';

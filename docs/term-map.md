@@ -250,7 +250,7 @@ A goal type with no phrase is shown as its own name split into words.
 ## Chances
 
 ```
-[ item_sources.chance_estimate -> a percentage ("15%", "0.75%"), plus "about 1 in N" below 10% ]
+[ item_sources.chance_estimate -> a percentage ("15%", "0.75%"), plus "1 in N" below 10% ]
 [ chance_estimate >= 0.9995 -> Always ]
 [ chance_estimate IS NULL -> No single figure (with the reason in plain words) ]
 [ chance_basis -> How is this worked out? (plain words; the chance_basis text itself is Data view only) ]

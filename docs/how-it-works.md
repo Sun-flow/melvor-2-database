@@ -261,7 +261,7 @@ kill, per action or per open only on the assumption that the list is rolled once
 time.
 
 Worked example, Rune Sword from Phantasm Knight: `Weight` 30 of a total 121, and the
-table's `Chance` is 0.6. 30 / 121 × 0.6 = 0.1488. The web pages show "about 15%" in
+table's `Chance` is 0.6. 30 / 121 × 0.6 = 0.1488. The web pages show "15%" in
 the sentence and "15%" in the table.
 
 ## How cross-skill links are derived

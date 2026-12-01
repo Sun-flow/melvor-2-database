@@ -79,7 +79,7 @@ The top of the Acquisition section gives one line for each category the item can
 from, showing the first source in that category. For *Rune Sword*:
 
 - **Recipes** Smithing level 58: Rune Sword from 2 × Runite Bar
-- **Combat** Phantasm Knight in Mausoleum, about 15% per kill
+- **Combat** Phantasm Knight in Mausoleum, 15% per kill
 
 Every name in those lines is a link: the skill, the recipe, the ingredient, the monster
 and the area.
@@ -116,7 +116,7 @@ last. Click a column heading to sort by it.
 
 ### Chance figures
 
-A chance such as "about 15% per kill" is an **estimate made by the explorer**. The
+A chance such as "15% per kill" is an **estimate made by the explorer**. The
 game's data does not store a single "drop chance" for most things. It stores pieces,
 and the explorer multiplies them together.
 
@@ -259,10 +259,10 @@ of the time, and one roll gives one of these."
 | Rune Sword | 1 | 15% |
 | Rune Defender | 1 | 12% |
 | Attuned Essence | 25–100 | 12% |
-| Gold Ruby Ring | 1 | 9.9% (about 1 in 10) |
-| Gold Ruby Amulet | 1 | 7.4% (about 1 in 13) |
-| Rune Platelegs | 1 | 2.5% (about 1 in 40) |
-| Phantasm Sword | 1 | 0.5% (about 1 in 202) |
+| Gold Ruby Ring | 1 | 9.9% (1 in 10) |
+| Gold Ruby Amulet | 1 | 7.4% (1 in 13) |
+| Rune Platelegs | 1 | 2.5% (1 in 40) |
+| Phantasm Sword | 1 | 0.5% (1 in 202) |
 
 The chances are estimates and follow the rules under [Chance figures](#chance-figures).
 
