@@ -1,0 +1,60 @@
+---
+// The Mastery Guild's part of one thing's page (m2db/guild.py): a task's difficulty, skill and
+// chain; the skill a pet's trigger names; what a guild bonus's text says beyond its bonuses.
+import Section from './Section.astro';
+import Obj from './Obj.astro';
+import Skill from './Skill.astro';
+import { rewardHasMore } from '../lib/guild';
+import { num, plural } from '../lib/format';
+
+interface Props { guild: any; name: string }
+const { guild: g, name } = Astro.props;
+---
+{g?.kind === 'task' ? (
+  <Section id="guild" title="Mastery Guild" count={g.chain.length ? plural(g.chain.length, 'task') : null}>
+    <dl class="kv">
+      <dt>Difficulty</dt>
+      <dd>{g.difficulty ? <Fragment><Obj of={g.difficulty} />{g.base_points != null ? <span class="t-label"> · {plural(g.base_points, 'base point')}</span> : null}</Fragment> : <span class="text-muted">Not in the game's data</span>}</dd>
+      <dt>Skill</dt>
+      <dd>
+        {g.skill ? <Skill id={g.skill} name={g.skill_name} /> : <span class="text-muted">Not tied to a skill</span>}
+        {g.tie === 'goal' ? <span class="flag ml-2">worked out</span> : null}
+        <span class="t-label block" data-view="data">{g.tie_text}</span>
+      </dd>
+    </dl>
+    {g.chain.length ? (
+      <div class="mt-4">
+        <h3 class="t-key">Chain</h3>
+        <p class="t-label mb-2">Each task here names the one before it as its linked task.</p>
+        <ol class="plain">
+          {g.chain.map((c: any, i: number) => (
+            <li class="py-1">
+              <span class="t-label">{num(i + 1)}. </span>
+              {c.current ? <b aria-current="true">{c.name}</b> : <Obj of={c} />}
+              {c.difficulty ? <span class="t-label"> · {c.difficulty}, {plural(c.base_points, 'base point')}</span> : null}
+              {c.current ? <span class="t-label"> (this task)</span> : null}
+              {c.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    ) : <p class="t-label mt-3">Not part of a chain: {name} names no linked task and no task names it.</p>}
+  </Section>
+) : null}
+
+{g?.kind === 'pet' && g.trigger?.skill ? (
+  <Section id="pet-skill" title="Skill">
+    <p>Its trigger, {g.trigger.text.toLowerCase()}, names <Skill id={g.trigger.skill} name={g.trigger.skill_name} />.</p>
+    <p class="t-label mt-1">How the game turns the scale factor into a chance is in its code, not its data, so no chance is shown.</p>
+  </Section>
+) : null}
+
+{g?.kind === 'bonus' && rewardHasMore(g) ? (
+  <Section id="reward" title="Reward">
+    <ul class="plain">
+      {g.game_text.map((t: string) => <li class="py-1">{t} <span class="t-label">(the game's description)</span></li>)}
+      {g.coming_soon.map((t: string) => <li class="py-1 t-label">Marked coming soon in the game's text: {t}</li>)}
+    </ul>
+    {g.note ? <p class="t-label mt-1">{g.note}</p> : null}
+  </Section>
+) : null}

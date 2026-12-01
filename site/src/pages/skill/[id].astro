@@ -6,8 +6,10 @@ import Section from '../../components/Section.astro';
 import Obj from '../../components/Obj.astro';
 import Skill from '../../components/Skill.astro';
 import Rich from '../../components/Rich.astro';
+import Guild from '../../components/Guild.astro';
 import { readJson, skills } from '../../lib/data';
 import { num, plural, secs } from '../../lib/format';
+import { skillGuildToc } from '../../lib/guild';
 
 export function getStaticPaths() {
   return skills().map((s) => ({ params: { id: s.path.split('/')[1] }, props: { path: s.path } }));
@@ -26,6 +28,7 @@ const toc = [
   unlock.length ? { id: 'unlock', label: 'Unlock' } : null,
   here.length ? { id: 'by-level', label: 'Unlocks by level', count: num(here.length) } : null,
   elsewhere.length ? { id: 'elsewhere', label: 'Unlocks elsewhere', count: num(elsewhere.length) } : null,
+  ...skillGuildToc(d.guild),
   (d.enables || []).length || (d.enabled_by || []).length ? { id: 'connections', label: 'Connections' } : null,
 ].filter(Boolean) as { id: string; label: string; count?: string }[];
 ---
@@ -103,6 +106,8 @@ const toc = [
       </div>
     </Section>
   ) : null}
+
+  <Guild guild={d.guild} name={e.name} />
 
   {(d.enables || []).length || (d.enabled_by || []).length ? (
     <Section id="connections" title="Connections">
