@@ -1,0 +1,10 @@
+---
+// A link to a skill or system page.
+import { hrefSkill } from '../lib/data';
+
+interface Props { id: string | null; name?: string | null }
+const { id, name } = Astro.props;
+const to = id ? hrefSkill(id) : null;
+const label = name || (id ? id.split(':').pop() : '');
+---
+{to ? <a href={to}>{label}</a> : <span>{label}</span>}

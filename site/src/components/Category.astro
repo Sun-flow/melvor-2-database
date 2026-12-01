@@ -1,0 +1,169 @@
+---
+// One acquisition category (Recipes, Combat, Shop...) as a table. The category's own column
+// list, from m2db/labels.py, decides which cells appear.
+import Obj from './Obj.astro';
+import Skill from './Skill.astro';
+import Rich from './Rich.astro';
+import Chance from './Chance.astro';
+import HowToGet from './HowToGet.astro';
+import { num, qtyRange, secs } from '../lib/format';
+import { typeLabel } from '../lib/data';
+
+interface Props { group: any; rootUid: number; nested?: boolean }
+const { group, rootUid, nested = false } = Astro.props;
+const FILTER_FROM = 15;
+const CAP = 8;
+
+const options: any[] = group.options;
+const columns: { key: string; label: string }[] = group.columns;
+const Heading = nested ? 'h4' : 'h3';
+
+/** Columns a reader can sort by: the value to sort on, and whether highest comes first. */
+const SORTS: Record<string, { value: (o: any) => string | number | null; highFirst: boolean }> = {
+  source: { value: (o) => o.source.name.toLowerCase(), highFirst: false },
+  skill_level: { value: (o) => o.level, highFirst: false },
+  skill: { value: (o) => (o.skill || '').toLowerCase() || null, highFirst: false },
+  amount: { value: (o) => o.qty_max ?? o.qty_min, highFirst: true },
+  xp: { value: (o) => o.experience, highFirst: true },
+  time: { value: (o) => o.interval, highFirst: false },
+  chance: { value: (o) => o.chance_estimate, highFirst: true },
+  limit: { value: (o) => o.buy_limit, highFirst: true },
+};
+const sortable = columns.filter((c) => SORTS[c.key]);
+const numeric = new Set(['amount', 'xp', 'time', 'limit']);
+
+const searchText = (o: any): string =>
+  [o.source.name, o.skill, typeLabel(o.source.type), o.list_name, o.description,
+    ...(o.locations || []).map((l: any) => l.name),
+    ...(o.inputs || []).map((i: any) => i.item?.name),
+    ...(o.price || []).map((c: any) => c.currency),
+    ...(o.other_requirements || []).map((r: any) => r.text),
+    o.act?.name].filter(Boolean).join(' ').toLowerCase();
+
+const sortAttrs = (o: any): Record<string, string> =>
+  Object.fromEntries(sortable.map((c) => {
+    const v = SORTS[c.key].value(o);
+    return ['data-sort-' + c.key, v == null ? '' : String(v)];
+  }));
+
+/** A cell with nothing to say is left out of a phone card, but kept as an empty table cell. */
+const isBlank = (key: string, o: any): boolean => {
+  switch (key) {
+    case 'skill_level': case 'skill': return !o.skill_entity;
+    case 'xp': return o.experience == null;
+    case 'time': return o.interval == null;
+    case 'amount': return o.qty_min == null && o.qty_max == null;
+    case 'limit': return o.buy_limit == null;
+    case 'requirements': return !(o.other_requirements || []).length;
+    case 'description': return !o.description;
+    case 'list': return !o.list_name;
+    case 'ingredients': return !(o.inputs || []).length && !(o.automation_inputs || []).length && !(o.price || []).length;
+    case 'cost': return !(o.inputs || []).length && !(o.price || []).length;
+    case 'zone': return !(o.locations || []).length;
+    case 'act': return !o.act;
+    default: return false;
+  }
+};
+const hasChance = columns.some((c) => c.key === 'chance');
+---
+<div class={nested ? 'mt-6 border-l-2 border-divider pl-4' : 'mt-6'} id={'cat-' + group.key} tabindex="-1" data-tools>
+  <Heading class="t-key">
+    {group.label}<span class="t-label ml-2">{num(group.count)}</span>
+    <code class="t-label ml-2" data-view="data">{group.key}</code>
+  </Heading>
+  <p class="t-label mb-3">{group.blurb}{options.length > 1 && hasChance ? ' Most likely first.' : ''}</p>
+
+  {options.length > 1 ? (
+    <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+      {sortable.length ? (
+        <label class="t-label flex flex-col gap-1">Sort by
+          <select data-sort class="btn tap justify-start">
+            <option value="">{hasChance ? 'Most likely first' : 'Page order'}</option>
+            {sortable.map((c) => (
+              <option value={c.key + ':' + (SORTS[c.key].highFirst ? 'desc' : 'asc')}>
+                {c.label}{SORTS[c.key].highFirst ? ', highest first' : ', lowest first'}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {options.length >= FILTER_FROM ? (
+        <label class="t-label flex flex-col gap-1">Filter these {num(options.length)}
+          <input type="search" data-filter class="field tap justify-start" />
+        </label>
+      ) : null}
+      <p class="t-label" role="status" aria-live="polite" data-status></p>
+    </div>
+  ) : null}
+
+  <table class="dt">
+    <caption class="sr-only">{group.label}: where this item comes from</caption>
+    <thead>
+      <tr>
+        {columns.map((c) => <th scope="col" class={numeric.has(c.key) ? 'num' : undefined}>{c.label}</th>)}
+        <th scope="col" data-view="data">Found at</th>
+      </tr>
+    </thead>
+    <tbody>
+      {options.map((o) => (
+        <tr data-text={searchText(o)} {...sortAttrs(o)}>
+          {columns.map((c) => (
+            <td data-label={c.label}
+              class:list={[c.key === 'source' && 'lead', numeric.has(c.key) && 'md:text-right md:tabular-nums', isBlank(c.key, o) && 'blank']}>
+              {c.key === 'source' ? (
+                <Fragment>
+                  <Obj of={o.source} />
+                  {o.listed ? null : <span class="flag ml-2">not reachable in the game</span>}
+                </Fragment>
+              ) : c.key === 'skill_level' ? (
+                o.skill_entity ? <Fragment><Skill id={o.skill_entity} name={o.skill} />{o.level != null ? ' level ' + num(o.level) : ''}</Fragment> : null
+              ) : c.key === 'skill' ? (
+                o.skill_entity ? <Skill id={o.skill_entity} name={o.skill} /> : null
+              ) : c.key === 'ingredients' || c.key === 'cost' ? (
+                isBlank(c.key, o) ? <span class="text-muted">—</span> : (
+                  <Fragment>
+                    <ul class="plain">
+                      {(o.price || []).map((p: any) => <li><span class="whitespace-nowrap">{qtyRange(p.qty_min, p.qty_max)}</span>{' '}<Obj of={{ uid: p.currency_uid, name: p.currency }} /></li>)}
+                      {(o.inputs || []).map((i: any) => (
+                        <li><span class="whitespace-nowrap">{num(i.quantity)} ×</span>{' '}<Obj of={i.item} />{i.item?.uid === rootUid ? <span class="t-label"> (this item)</span> : i.item ? <HowToGet item={i.item} /> : null}</li>
+                      ))}
+                    </ul>
+                    {c.key === 'ingredients' && (o.automation_inputs || []).length ? (
+                      <ul class="plain mt-1">
+                        <li class="t-label">to automate</li>
+                        {o.automation_inputs.map((i: any) => <li><span class="whitespace-nowrap">{num(i.quantity)} ×</span>{' '}<Obj of={i.item} /></li>)}
+                      </ul>
+                    ) : null}
+                  </Fragment>
+                )
+              ) : c.key === 'amount' ? qtyRange(o.qty_min, o.qty_max)
+              : c.key === 'xp' ? (o.experience != null ? num(o.experience) : '')
+              : c.key === 'time' ? (o.interval != null ? secs(o.interval) : '')
+              : c.key === 'chance' ? <Chance row={o} about={o.source.name} />
+              : c.key === 'zone' ? (
+                (o.locations || []).length ? (
+                  <ul class="plain">{o.locations.map((l: any) => <li><Obj of={l} kind /></li>)}</ul>
+                ) : <span class="text-muted">—</span>
+              ) : c.key === 'description' ? o.description
+              : c.key === 'limit' ? (
+                o.buy_limit == null ? '' : <Fragment>{num(o.buy_limit)}{o.buy_limit === 0 ? <span class="t-label"> (as written)</span> : null}</Fragment>
+              ) : c.key === 'requirements' ? (
+                <ul class="plain">{(o.other_requirements || []).map((r: any) => <li>{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /></li>)}</ul>
+              ) : c.key === 'list' ? (
+                <Fragment>{o.list_name}{o.list_label || o.detail ? <code class="t-label" data-view="data"> {o.list_label || o.detail}</code> : null}</Fragment>
+              ) : c.key === 'origin' ? (
+                <Fragment>
+                  {(o.origin || []).length ? o.origin.map((x: any) => x.label).join(', ') : <span class="text-muted">No source in the game's data</span>}
+                </Fragment>
+              ) : c.key === 'act' ? (o.act ? <Obj of={o.act} /> : null)
+              : null}
+            </td>
+          ))}
+          <td data-label="Found at" data-view="data"><code class="t-label break-all">{o.json_path}</code></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  {options.length > CAP ? <button type="button" class="btn tap" data-more data-controls hidden></button> : null}
+  <slot />
+</div>

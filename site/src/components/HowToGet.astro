@@ -1,0 +1,27 @@
+---
+// Beside an ingredient: a small disclosure with the short answer to "how do I get this one?".
+import Rich from './Rich.astro';
+import { headlineOf, hrefUid } from '../lib/data';
+import { num } from '../lib/format';
+
+interface Props { item: { uid: number; name: string } }
+const { item } = Astro.props;
+const answer = headlineOf(item.uid);
+const to = hrefUid(item.uid);
+---
+{answer ? (
+  <details class="why how">
+    <summary class="tap gap-1"><span class="q" aria-hidden="true">?</span><span class="sr-only">How to get {item.name}</span></summary>
+    <div class="panel">
+      <p class="t-label">How to get {item.name}</p>
+      {answer.unknown ? <p><span class="flag">unknown: nothing in the game's data produces it</span></p> : (
+        <ul class="plain">
+          {answer.lines.map((x) => (
+            <li class="py-0.5"><span class="t-label mr-2">{x.label}</span><Rich parts={x.parts} text={x.text} />{x.more ? <span class="t-label"> +{num(x.more)} more</span> : null}</li>
+          ))}
+        </ul>
+      )}
+      {to ? <p class="mt-1"><a href={to}>Everything about {item.name}</a></p> : null}
+    </div>
+  </details>
+) : null}

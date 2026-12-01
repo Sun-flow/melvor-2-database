@@ -1,0 +1,114 @@
+"""Write everything the pages need as JSON files, for a site with no server.
+
+Usage:  python -m m2db.export [--db data/melvor2.db] [--out data/export]
+
+The files hold exactly what the local server's API returns, so both read from one set of
+functions in m2db.server. The static site (site/) builds its pages from this folder.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+import time
+
+from . import server
+
+TREE_DEPTH = 2
+LINK_LIMIT = 2000
+
+
+def kebab(text):
+    """CamelCase or snake_case to lowercase-kebab-case, for file names and addresses."""
+    text = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", "-", text)
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def page_paths(rows):
+    """One address per thing: <type>/<id>, with the uid appended only if two would clash."""
+    taken, paths = {}, {}
+    for r in rows:
+        path = f"{kebab(r['type'])}/{kebab(r['id'])}"
+        if path in taken:
+            path = f"{path}-{r['uid']}"
+        taken[path] = r["uid"]
+        paths[r["uid"]] = path
+    return paths
+
+
+def write(out, rel, data):
+    full = os.path.join(out, rel)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def export_index(out):
+    rows = server.q(f"""SELECT {server.SUMMARY}, o.description, o.name_is_id,
+                               coalesce(o.about_entity, o.entity) AS activity
+                        FROM objects o ORDER BY o.uid""")
+    paths = page_paths(rows)
+    for r in rows:
+        r["path"] = paths[r["uid"]]
+    write(out, "index.json", rows)
+    return rows
+
+
+def export_object(out, row):
+    uid = row["uid"]
+    page = server.api_object(uid)
+    page["path"] = row["path"]
+    if row["type"] == "Item":
+        page["guide"] = server.api_item_guide(uid)
+        page["uses"] = server.api_item_uses(uid)
+        page["tree"] = server.item_tree(uid, TREE_DEPTH)
+    write(out, f"object/{uid}.json", page)
+
+
+def export_skill(out, entity):
+    eid = entity["id"]
+    page = server.api_skill(eid)
+    page["progression"] = server.api_skill_progression(eid)
+    page["links_out"] = server.api_skill_links(eid, {"direction": "out", "limit": LINK_LIMIT})
+    page["links_in"] = server.api_skill_links(eid, {"direction": "in", "limit": LINK_LIMIT})
+    write(out, f"skill/{kebab(eid.split(':')[-1])}.json", page)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--db", default=os.path.join("data", "melvor2.db"))
+    ap.add_argument("--out", default=os.path.join("data", "export"))
+    ap.add_argument("--limit", type=int, default=0, help="export only the first N things (for a quick try)")
+    args = ap.parse_args(argv)
+    server.DB_PATH = os.path.abspath(args.db).replace("\\", "/")
+    if not os.path.isfile(server.DB_PATH):
+        sys.exit(f"{server.DB_PATH} not found. Run:  python -m m2db.build")
+
+    started = time.time()
+    if os.path.isdir(args.out):
+        shutil.rmtree(args.out)
+    index = export_index(args.out)
+    write(args.out, "meta.json", server.api_meta({}))
+    write(args.out, "labels.json", server.api_labels({}))
+    write(args.out, "quality.json", server.api_quality({}))
+    write(args.out, "graph-skills.json", server.api_graph_skills({}))
+    skills = server.api_skills({})
+    for e in skills["entities"]:
+        e["path"] = "skill/" + kebab(e["id"].split(":")[-1])
+        export_skill(args.out, e)
+    write(args.out, "skills.json", skills)
+
+    todo = index[:args.limit] if args.limit else index
+    for n, row in enumerate(todo, 1):
+        export_object(args.out, row)
+        if n % 2000 == 0:
+            print(f"  {n:,} of {len(todo):,}")
+    print(f"Exported {len(todo):,} things and {len(skills['entities'])} skills and systems "
+          f"to {args.out} in {time.time() - started:.0f}s")
+
+
+if __name__ == "__main__":
+    main()

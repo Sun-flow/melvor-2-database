@@ -1,0 +1,30 @@
+---
+// Skills and the game's other systems.
+import Layout from '../../layouts/Layout.astro';
+import { href, skills } from '../../lib/data';
+import { num } from '../../lib/format';
+
+const all = skills();
+const groups = [
+  { id: 'skills', title: 'Skills', rows: all.filter((s) => s.is_skill) },
+  { id: 'systems', title: 'Other systems', rows: all.filter((s) => !s.is_skill) },
+];
+---
+<Layout title="Skills" current="skills" toc={groups.map((g) => ({ id: g.id, label: g.title, count: num(g.rows.length) }))}>
+  <h1 class="t-title">Skills</h1>
+  {groups.map((g) => (
+    <section aria-labelledby={g.id} class="mt-8">
+      <h2 id={g.id} tabindex="-1" class="t-section mb-3">{g.title}<span class="t-label ml-2">{num(g.rows.length)}</span></h2>
+      <ul class="plain grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
+        {g.rows.map((s) => (
+          <li>
+            <a href={href(s.path)} class="entry">
+              <b class="t-key">{s.name}</b>
+              <span class="t-label block">{num(s.object_count)} things</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Layout>

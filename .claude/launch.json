@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "m2db.server", "--port", "8765"],
       "port": 8765
+    },
+    {
+      "name": "melvor2-site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["site/node_modules/astro/bin/astro.mjs", "preview", "--root", "site", "--port", "4321"],
+      "port": 4321
     }
   ]
 }

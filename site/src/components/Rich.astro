@@ -1,0 +1,12 @@
+---
+// A sentence the explorer wrote, as parts: plain text, links to things, links to skills.
+import { hrefUid, hrefSkill, type Part } from '../lib/data';
+
+interface Props { parts?: Part[] | null; text?: string | null }
+const { parts, text } = Astro.props;
+const linked = (parts || []).map((p) => ({
+  t: p.t,
+  to: p.uid != null ? hrefUid(p.uid) : p.entity ? hrefSkill(p.entity) : null,
+}));
+---
+{linked.length ? linked.map((p) => (p.to ? <a href={p.to}>{p.t}</a> : <Fragment>{p.t}</Fragment>)) : text}

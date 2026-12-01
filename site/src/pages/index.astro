@@ -1,0 +1,48 @@
+---
+// Home: what the explorer is, and the ways in.
+import Layout from '../layouts/Layout.astro';
+import { href, index, skills } from '../lib/data';
+import { num } from '../lib/format';
+
+const rows = index();
+const count = (type: string) => rows.filter((r) => r.type === type).length;
+const all = skills();
+const trainable = all.filter((s) => s.is_skill);
+const systems = all.filter((s) => !s.is_skill);
+const entries = [
+  { to: href('items'), title: 'Browse items', n: count('Item'), what: 'Every item, and how to get it.' },
+  { to: href('monsters'), title: 'Browse monsters', n: count('Enemy'), what: 'What each monster drops and where it is found.' },
+  { to: href('skills'), title: 'Browse skills', n: trainable.length, what: 'What each level unlocks, and how skills connect.' },
+  { to: href('shop'), title: 'Browse the shop', n: count('ShopPurchase'), what: 'What can be bought, and what each purchase needs.' },
+];
+---
+<Layout current="home">
+  <div class="mx-auto max-w-[54rem]">
+    <h1 class="t-title mt-4">Melvor Idle 2 Explorer</h1>
+    <p class="mt-2">Look up how to get an item, what a skill unlocks, and what a monster drops. Search from the box at the top, or start below.</p>
+
+    <ul class="plain mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+      {entries.map((e) => (
+        <li>
+          <a href={e.to} class="entry">
+            <span class="flex items-baseline justify-between gap-2"><b class="t-key">{e.title}</b><span class="t-label tabular-nums">{num(e.n)}</span></span>
+            <span class="t-label">{e.what}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <section aria-labelledby="home-skills" class="mt-8">
+      <h2 id="home-skills" class="t-section mb-3">Skills<span class="t-label ml-2">{num(trainable.length)}</span></h2>
+      <ul class="plain grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
+        {trainable.map((s) => <li><a href={href(s.path)} class="entry tap justify-start">{s.name}</a></li>)}
+      </ul>
+    </section>
+    <section aria-labelledby="home-systems" class="mt-8">
+      <h2 id="home-systems" class="t-section mb-3">Other systems<span class="t-label ml-2">{num(systems.length)}</span></h2>
+      <ul class="plain grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
+        {systems.map((s) => <li><a href={href(s.path)} class="entry tap justify-start">{s.name}</a></li>)}
+      </ul>
+    </section>
+  </div>
+</Layout>
