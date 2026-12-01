@@ -1,7 +1,7 @@
 // Which things match what was typed, best first. Pure: no page access.
 
-/** One searchable thing: name, kind label, page path, skill or system it is part of, flags. */
-export interface Entry { n: string; k: string; p: string; e?: string; f?: number }
+/** One searchable thing: name, kind label, page path, skill or system it is part of, flags, picture file. */
+export interface Entry { n: string; k: string; p: string; e?: string; f?: number; i?: string }
 
 // Flags: 1 = an item, 2 = a monster, 4 = the explorer composed the name.
 const ITEM = 1, MONSTER = 2, COMPOSED = 4;

@@ -10,7 +10,8 @@ import Rich from '../../components/Rich.astro';
 import Refs from '../../components/Refs.astro';
 import Tree from '../../components/Tree.astro';
 import CombatSections from '../../components/CombatSections.astro';
-import { bonusOfModifier, href, index, readObject, typeLabel, wanted } from '../../lib/data';
+import Pic from '../../components/Pic.astro';
+import { bonusOfModifier, href, imageOf, index, readObject, typeLabel, wanted } from '../../lib/data';
 import { num, plural, qtyRange, splitWords } from '../../lib/format';
 
 export function getStaticPaths() {
@@ -76,6 +77,9 @@ const facts = [
 const hasStats = !!combat?.stats;
 const hasAttacks = !!(monsterAttacks && (monsterAttacks.specials.length || monsterAttacks.normal)) || itemAttacks.length > 0 || passives.length > 0;
 
+const picture = imageOf(o.uid);
+const pictureSize = picture ? Math.min(d.monster ? 192 : 96, Math.max(picture.w, picture.h)) : 0;
+
 const outputLabel = d.monster ? 'Drops' : 'Output';
 const combatToc = [
   hasStats ? { id: 'stats', label: 'Stats' } : null,
@@ -101,13 +105,18 @@ const toc = [
 ].filter(Boolean) as { id: string; label: string; count?: string; dataOnly?: boolean }[];
 ---
 <Layout title={o.name} toc={toc}>
-  <h1 class="t-title">{o.name}</h1>
-  <p class="t-label mt-1">
-    {typeLabel(o.type)}{o.entity_name ? ' · ' : ''}{o.entity ? <Skill id={o.entity} name={o.entity_name} /> : null}
-    {o.name_is_id === 2 ? <span> · name written by the explorer</span> : null}
-    {o.in_game ? null : <span class="flag ml-2">not reachable in the game</span>}
-    <code data-view="data"> {o.ref}</code>
-  </p>
+  <div class="pagehead">
+    {picture ? <Pic image={picture} size={pictureSize} full class="pagehead-pic" /> : null}
+    <div class="min-w-0">
+      <h1 class="t-title">{o.name}</h1>
+      <p class="t-label mt-1">
+        {typeLabel(o.type)}{o.entity_name ? ' · ' : ''}{o.entity ? <Skill id={o.entity} name={o.entity_name} /> : null}
+        {o.name_is_id === 2 ? <span> · name written by the explorer</span> : null}
+        {o.in_game ? null : <span class="flag ml-2">not reachable in the game</span>}
+        <code data-view="data"> {o.ref}</code>
+      </p>
+    </div>
+  </div>
   {o.description ? <p class="mt-3">{o.description}</p> : null}
 
   {features.length || monsterFacts.length || o.about_entity || facts.length || combat?.food ? (
@@ -218,7 +227,7 @@ const toc = [
             <tbody>
               {d.produces.map((p: any) => (
                 <tr data-text={p.name.toLowerCase()}>
-                  <td class="lead" data-label="Item"><Obj of={p} /></td>
+                  <td class="lead" data-label="Item"><Obj of={p} icon /></td>
                   <td data-label="Chance"><Chance row={p} about={p.name} /></td>
                   <td data-label="Amount" class="md:text-right md:tabular-nums">{qtyRange(p.qty_min, p.qty_max)}</td>
                 </tr>
@@ -235,7 +244,7 @@ const toc = [
     <Section id="costs" title="Costs" count={num((d.consumes || []).length + costs.length)}>
       <ul class="plain">
         {costs.map((c: any) => <li class="py-1">{qtyRange(c.qty_min, c.qty_max)}{' '}<Obj of={{ uid: c.currency_uid, name: c.currency }} /></li>)}
-        {(d.consumes || []).map((c: any) => <li class="py-1">{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c} /></li>)}
+        {(d.consumes || []).map((c: any) => <li class="py-1">{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c} icon /></li>)}
       </ul>
     </Section>
   ) : null}
@@ -269,7 +278,7 @@ const toc = [
             <tbody>
               {g.rows.map((r: any) => (
                 <tr data-text={(r.name + ' ' + (r.activity_name || '')).toLowerCase()}>
-                  <td class="lead" data-label="Used by"><Obj of={r} /></td>
+                  <td class="lead" data-label="Used by"><Obj of={r} icon /></td>
                   <td data-label="Used in" class:list={[!(r.activity || r.entity) && 'blank']}>
                     {r.activity ? <Skill id={r.activity} name={r.activity_name} /> : r.entity ? <Skill id={r.entity} name={r.entity_name} /> : null}
                   </td>

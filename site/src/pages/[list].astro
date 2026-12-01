@@ -1,6 +1,7 @@
 ---
 // A list of every thing of one kind, by name, with a filter: items, monsters, shop purchases.
 import Layout from '../layouts/Layout.astro';
+import Pic from '../components/Pic.astro';
 import { href, index } from '../lib/data';
 import { num } from '../lib/format';
 
@@ -33,7 +34,7 @@ const anyDescription = rows.some((r) => r.description);
         {rows.map((r) => (
           <tr data-text={r.name.toLowerCase()}>
             <td class="lead" data-label={column}>
-              <a href={href(r.path)}>{r.name}</a>
+              <Pic image={r.image} size={24} class="pic-inline" /><a href={href(r.path)}>{r.name}</a>
               {r.registered ? null : <span class="flag ml-2" data-view="data">not reachable in the game</span>}
             </td>
             {anyDescription ? <td data-label="Description" class:list={[!r.description && 'blank']}>{r.description}</td> : null}

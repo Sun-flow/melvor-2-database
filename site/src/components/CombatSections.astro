@@ -63,7 +63,7 @@ const hasAttacks = !!(monsterAttacks && (monsterAttacks.specials.length || monst
           ))}
           <p class="t-label mt-2">Items in the set</p>
           <ul class="plain">
-            {s.items.map((it: any) => <li>{it.uid === o.uid ? <b>{it.name}</b> : <Obj of={it} />}{it.uid === o.uid ? <span class="t-label"> (this item)</span> : null}</li>)}
+            {s.items.map((it: any) => <li>{it.uid === o.uid ? <b>{it.name}</b> : <Obj of={it} icon />}{it.uid === o.uid ? <span class="t-label"> (this item)</span> : null}</li>)}
           </ul>
         </div>
       ))}
