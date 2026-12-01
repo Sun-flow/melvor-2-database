@@ -27,7 +27,27 @@ While working on one kind of page, build only that kind:
 M2_ONLY=item npm run build
 ```
 
-To build for a sub-folder address, such as GitHub Pages, set `M2_BASE=/melvor-2-database`.
+## Publish it to GitHub Pages
+
+The live site is https://sun-flow.github.io/melvor-2-database/. From the repository root:
+
+```
+python -m m2db.publish
+```
+
+GitHub cannot build the site, because the build starts from the game's install. So this
+command builds it here for the Pages address into `site/dist-pages/`, pushes those files
+to the `site-dist` branch as a single commit, and starts the "Deploy site to GitHub Pages"
+workflow (`.github/workflows/deploy-pages.yml`), which publishes that branch.
+
+- `--build-only` builds `site/dist-pages/` and pushes nothing.
+- `--skip-export` reuses `data/export/` as it is.
+- To look at the Pages build before publishing, run the `melvor2-site-pages` preview and
+  open http://localhost:4322/melvor-2-database/. Astro runs one preview per project, so stop
+  the ordinary preview first.
+
+Do not set `M2_BASE` by hand in Git Bash on Windows: it rewrites a value that starts with
+`/` into a file path. The publish command sets it safely.
 
 ## What is here
 
