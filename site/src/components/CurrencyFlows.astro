@@ -1,0 +1,55 @@
+---
+// Where a currency is earned and where it is spent (m2db/reverse.py), one table per kind of
+// source, largest amount first.
+import Section from './Section.astro';
+import Obj from './Obj.astro';
+import { num, qtyRange } from '../lib/format';
+
+interface Props { flows: any; name: string }
+const { flows, name } = Astro.props;
+const FILTER_FROM = 15;
+const sides = [
+  { id: 'earned', title: 'Earned from', total: flows.earned_total, groups: flows.earned, head: 'Source' },
+  { id: 'spent', title: 'Spent on', total: flows.spent_total, groups: flows.spent, head: 'Spent on' },
+].filter((s) => s.groups.length);
+---
+{sides.map((s) => (
+  <Section id={s.id} title={s.title} count={num(s.total)}>
+    <ul class="plain mb-2">
+      {s.groups.map((g: any) => <li><a href={'#' + g.key}>{g.label}</a><span class="t-label ml-2">{num(g.count)}</span></li>)}
+    </ul>
+    {s.groups.map((g: any) => (
+      <div class="mt-6" id={g.key} tabindex="-1" data-tools>
+        <h3 class="t-key">{g.label}<span class="t-label ml-2">{num(g.count)}</span></h3>
+        {g.note ? <p class="t-label mb-3">{g.note}</p> : null}
+        {g.rows.length >= FILTER_FROM ? (
+          <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+            <label class="t-label flex flex-col gap-1">Filter these {num(g.rows.length)}
+              <input type="search" data-filter class="field tap justify-start" />
+            </label>
+            <p class="t-label" role="status" aria-live="polite" data-status></p>
+          </div>
+        ) : null}
+        <table class="dt">
+          <caption class="sr-only">{g.label}: {s.title.toLowerCase()} {name}</caption>
+          <thead><tr><th scope="col">{s.head}</th><th scope="col" class="num">Amount</th><th scope="col" data-view="data">Found at</th></tr></thead>
+          <tbody>
+            {g.rows.map((r: any) => (
+              <tr data-text={r.name.toLowerCase()}>
+                <td class="lead" data-label={s.head}>
+                  <Obj of={r} icon />
+                  {r.registered ? null : <span class="flag ml-2" data-view="data">not reachable in the game</span>}
+                </td>
+                <td data-label="Amount" class="md:text-right md:tabular-nums">
+                  {r.amount_unknown ? <span class="text-muted">Unknown: not in the game's data</span> : qtyRange(r.qty_min, r.qty_max)}
+                </td>
+                <td data-label="Found at" data-view="data"><code class="t-label break-all">{r.json_path}</code></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {g.rows.length > 8 ? <button type="button" class="btn tap" data-more data-controls hidden></button> : null}
+      </div>
+    ))}
+  </Section>
+))}

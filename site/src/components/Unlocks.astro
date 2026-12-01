@@ -1,0 +1,72 @@
+---
+// Things whose requirements name this thing (m2db/reverse.py). First the things it gates, then,
+// each under its own heading, requirements for something besides using the thing (to automate
+// it, for it to be shown).
+import Section from './Section.astro';
+import Obj from './Obj.astro';
+import Rich from './Rich.astro';
+import { num } from '../lib/format';
+
+interface Props { unlocks: any; name: string }
+const { unlocks, name } = Astro.props;
+const FILTER_FROM = 15;
+const groups = [
+  ...(unlocks.gating.length ? [{ field: null, label: null, rows: unlocks.gating }] : []),
+  ...unlocks.other,
+];
+const textOf = (e: any) => [e.thing?.name, ...e.requirements.map((r: any) => r.text), ...e.gives.map((g: any) => g.text)]
+  .filter(Boolean).join(' ').toLowerCase();
+---
+{unlocks.total ? (
+  <Section id="unlocks" title="Unlocks" count={num(unlocks.total)}>
+    <p class="t-label mb-2">Things whose requirements name {name}, with each requirement as the Requirements list on that thing's page has it.</p>
+    {groups.map((g: any) => {
+      const anyGives = g.rows.some((e: any) => e.gives.length);
+      return (
+        <div class={g.label ? 'mt-6' : undefined} data-tools>
+          {g.label ? <h3 class="t-key">{g.label}<span class="t-label ml-2">{num(g.rows.length)}</span><code class="t-label ml-2" data-view="data">{g.field}</code></h3> : null}
+          {g.rows.length >= FILTER_FROM ? (
+            <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+              <label class="t-label flex flex-col gap-1">Filter these {num(g.rows.length)}
+                <input type="search" data-filter class="field tap justify-start" />
+              </label>
+              <p class="t-label" role="status" aria-live="polite" data-status></p>
+            </div>
+          ) : null}
+          <table class="dt">
+            <caption class="sr-only">{g.label || 'Unlocks'}: things whose requirements name {name}</caption>
+            <thead><tr><th scope="col">Thing</th><th scope="col">Requirement</th>{anyGives ? <th scope="col">Gives</th> : null}</tr></thead>
+            <tbody>
+              {g.rows.map((e: any) => (
+                <tr data-text={textOf(e)}>
+                  <td class="lead" data-label="Thing">
+                    <Obj of={e.thing} icon kind />
+                    {e.thing && !e.thing.registered ? <span class="flag ml-2" data-view="data">not reachable in the game</span> : null}
+                  </td>
+                  <td data-label="Requirement">
+                    <ul class="plain">
+                      {e.requirements.map((r: any) => (
+                        <li>{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /><code class="t-label" data-view="data"> {r.field}</code></li>
+                      ))}
+                    </ul>
+                  </td>
+                  {anyGives ? (
+                    <td data-label="Gives" class:list={[!e.gives.length && 'blank']}>
+                      {e.gives.length ? (
+                        <ul class="plain">
+                          {e.gives.map((m: any) => <li><Rich parts={m.parts} text={m.text} /></li>)}
+                          {e.gives_more ? <li class="t-label">and {num(e.gives_more)} more</li> : null}
+                        </ul>
+                      ) : null}
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {g.rows.length > 8 ? <button type="button" class="btn tap" data-more data-controls hidden></button> : null}
+        </div>
+      );
+    })}
+  </Section>
+) : null}
