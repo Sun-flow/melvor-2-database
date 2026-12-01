@@ -150,6 +150,8 @@ def bonus_label(stat_name: str, combat_stat: str | None = None) -> str:
     return text + (" %" if percent else "")
 
 
+# Columns run from what is needed to what is gained: who or what, the skill and other needs,
+# the cost, then the chance and amount.
 # Where a player gets an item, as categories. Each category has its own row shape
 # (`columns`), because a recipe, a monster and a shop entry need different facts shown.
 def col(key, label):
@@ -163,8 +165,8 @@ CATEGORIES = [
                  col("amount", "Makes"), col("xp", "XP"), col("time", "Time")]},
     {"key": "upgrading", "label": "Upgrading", "source_label": "Upgrade",
      "blurb": "Upgrades that turn another item into this one.",
-     "columns": [col("source", "Upgrade"), col("ingredients", "Materials"), col("amount", "Makes"),
-                 col("requirements", "Needs")]},
+     "columns": [col("source", "Upgrade"), col("requirements", "Needs"), col("ingredients", "Materials"),
+                 col("amount", "Makes")]},
     {"key": "farming", "label": "Farming", "source_label": "Crop",
      "blurb": "Crops that grow into this item. Planting has a cost, and the crop then grows on its own.",
      "columns": [col("source", "Crop"), col("skill_level", "Skill"), col("ingredients", "Planting cost"),
@@ -187,12 +189,12 @@ CATEGORIES = [
                  col("amount", "Amount")]},
     {"key": "dungeon", "label": "Dungeon rewards", "source_label": "Dungeon", "parent": "combat",
      "blurb": "Dungeons that give this item for completing them.",
-     "columns": [col("source", "Dungeon"), col("chance", "Chance per completion"), col("amount", "Amount"),
-                 col("requirements", "Needs")]},
+     "columns": [col("source", "Dungeon"), col("requirements", "Needs"), col("chance", "Chance per completion"),
+                 col("amount", "Amount")]},
     {"key": "shop", "label": "Shop", "source_label": "Purchase",
      "blurb": "Shop purchases that include this item.",
-     "columns": [col("source", "Purchase"), col("cost", "Cost"), col("amount", "Amount"),
-                 col("description", "Description"), col("limit", "Buy limit"), col("requirements", "Needs")]},
+     "columns": [col("source", "Purchase"), col("requirements", "Needs"), col("cost", "Cost"),
+                 col("amount", "Amount"), col("description", "Description"), col("limit", "Buy limit")]},
     {"key": "container", "label": "Containers", "source_label": "Container",
      "blurb": "Items that can be opened and may contain this one.",
      "columns": [col("source", "Container"), col("chance", "Chance per open"), col("amount", "Amount"),
@@ -202,12 +204,12 @@ CATEGORIES = [
      "columns": [col("source", "Quest"), col("act", "Quest category"), col("amount", "Amount")]},
     {"key": "event", "label": "Random events", "source_label": "Event",
      "blurb": "Events that can happen while training a skill and hand out this item.",
-     "columns": [col("source", "Event"), col("skill", "Skill"), col("chance", "Chance per action"), col("amount", "Amount"),
-                 col("requirements", "Needs")]},
+     "columns": [col("source", "Event"), col("skill", "Skill"), col("requirements", "Needs"),
+                 col("chance", "Chance per action"), col("amount", "Amount")]},
     {"key": "reward_mode", "label": "Skill reward modes", "source_label": "Mode",
      "blurb": "Reward modes of a skill that can pay out this item.",
-     "columns": [col("source", "Mode"), col("skill", "Skill"), col("chance", "Chance per action"), col("amount", "Amount"),
-                 col("requirements", "Needs")]},
+     "columns": [col("source", "Mode"), col("skill", "Skill"), col("requirements", "Needs"),
+                 col("chance", "Chance per action"), col("amount", "Amount")]},
 ]
 CATEGORY_BY_KEY = {c["key"]: c for c in CATEGORIES}
 

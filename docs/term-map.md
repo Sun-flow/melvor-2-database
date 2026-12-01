@@ -18,7 +18,7 @@ lists in `m2db/termmap.py`.
    * **Recipes** `[ method = craft: a *Recipe with Ingredients.Items (except FarmingRecipe) -> Recipes ]`
       * row: Recipe | Skill | Ingredients | Makes | XP | Time
    * **Upgrading** `[ method = upgrade: ItemUpgrade.UpgradedItem -> Upgrading ]`
-      * row: Upgrade | Materials | Makes | Needs
+      * row: Upgrade | Needs | Materials | Makes
    * **Farming** `[ method = craft on a FarmingRecipe -> Farming ]`
       * row: Crop | Skill | Planting cost | Harvest | XP
    * **Ranching** `[ method = skill_action on a RanchingAnimal -> Ranching ]`
@@ -30,17 +30,17 @@ lists in `m2db/termmap.py`.
    * **Combat** `[ method = monster_drop: Enemy.Drops -> Combat ]`
       * row: Monster | Area | Chance per kill | Amount
       * **Dungeon rewards** `[ method = dungeon_reward: Dungeon.Rewards -> Dungeon rewards ]`
-         * row: Dungeon | Chance per completion | Amount | Needs
+         * row: Dungeon | Needs | Chance per completion | Amount
    * **Shop** `[ method = shop: ShopPurchase.Provides.Items -> Shop ]`
-      * row: Purchase | Cost | Amount | Description | Buy limit | Needs
+      * row: Purchase | Needs | Cost | Amount | Description | Buy limit
    * **Containers** `[ method = open_container: Item with the Openable capability -> Containers ]`
       * row: Container | Chance per open | Amount | Comes from
    * **Quest rewards** `[ method = quest_reward: Quest.Rewards.Items -> Quest rewards ]`
       * row: Quest | Quest category | Amount
    * **Random events** `[ method = event: AstrologyItemEvent, FiremakingEvent -> Random events ]`
-      * row: Event | Skill | Chance per action | Amount | Needs
+      * row: Event | Skill | Needs | Chance per action | Amount
    * **Skill reward modes** `[ method = reward_mode: SacrificialAnvilRewardMode, AstralOfferingsRewardMode -> Skill reward modes ]`
-      * row: Mode | Skill | Chance per action | Amount | Needs
+      * row: Mode | Skill | Needs | Chance per action | Amount
 
 Names for the list an item sits in inside its source (first part of `item_sources.detail`), shown in the "Given as" column:
 
