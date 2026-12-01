@@ -1,0 +1,166 @@
+---
+// One comparison: a row per thing, a column per figure the group states. Sort, filter, pick
+// lists and a column picker sit above it. On a phone each row is a card whose figures sit two
+// to a line; the column picker decides which figures a card shows. From 768px it is a table
+// under a two-row header (the game's stat categories over their stats), in a box that scrolls
+// sideways when more columns are switched on than fit.
+import Obj from './Obj.astro';
+import { hrefSkill } from '../lib/data';
+import { headerCells, sortChoices, type CompareGroup } from '../lib/compare';
+import { num } from '../lib/format';
+
+interface Props { group: CompareGroup; noun: string }
+const { group, noun } = Astro.props;
+const CAP = 50;
+const capId = 'cmp-caption-' + group.key;
+const header = headerCells(group);
+const withNeeds = group.needs.length > 0;
+const offset = withNeeds ? 2 : 1;
+const at = new Map(group.columns.map((c, i) => [c.key, offset + i]));
+const wide = (kind: string) => kind === 'text';
+const grouped = header.flatMap((h) => (h.kind === 'group' ? h.columns : []));
+const span = grouped.length ? '2' : undefined;
+const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kind === 'text').map((c) => r.cells[c.key]?.t || ''))]
+  .join(' ').toLowerCase();
+---
+<div class="cmp mt-4" data-compare data-cap={String(CAP)}>
+  <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+    <label class="t-label flex flex-col gap-1 min-w-0 max-w-full">Sort by
+      <select data-sort class="btn tap justify-start min-w-0 max-w-full">
+        <option value="">Name, A to Z</option>
+        {sortChoices(group).map((g) => (
+          <optgroup label={g.label}>{g.options.map((o) => <option value={o.value}>{o.label}</option>)}</optgroup>
+        ))}
+      </select>
+    </label>
+    <label class="t-label flex flex-col gap-1 min-w-0 max-w-full">Filter these {num(group.count)}
+      <input type="search" data-filter class="field tap justify-start" />
+    </label>
+    {group.picks.map((p) => (
+      <label class="t-label flex flex-col gap-1 min-w-0 max-w-full">{p.label}
+        <select data-pick={p.key} class="btn tap justify-start min-w-0 max-w-full">
+          <option value="">Any</option>
+          {p.options.map((o) => <option value={o.value}>{o.label} ({num(o.count)})</option>)}
+        </select>
+      </label>
+    ))}
+    <p class="t-label" role="status" aria-live="polite" data-status></p>
+  </div>
+
+  <details class="fold" data-controls hidden>
+    <summary class="tap">Columns<span class="t-label" data-col-count></span></summary>
+    <div class="body">
+      <p class="t-label">Pick the figures to show. Sorting by a figure shows it.</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <button type="button" class="btn tap" data-cols="default">Show the usual ones</button>
+        <button type="button" class="btn tap" data-cols="all">Show all {num(group.columns.length)}</button>
+      </div>
+      {header.map((h) => {
+        const columns = h.kind === 'group' ? h.columns : [h.column];
+        return (
+          <fieldset class="mt-3">
+            <legend class="t-label">{h.kind === 'group' ? h.label : 'Other'}</legend>
+            <div class="pickgrid">
+              {columns.map((c) => (
+                <label class="tap pick">
+                  <input type="checkbox" data-col={c.key} data-i={String(at.get(c.key))} data-default={c.default ? '1' : '0'} checked />
+                  <span>{c.label}<span class="t-label"> · stated by {num(c.count)}</span><code class="t-label" data-view="data"> {c.ref}</code></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        );
+      })}
+    </div>
+  </details>
+
+  <p class="t-label mb-2" data-scroll-hint hidden>Scroll sideways to see more columns.</p>
+  <div class="cmp-scroll" role="region" aria-labelledby={capId} tabindex="0" data-scroll>
+    <table class="dt">
+      <caption id={capId} class="sr-only">{group.label}: figures of every {noun}, one column per figure</caption>
+      <thead>
+        <tr>
+          <th scope="col" rowspan={span} data-col="name">{noun === 'monster' ? 'Monster' : 'Item'}</th>
+          {withNeeds ? <th scope="col" rowspan={span} data-col="needs">Needs</th> : null}
+          {header.map((h) => h.kind === 'group'
+            ? <th scope="colgroup" colspan={String(h.columns.length)} data-group={h.key} data-group-cols={h.columns.map((c) => c.key).join(' ')} class="grp">{h.label}</th>
+            : <th scope="col" rowspan={span} data-col={h.column.key} class:list={[!wide(h.column.kind) && 'num']}>{h.column.label}</th>)}
+        </tr>
+        {grouped.length ? (
+          <tr>
+            {grouped.map((c) => <th scope="col" data-col={c.key} class="num" title={c.label}>{c.short}</th>)}
+          </tr>
+        ) : null}
+      </thead>
+      <tbody>
+        {group.rows.map((r) => (
+          <tr data-text={rowText(r)} {...Object.fromEntries([
+            ...Object.entries(r.picks).map(([k, v]) => ['data-p-' + k, v.join(' ')]),
+            ...r.needs.map((n) => ['data-n-' + n.key, String(n.level)]),
+          ])}>
+            <td class="lead" data-label={noun === 'monster' ? 'Monster' : 'Item'}>
+              <Obj of={r.thing} icon />
+              {r.thing.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
+            </td>
+            {withNeeds ? (
+              <td class:list={['wide needs', !r.needs.length && 'blank']} data-label="Needs">{r.needs.length ? (
+                <span>{r.needs.map((n, i) => {
+                  const to = hrefSkill(n.entity);
+                  return <Fragment>{i ? ', ' : ''}<span class="whitespace-nowrap">{n.or ? 'or ' : ''}{to ? <a href={to}>{n.name}</a> : n.name}{' ' + num(n.level)}</span></Fragment>;
+                })}</span>
+              ) : null}</td>
+            ) : null}
+            {group.columns.map((c) => {
+              const cell = r.cells[c.key];
+              if (!cell) return <td></td>;
+              return wide(c.kind)
+                ? <td class="wide" data-label={c.label} data-v={String(cell.v)}><span>{cell.things
+                    ? cell.things.map((t, i) => <Fragment>{i ? ', ' : ''}<Obj of={t} /></Fragment>)
+                    : cell.t}</span></td>
+                : <td class="num fig" data-label={c.label} data-v={String(cell.v)}>{cell.t}</td>;
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  {group.rows.length > CAP ? <button type="button" class="btn tap mt-2" data-more data-controls hidden></button> : null}
+</div>
+
+<script>
+  import '../scripts/compare-view.ts';
+</script>
+
+<style is:global>
+  /* Scoped by the .cmp class rather than by Astro, so no cell carries an extra attribute. */
+  /* Phone: a card per row, its figures two to a line, label then value. */
+  /* The header is there for screen readers only; its cells must not widen the page. */
+  .cmp thead { display: block; }
+  .cmp .cmp-scroll { overflow-x: clip; }
+  .cmp tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+  .cmp td.lead, .cmp td.wide { grid-column: 1 / -1; }
+  .cmp td.fig { grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+  .cmp td.fig::before { text-align: left; }
+  .cmp .pickgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1rem; }
+  .cmp .pick { justify-content: flex-start; gap: 0.6rem; text-align: left; }
+  .cmp .pick input { width: 1.1rem; height: 1.1rem; flex: none; }
+  .cmp fieldset { border: 0; padding: 0; margin-left: 0; margin-right: 0; }
+  @media (min-width: 48rem) {
+    .cmp thead { display: table-header-group; }
+    .cmp tbody tr { display: table-row; }
+    .cmp .pickgrid { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+    /* Wider than the page: the table scrolls in its own box (tenet 34). */
+    .cmp .cmp-scroll { overflow-x: auto; }
+    /* The name and the levels keep their width; the figures scroll past them. */
+    .cmp td.lead { min-width: 11rem; }
+    /* Column names may take two lines, so a figure column is as narrow as its figures allow. */
+    .cmp thead th.num { white-space: normal; vertical-align: bottom; min-width: 3.5rem; }
+    /* The name stays in view while the figures scroll sideways. */
+    .cmp td.lead, .cmp th[data-col="name"] { position: sticky; left: 0; z-index: 1; background: var(--page); }
+    .cmp tbody tr:hover td.lead { background: var(--hover); }
+    .cmp td.wide { min-width: 9rem; }
+    .cmp td.needs { min-width: 7rem; }
+    .cmp th.grp { text-align: center; white-space: normal; border-bottom: 1px solid var(--divider); }
+    .cmp th[aria-sort] { color: var(--link); }
+  }
+</style>

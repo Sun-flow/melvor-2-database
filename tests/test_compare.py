@@ -1,0 +1,177 @@
+"""Comparison tables hold exactly the figures each thing's own stat block shows."""
+import collections
+import json
+import os
+import unittest
+
+from m2db import categories, combat, compare, server
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB = os.path.join(ROOT, "data", "melvor2.db")
+
+
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class CompareTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        server.DB_PATH = DB.replace(os.sep, "/")
+        cls.cats = categories.build(server.q)
+        cls.data = compare.build(server.q, categories.of_items(cls.cats))
+        cls.by_key = {g["key"]: g for g in cls.data["groups"]}
+        cls.raw = {r["uid"]: json.loads(r["json"]) for r in
+                   server.q("SELECT uid, json FROM objects WHERE type IN ('Item', 'Enemy')")}
+
+    def stats_node(self, uid):
+        raw = self.raw[uid]
+        if "Capabilities" in raw:
+            return raw["Capabilities"]["MelvorBase:Equipment"]["Stats"]
+        return raw.get("Stats")
+
+    def row(self, key, name):
+        return next(r for r in self.by_key[key]["rows"] if r["thing"]["name"] == name)
+
+    def figure_groups(self):
+        return [g for g in self.data["groups"] if g["family"] in ("slot", "weapon", "monster")]
+
+    def test_every_figure_is_the_one_in_the_things_own_stat_block(self):
+        checked = 0
+        for g in self.figure_groups():
+            cols = {c["key"]: c for c in g["columns"]}
+            for r in g["rows"]:
+                block = combat.stat_block(server.q, self.stats_node(r["thing"]["uid"])) or {"groups": [], "power": [], "protection": []}
+                shown = {c["uid"]: c for grp in block["groups"] for c in grp["stats"] if c["listed"]}
+                ratings = {("power", x["damage_type"]["uid"]): x["value"] for x in block["power"]}
+                ratings.update({("protection", x["damage_type"]["uid"]): x["value"] for x in block["protection"]})
+                mine = set()
+                for key, cell in r["cells"].items():
+                    col = cols[key]
+                    if col["kind"] == "stat":
+                        stat = shown[col["thing"]["uid"]]
+                        self.assertEqual((cell["v"], cell["t"]), (stat["value"], stat["text"]), (g["key"], r["thing"]["name"], key))
+                        mine.add(("stat", col["thing"]["uid"]))
+                        checked += 1
+                    elif col["kind"] == "rating":
+                        self.assertEqual(cell["v"], ratings[(col["group"], col["thing"]["uid"])], (g["key"], r["thing"]["name"], key))
+                        mine.add((col["group"], col["thing"]["uid"]))
+                        checked += 1
+                # Nothing the stat block lists is missing from the row.
+                expected = {("stat", uid) for uid in shown} | set(ratings)
+                self.assertEqual(mine, expected, (g["key"], r["thing"]["name"]))
+        self.assertGreater(checked, 9000)
+
+    def test_a_stat_the_data_leaves_out_is_blank_and_not_0(self):
+        for g in self.figure_groups():
+            for r in g["rows"]:
+                listed = {x["Stat"] for x in (self.stats_node(r["thing"]["uid"]) or {}).get("Stats") or []}
+                for col in g["columns"]:
+                    if col["kind"] == "stat":
+                        self.assertEqual(col["key"] in r["cells"], col["ref"] in listed, (g["key"], r["thing"]["name"], col["key"]))
+        # Helmets state no Turn Interval, so the column is not there at all.
+        self.assertNotIn("attack-interval", [c["key"] for c in self.by_key["slot-helmet"]["columns"]])
+        self.assertNotIn("melee-strength-bonus", self.row("slot-helmet", "Adamant Helmet")["cells"])
+
+    def test_a_0_the_data_states_is_shown(self):
+        zeros = [(g["key"], r["thing"]["name"], k) for g in self.figure_groups() for r in g["rows"]
+                 for k, c in r["cells"].items() if c["v"] == 0]
+        stated = [(u, x["Stat"]) for u, raw in self.raw.items() if "Levels" in raw
+                  for x in (raw.get("Stats") or {}).get("Stats") or [] if x.get("Value") == 0]
+        self.assertEqual(len([z for z in zeros if z[0] == "monsters"]), len(stated))
+
+    def test_every_column_is_stated_by_at_least_one_row(self):
+        for g in self.data["groups"]:
+            for col in g["columns"]:
+                n = sum(1 for r in g["rows"] if col["key"] in r["cells"])
+                self.assertEqual(n, col["count"], (g["key"], col["key"]))
+                self.assertGreater(n, 0)
+            self.assertTrue(any(c["default"] for c in g["columns"]) or not g["columns"], g["key"])
+
+    def test_every_equipment_item_is_in_the_groups_its_slot_and_weapon_type_give(self):
+        seen = collections.defaultdict(list)
+        for g in self.data["groups"]:
+            if g["family"] in ("slot", "weapon"):
+                for r in g["rows"]:
+                    seen[r["thing"]["uid"]].append(g["key"])
+        names = {r["ref"]: r["name"] for r in server.q("SELECT ref, name FROM objects WHERE type IN ('EquipmentType', 'WeaponType')")}
+        expected = {}
+        for uid, raw in self.raw.items():
+            caps = raw.get("Capabilities") or {}
+            eq, weapon = caps.get("MelvorBase:Equipment"), caps.get("MelvorBase:Weapon")
+            if isinstance(eq, dict):
+                keys = ["slot-" + categories.kebab(names[eq["Type"]])]
+                if isinstance(weapon, dict):
+                    keys.append("weapon-" + categories.kebab(names[weapon["Type"]]))
+                expected[uid] = sorted(keys)
+        self.assertEqual(len(expected), 741)
+        self.assertEqual({u: sorted(k) for u, k in seen.items()}, expected)
+
+    def test_slot_and_weapon_groups_hold_the_same_items_as_their_item_categories(self):
+        cats = {c["key"]: {i["uid"] for i in c["items"]} for c in self.cats["categories"]}
+        for g in self.data["groups"]:
+            if g["category_key"]:
+                self.assertEqual({r["thing"]["uid"] for r in g["rows"]}, cats[g["category_key"]], g["key"])
+        self.assertEqual(self.by_key["slot-weapon"]["count"], 218)
+        self.assertEqual(self.by_key["food"]["category_key"], "use-food")
+
+    def test_every_monster_is_compared_once_with_its_stated_levels(self):
+        rows = self.by_key["monsters"]["rows"]
+        self.assertEqual(sorted(r["thing"]["uid"] for r in rows), sorted(u for u, raw in self.raw.items() if "Levels" in raw))
+        for r in rows:
+            levels = {x["Key"].split(":")[-1]: x["Value"] for x in self.raw[r["thing"]["uid"]]["Levels"]}
+            got = {k[len("level-"):]: c["v"] for k, c in r["cells"].items() if k.startswith("level-")}
+            self.assertEqual(got, {categories.kebab(k): v for k, v in levels.items()})
+        golbin = self.row("monsters", "Golbin")
+        self.assertEqual(golbin["cells"]["level-hitpoints"]["t"], "2")
+        self.assertIn("Golbin Forest", golbin["cells"]["areas"]["t"])
+        self.assertIn("combat-areas", golbin["picks"]["area-category"])
+        nowhere = [r for r in rows if "areas" not in r["cells"]]
+        self.assertTrue(nowhere)
+        self.assertTrue(all(r["picks"]["area-category"] == ["none"] for r in nowhere))
+
+    def test_every_figure_column_names_a_figure_the_data_states(self):
+        # No derived rating (accuracy, max hit, chance to hit, combat level): a stat column is a
+        # CombatStat, a rating column a DamageType, a level column a key of a monster's Levels.
+        stats = {r["uid"] for r in server.q("SELECT uid FROM objects WHERE type='CombatStat'")}
+        damage = {r["uid"] for r in server.q("SELECT uid FROM objects WHERE type='DamageType'")}
+        level_keys = {x["Key"].split(":")[-1] for raw in self.raw.values() for x in raw.get("Levels") or []}
+        for g in self.data["groups"]:
+            for c in g["columns"]:
+                if c["kind"] == "stat":
+                    self.assertIn(c["thing"]["uid"], stats)
+                elif c["kind"] == "rating":
+                    self.assertIn(c["thing"]["uid"], damage)
+                elif c["kind"] == "level":
+                    self.assertIn(c["ref"], level_keys)
+                else:
+                    self.assertIn(c["kind"], ("text", "number"), (g["key"], c["key"]))
+
+    def test_weapon_figures_and_levels_needed(self):
+        sword = self.row("weapon-sword", "Copper Sword")
+        self.assertEqual(sword["cells"]["attack-interval"], {"v": 2700, "t": "2.7s"})
+        self.assertEqual(sword["cells"]["power-normal"]["v"], 308)
+        self.assertEqual([(n["name"], n["level"]) for n in sword["needs"]], [("Attack", 10)])
+        bow = self.row("weapon-bow", "Bandit Bow")
+        self.assertEqual(bow["cells"]["special-attack"]["t"], "Double Shot")
+        # Every bow uses arrows, so that column says nothing to compare and is left out.
+        self.assertNotIn("uses-ammo", [c["key"] for c in self.by_key["weapon-bow"]["columns"]])
+        self.assertIn("weapon-type", [c["key"] for c in self.by_key["slot-weapon"]["columns"]])
+
+    def test_levels_needed_are_the_items_level_requirements(self):
+        for g in self.data["groups"]:
+            if g["family"] != "slot":
+                continue
+            for r in g["rows"]:
+                reqs = server.q("""SELECT entity, level FROM requirements WHERE object_uid=? AND type='Level'
+                                   AND json_path LIKE ?""", r["thing"]["uid"], "%['MelvorBase:Equipment'].Requirements%")
+                self.assertEqual(sorted((n["entity"], n["level"]) for n in r["needs"]), sorted((x["entity"], x["level"]) for x in reqs))
+                self.assertEqual(sorted(r["picks"]["needs"]), sorted({n["key"] for n in r["needs"]}) or ["none"])
+
+    def test_food_heals_what_its_data_states(self):
+        rows = self.by_key["food"]["rows"]
+        self.assertEqual(len(rows), 57)
+        for r in rows:
+            food = self.raw[r["thing"]["uid"]]["Capabilities"]["MelvorBase:Food"]
+            self.assertEqual(r["cells"]["heals"]["v"], food["BaseHealing"])
+
+
+if __name__ == "__main__":
+    unittest.main()

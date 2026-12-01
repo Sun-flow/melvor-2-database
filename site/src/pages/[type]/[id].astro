@@ -20,6 +20,7 @@ import Contains from '../../components/Contains.astro';
 import CurrencyFlows from '../../components/CurrencyFlows.astro';
 import Unlocks from '../../components/Unlocks.astro';
 import Rates from '../../components/Rates.astro';
+import CompareLinks from '../../components/CompareLinks.astro';
 import { reverseToc } from '../../lib/reverse';
 import GuildPart from '../../components/GuildPart.astro';
 import { guildToc } from '../../lib/guild';
@@ -44,7 +45,10 @@ const uses = d.uses;
 
 const sells = (d.currencies || []).filter((c: any) => c.role === 'produce' && c.detail === 'SellsFor');
 const gains = (d.currencies || []).filter((c: any) => c.role === 'produce' && !(isItem && c.detail === 'SellsFor'));
-const costs = (d.currencies || []).filter((c: any) => c.role === 'consume');
+// Costs grouped by the field they come from (m2db/server.py cost_groups): the thing's own cost
+// first and unlabelled, then each other kind (to automate, to reroll...) under its own heading.
+const costGroups: any[] = d.cost_groups || [];
+const costCount = costGroups.reduce((a: number, g: any) => a + g.currencies.length + g.items.length, 0);
 const gating = (d.requirements || []).filter((r: any) => ['Requirements', 'UnlockRequirements', 'AccessRequirements'].includes(r.field));
 // Requirements for something besides using the thing (to automate it, to hunt without a trap), each under its own heading.
 const otherReqs: any[] = d.other_requirements || [];
@@ -126,13 +130,18 @@ const tagRows: { label: string; tags: Tag[] }[] = [
 const picture = imageOf(o.uid);
 const pictureSize = picture ? Math.min(d.monster ? 192 : 96, Math.max(picture.w, picture.h)) : 0;
 
-const outputLabel = d.monster ? 'Drops' : o.type === 'Quest' ? 'Rewards' : 'Output';
+const outputLabel = d.monster ? 'Drops' : o.type === 'Quest' || o.type === 'Dungeon' ? 'Rewards' : 'Output';
+// What uses an attack or applies an effect comes after the thing's own mechanics (its Details),
+// with the other "where it is used" sections. An item page keeps its combat sections together.
+const USED_BY_IDS = ['attack-users', 'applied-by'];
+const moreToc = combatMoreToc(combat);
 const combatToc = [
   hasStats ? { id: 'stats', label: 'Stats' } : null,
   hasAttacks ? { id: 'attacks', label: d.monster ? 'Attacks' : 'Special attacks' } : null,
-  ...combatMoreToc(combat),
+  ...moreToc.filter((s) => isItem || !USED_BY_IDS.includes(s.id)),
   sets.length ? { id: 'set', label: 'Set bonus' } : null,
 ];
+const combatUsedToc = isItem ? [] : moreToc.filter((s) => USED_BY_IDS.includes(s.id));
 const toc = [
   ...(isItem ? combatToc : []),
   isItem ? { id: 'acquisition', label: 'Acquisition', count: guide?.unknown ? 'unknown' : num(sourceTotal) } : null,
@@ -146,7 +155,7 @@ const toc = [
   reqCount ? { id: 'requirements', label: 'Requirements', count: num(reqCount) } : null,
   ...(d.area?.toc || []).filter((s: any) => s.part === 'requirements'),
   ...guildToc(d),
-  (d.consumes || []).length || costs.length ? { id: 'costs', label: 'Costs', count: num((d.consumes || []).length + costs.length) } : null,
+  costCount ? { id: 'costs', label: 'Costs', count: num(costCount) } : null,
   quest ? { id: 'steps', label: 'Steps', count: num(quest.steps.length) } : null,
   ...(d.area?.toc || []).filter((s: any) => s.part === 'contents'),
   ...skillingToc(d, 'contents'),
@@ -155,6 +164,7 @@ const toc = [
   ...(d.derived?.toc || []).filter((s: any) => s.part === 'value'),
   bonuses.length ? { id: 'bonuses', label: 'Bonuses', count: num(bonuses.length) } : null,
   isItem && uses?.groups?.length ? { id: 'uses', label: 'Uses', count: num(uses.total) } : null,
+  ...combatUsedToc,
   ...reverseToc(d),
   (d.memberships || []).length ? { id: 'memberships', label: 'Lists that name this', count: num(d.memberships.length), dataOnly: true } : null,
   (d.refs_out || []).length ? { id: 'refs-out', label: 'Points to', count: num(d.refs_out_total), dataOnly: true } : null,
@@ -176,7 +186,8 @@ const toc = [
       </p>
     </div>
   </div>
-  {o.description ? <p class="mt-3">{o.description}</p> : null}
+  {o.description && !o.description_placeholder ? <p class="mt-3">{o.description}</p> : null}
+  <CompareLinks uid={o.uid} type={o.type} />
 
   {tagRows.length ? (
     <dl class="tag-rows mt-3">
@@ -288,7 +299,7 @@ const toc = [
     </Section>
   ) : null}
 
-  {!isItem ? <CombatSections combat={combat} name={o.name} uid={o.uid} monster={!!d.monster} /> : null}
+  {!isItem ? <CombatSections combat={combat} name={o.name} uid={o.uid} monster={!!d.monster} part="own" /> : null}
 
   {details.length ? (
     <Section id="details" title="Details">
@@ -325,12 +336,17 @@ const toc = [
   <Area area={d.area} part="requirements" name={o.name} />
   <GuildPart guild={d.guild} name={o.name} />
 
-  {(d.consumes || []).length || costs.length ? (
-    <Section id="costs" title="Costs" count={num((d.consumes || []).length + costs.length)}>
-      <ul class="plain">
-        {costs.map((c: any) => <li class="py-1">{qtyRange(c.qty_min, c.qty_max)}{' '}<Obj of={{ uid: c.currency_uid, name: c.currency }} /></li>)}
-        {(d.consumes || []).map((c: any) => <li class="py-1">{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c} icon /></li>)}
-      </ul>
+  {costCount ? (
+    <Section id="costs" title="Costs" count={num(costCount)}>
+      {costGroups.map((g: any, i: number) => (
+        <div class={i ? 'mt-6' : undefined}>
+          {g.label ? <h3 class="t-key">{g.label}<code class="t-label" data-view="data"> {g.fields.join(', ')}</code></h3> : null}
+          <ul class="plain">
+            {g.currencies.map((c: any) => <li class="py-1">{qtyRange(c.qty_min, c.qty_max)}{' '}<Obj of={{ uid: c.currency_uid, name: c.currency }} /></li>)}
+            {g.items.map((c: any) => <li class="py-1">{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c} icon /></li>)}
+          </ul>
+        </div>
+      ))}
     </Section>
   ) : null}
 
@@ -352,7 +368,10 @@ const toc = [
               {d.produces.map((p: any) => (
                 <tr data-text={p.name.toLowerCase()}>
                   <td class="lead" data-label="Item"><Obj of={p} icon /></td>
-                  <td data-label="Chance"><Chance row={p} about={p.name} /></td>
+                  <td data-label="Chance">
+                    <Chance row={p} about={p.name} />
+                    {p.time_limit_text ? <p class="t-label">When finished within {p.time_limit_text}</p> : null}
+                  </td>
                   <td data-label="Amount" class="md:text-right md:tabular-nums">{qtyRange(p.qty_min, p.qty_max)}</td>
                 </tr>
               ))}
@@ -410,6 +429,7 @@ const toc = [
     </Section>
   ) : null}
 
+  {!isItem ? <CombatSections combat={combat} name={o.name} uid={o.uid} monster={!!d.monster} part="used" /> : null}
   <Contains lists={d.contains || []} prefix="contains" name={o.name} />
   {d.currency_flows ? <CurrencyFlows flows={d.currency_flows} name={o.name} /> : null}
   {d.unlocks ? <Unlocks unlocks={d.unlocks} name={o.name} /> : null}

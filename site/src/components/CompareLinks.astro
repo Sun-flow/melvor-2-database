@@ -1,0 +1,28 @@
+---
+// Links to the comparisons that concern a thing. A combat stat's page links to every
+// comparison where the stat is a column, sorted by it. An equipment slot's or weapon type's
+// page, and the item category that holds the same items, link to their own comparison.
+// Nothing for anything else.
+import { href } from '../lib/data';
+import { compareByColumnThing, compareOfCategory, compareOfThing, sortQuery } from '../lib/compare';
+import { plural } from '../lib/format';
+
+interface Props { uid?: number; type?: string; categoryKey?: string }
+const { uid, type, categoryKey } = Astro.props;
+const byColumn = type === 'CombatStat' && uid != null ? compareByColumnThing(uid) : [];
+const own = categoryKey ? compareOfCategory(categoryKey)
+  : uid != null && (type === 'EquipmentType' || type === 'WeaponType') ? compareOfThing(uid) : null;
+const noun = (family: string) => (family === 'monster' ? 'monster' : 'item');
+const name = (g: { key: string; label: string }) => (g.key === 'slot-weapon' ? 'Weapon (every weapon)' : g.label);
+---
+{byColumn.length ? (
+  <div class="mt-3">
+    <p class="t-label mb-1">Compare by this stat, highest first</p>
+    <ul class="plain tags">
+      {byColumn.map((x) => <li><a href={href(x.group.path) + sortQuery(x.column)} class="tag tap">{name(x.group)}</a></li>)}
+    </ul>
+  </div>
+) : null}
+{own ? (
+  <p class="mt-3"><a href={href(own.path)}>Compare every {noun(own.family)} here by stat</a><span class="t-label"> {plural(own.count, noun(own.family))}, {plural(own.columns.length, 'column')}</span></p>
+) : null}
