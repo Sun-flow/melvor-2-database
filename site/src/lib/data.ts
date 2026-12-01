@@ -115,6 +115,8 @@ export interface ItemCategory {
   basis: string; thing: Summary | null; skill?: string; skill_name?: string; count: number; items: Summary[];
   parent: { key: string; path: string; label: string } | null;
   children: { key: string; path: string; label: string; count: number }[];
+  same_as: { key: string; path: string; label: string; family_label: string } | null;
+  also: { key: string; path: string; label: string; family_label: string }[];
 }
 export interface ItemCategories {
   families: { key: string; label: string; blurb: string }[]; categories: ItemCategory[]; note: string;

@@ -85,6 +85,24 @@ class ItemCategoriesTest(unittest.TestCase):
         self.assertTrue(all(n.startswith("Super ") for n in self.names("potion-potions-super")))
         self.assertTrue(all(n.startswith("Super ") for n in self.names("potion-potions-super-2")))
 
+    def test_two_categories_with_the_same_items_give_an_item_one_tag(self):
+        got = self.tags("Fire Wizard Hat")
+        self.assertIn(("set", "Fire Wizard"), got)
+        self.assertNotIn(("made", "Fire Wizard Gear"), got)
+        gear = self.by_key["made-fire-wizard-gear"]
+        self.assertEqual(gear["same_as"]["key"], "set-fire-wizard")
+        self.assertEqual([x["key"] for x in self.by_key["set-fire-wizard"]["also"]], ["made-fire-wizard-gear"])
+
+    def test_no_item_carries_two_tags_for_identical_categories(self):
+        items_of = {c["key"]: frozenset(i["uid"] for i in c["items"]) for c in self.data["categories"]}
+        doubled = []
+        for uid, groups in self.of_items.items():
+            keys = [g["key"] for g in groups if g["family"] not in ("found", "used")]
+            sets = [items_of[k] for k in keys]
+            if len(set(sets)) != len(sets):
+                doubled.append(uid)
+        self.assertEqual(doubled, [])
+
     def test_seeds_are_what_crops_take_to_plant_and_not_what_compost_bins_take(self):
         seeds = self.names("use-seeds")
         self.assertIn("Potato Seed", seeds)

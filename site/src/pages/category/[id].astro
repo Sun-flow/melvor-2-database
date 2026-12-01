@@ -32,6 +32,8 @@ const CAP = 60;
     {c.thing ? <Fragment>Named after the game's <Obj of={c.thing} kind />.{' '}</Fragment> : null}
     {c.skill ? <Fragment>Skill: <Skill id={c.skill} name={c.skill_name} />.{' '}</Fragment> : null}
     The grouping is the explorer's.
+    {c.same_as ? <Fragment>{' '}It holds the same items as <a href={href(c.same_as.path)}>{c.same_as.label}</a> ({c.same_as.family_label}), which is the tag shown on those items.</Fragment> : null}
+    {c.also.length ? <Fragment>{' '}Same items as {c.also.map((x, i) => <Fragment>{i ? ', ' : ''}<a href={href(x.path)}>{x.label}</a> ({x.family_label})</Fragment>)}.</Fragment> : null}
     <span data-view="data"> An item is here when {c.basis}.</span>
   </p>
 

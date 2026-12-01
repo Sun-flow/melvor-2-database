@@ -46,6 +46,10 @@ USES = {
 }
 CAPABILITY_USE = {"MelvorBase:Food": "food", "MelvorBase:Openable": "containers", "MelvorBase:HuntingTrap": "hunting-traps",
                   "MelvorBase:Bury": "buriable", "MelvorBase:Compost": "compost", "MelvorBase:FishingBait": "fishing-bait"}
+# When two categories hold exactly the same items, an item shows one tag for them. This is
+# which family's category is kept, first to last. Found in and Used in are a separate row of
+# tags and are never merged with the rest.
+KEEP_ORDER = ("set", "slot", "weapon", "element", "ammo", "use", "potion", "toolbelt", "tier", "made", "name")
 NAME_GROUP_MIN_ITEMS = 3   # a name group needs this many items...
 NAME_GROUP_MIN_SLOTS = 2   # ...across this many equipment slots, so one-slot look-alikes do not form a group
 POTION_TIERS = {  # (made by a "Super" recipe category, potency number) -> tier label
@@ -113,8 +117,22 @@ class Groups:
                 c["items"] = sorted(c["items"].values(), key=lambda i: i["name"].lower())
                 c["count"] = len(c["items"])
                 del c["base_label"]
+                c["same_as"], c["also"] = None, []
                 if c["count"]:
                     out.append(c)
+        # Categories with exactly the same items: one is kept as the tag, the others point at it.
+        twins = {}
+        for c in out:
+            if c["family"] in KEEP_ORDER:
+                twins.setdefault(frozenset(i["uid"] for i in c["items"]), []).append(c)
+        for same in twins.values():
+            if len(same) < 2:
+                continue
+            same.sort(key=lambda c: (KEEP_ORDER.index(c["family"]), 0 if c["parent"] else 1, c["label"].lower()))
+            kept = same[0]
+            for other in same[1:]:
+                other["same_as"] = {"key": kept["key"], "path": kept["path"], "label": kept["label"], "family_label": kept["family_label"]}
+                kept["also"].append({"key": other["key"], "path": other["path"], "label": other["label"], "family_label": other["family_label"]})
         return out
 
 
@@ -309,6 +327,8 @@ def of_items(result):
     """{item uid: [the categories it is in]} from a build() result."""
     found = {}
     for c in result["categories"]:
+        if c.get("same_as"):   # its twin carries the tag
+            continue
         for it in c["items"]:
             found.setdefault(it["uid"], []).append(
                 {"key": c["key"], "path": c["path"], "label": c["label"], "family": c["family"],
