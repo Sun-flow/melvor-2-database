@@ -20,7 +20,6 @@ FAMILIES = [
     ("found", "Found in", "Items the game tags as a product of a skill or system. These are the game's own bank tags."),
     ("used", "Used in", "Items the game tags as an ingredient for a skill or system. These are the game's own bank tags."),
     ("slot", "Equipment by slot", "Equipment, grouped by the slot it is worn in."),
-    ("needs", "Equipment by required skill", "Equipment, grouped by the skill whose level it needs. An item that needs two skills is in both."),
     ("set", "Equipment sets", "The game's equipment sets: items that give a bonus when enough of them are worn together."),
     ("weapon", "Weapons by type", "Weapons, grouped by the game's weapon types."),
     ("element", "Weapons by element", "Weapons, grouped by element."),
@@ -162,14 +161,6 @@ def build(q):
             if eq.get("Attacks"):
                 put(g.add("use", "special-attack", "Equipment with a special attack", "Equipment that has a special attack of its own.",
                           "Capabilities.Equipment.Attacks is not empty"))
-            for req in eq.get("Requirements") or []:
-                data = req.get("Data") if isinstance(req, dict) and isinstance(req.get("Data"), dict) else {}
-                entity = (data.get("Component") or {}).get("Entity") if isinstance(data.get("Component"), dict) else None
-                if str(req.get("Type", "")).endswith(":Level") and entity in skill_names:
-                    name = skill_names[entity]
-                    put(g.add("needs", entity.split(":")[-1], f"Needs {name}", f"Equipment that needs a {name} level to wear.",
-                              "a Level requirement in Capabilities.Equipment.Requirements names this skill",
-                              skill=entity, skill_name=name))
         if isinstance(weapon, dict):
             if weapon.get("Type"):
                 put(g.named("weapon", weapon["Type"], ("WeaponType",), lambda n: f"Weapons of the {n} type.",

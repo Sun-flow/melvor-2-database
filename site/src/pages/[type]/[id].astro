@@ -14,7 +14,7 @@ import Tree from '../../components/Tree.astro';
 import CombatSections from '../../components/CombatSections.astro';
 import Pic from '../../components/Pic.astro';
 import QuestSteps from '../../components/QuestSteps.astro';
-import { bonusOfModifier, href, imageOf, index, readObject, typeLabel, wanted } from '../../lib/data';
+import { bonusOfModifier, href, hrefSkill, imageOf, index, readObject, skillOf, typeLabel, wanted } from '../../lib/data';
 import { num, plural, qtyRange, splitWords } from '../../lib/format';
 
 export function getStaticPaths() {
@@ -87,10 +87,27 @@ const details: any[] = (d.facts || []).filter((f: any) => f !== questline);
 const quest = d.quest && d.quest.steps.length ? d.quest : null;
 const itemGroups: any[] = d.categories || [];
 // Tags under the title: the game's own Found in and Used in tags first, then every other group.
-const tagRows = [
-  { label: 'Found in', tags: itemGroups.filter((g) => g.family === 'found') },
-  { label: 'Used in', tags: itemGroups.filter((g) => g.family === 'used') },
-  { label: 'Categories', tags: itemGroups.filter((g) => g.family !== 'found' && g.family !== 'used') },
+/** One tag: where it goes, its picture, its words, and an optional figure after them. */
+interface Tag { to: string | null; image: any; label: string; figure?: string; note?: string; source?: string }
+const groupTag = (g: any): Tag => ({ to: href(g.path), image: g.thing_uid ? imageOf(g.thing_uid) : null, label: g.label });
+// Skill levels this thing needs. Each comes from a Level requirement in its own data: the
+// skill is the requirement's Entity and the figure is its Level.
+// An item can state the same level twice (to wear it, and to use it in the toolbelt); that is one tag.
+const levelTags: Tag[] = [];
+for (const r of gating.filter((x: any) => x.type === 'Level' && x.entity && x.level != null)) {
+  const label = r.entity_name || r.entity.split(':').pop();
+  const same = levelTags.find((t) => t.label === label && t.figure === num(r.level) && !t.note === !r.is_or);
+  if (same) { same.source += ', ' + r.json_path; continue; }
+  levelTags.push({
+    to: hrefSkill(r.entity), image: skillOf(r.entity)?.image ?? null, label,
+    figure: num(r.level), note: r.is_or ? 'or' : undefined, source: r.json_path,
+  });
+}
+const tagRows: { label: string; tags: Tag[] }[] = [
+  { label: 'Found in', tags: itemGroups.filter((g) => g.family === 'found').map(groupTag) },
+  { label: 'Used in', tags: itemGroups.filter((g) => g.family === 'used').map(groupTag) },
+  { label: 'Requirements', tags: levelTags },
+  { label: 'Categories', tags: itemGroups.filter((g) => g.family !== 'found' && g.family !== 'used').map(groupTag) },
 ].filter((r) => r.tags.length);
 const picture = imageOf(o.uid);
 const pictureSize = picture ? Math.min(d.monster ? 192 : 96, Math.max(picture.w, picture.h)) : 0;
@@ -143,8 +160,14 @@ const toc = [
           <dt class="t-label">{row.label}</dt>
           <dd>
             <ul class="plain tags">
-              {row.tags.map((g: any) => (
-                <li><a href={href(g.path)} class="tag tap"><Pic image={g.thing_uid ? imageOf(g.thing_uid) : null} size={20} class="tag-pic" />{g.label}</a></li>
+              {row.tags.map((t) => (
+                <li>
+                  {t.note ? <span class="t-label mr-1">{t.note}</span> : null}
+                  {t.to
+                    ? <a href={t.to} class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <b class="tag-figure">{t.figure}</b> : null}</a>
+                    : <span class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <b class="tag-figure">{t.figure}</b> : null}</span>}
+                  {t.source ? <code class="t-label" data-view="data"> {t.source}</code> : null}
+                </li>
               ))}
             </ul>
           </dd>

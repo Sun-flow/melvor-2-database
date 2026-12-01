@@ -47,9 +47,12 @@ class ItemCategoriesTest(unittest.TestCase):
 
     def test_an_item_carries_every_tag_it_fits(self):
         got = self.tags("Dragon Platebody")
-        for tag in (("found", "Smithing"), ("used", "Upgrade"), ("slot", "Torso"), ("needs", "Needs Defence"),
-                    ("tier", "Dragon Gear"), ("made", "Armour")):
+        for tag in (("found", "Smithing"), ("used", "Upgrade"), ("slot", "Torso"), ("tier", "Dragon Gear"), ("made", "Armour")):
             self.assertIn(tag, got)
+
+    def test_skill_requirements_are_not_categories(self):
+        # The page shows them as requirement tags with their level, read from the item's requirements.
+        self.assertEqual([c["key"] for c in self.data["categories"] if c["family"] == "needs"], [])
 
     def test_found_in_and_used_in_follow_the_games_bank_tags(self):
         self.assertIn("Steel Bar", self.names("found-smithing"))

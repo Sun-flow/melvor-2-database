@@ -47,6 +47,28 @@ class DetailPagesTest(unittest.TestCase):
         self.assertEqual(facts["Category"]["text"], "Smelting")
         self.assertIsNotNone(facts["Category"]["thing"]["uid"])
 
+    def test_every_level_requirement_shown_equals_the_level_in_the_raw_data(self):
+        # The requirement tags on a page read `entity` and `level` from these rows, so each row
+        # must match the requirement it was read from in the thing's own data.
+        checked = 0
+        for row in server.q("SELECT uid FROM objects WHERE type='Item' AND json LIKE '%\"Requirements\"%'"):
+            page = server.api_object(row["uid"])
+            caps = page["object"]["json"].get("Capabilities") or {}
+            # An item can state a requirement under more than one capability (worn, and in the toolbelt).
+            raw = [r for cap in caps.values() if isinstance(cap, dict) for r in cap.get("Requirements") or []]
+            wanted = sorted((r["Data"]["Component"]["Entity"], r["Data"]["Level"]) for r in raw
+                            if r.get("Type", "").endswith(":Level"))
+            shown = sorted((r["entity"], r["level"]) for r in page["requirements"]
+                           if r["type"] == "Level" and r["field"] == "Requirements")
+            self.assertEqual(shown, wanted, page["object"]["name"])
+            checked += len(wanted)
+        self.assertGreater(checked, 1000)
+
+    def test_a_requirement_carries_the_skill_and_the_place_it_was_read_from(self):
+        reqs = [r for r in self.page("Item", "DragonPlatebody")["requirements"] if r["type"] == "Level"]
+        self.assertEqual([(r["entity_name"], r["level"]) for r in reqs], [("Defence", 80)])
+        self.assertIn("Capabilities['MelvorBase:Equipment'].Requirements[0]", reqs[0]["json_path"])
+
     def test_a_quest_lists_its_steps_goals_and_dialogue(self):
         quest = self.page("Quest", "MQ1")["quest"]
         self.assertEqual([s["n"] for s in quest["steps"]], list(range(1, len(quest["steps"]) + 1)))

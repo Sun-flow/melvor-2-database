@@ -282,3 +282,9 @@
   .tag:hover { border-color: var(--link); color: var(--link); text-decoration: none; }
   .tag-pic { width: 1.25rem; height: 1.25rem; }
 }
+
+@layer components {
+  .tag-figure { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--heading); }
+  .tags li { display: inline-flex; align-items: center; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .tags li code { word-break: break-all; min-width: 0; }
+}

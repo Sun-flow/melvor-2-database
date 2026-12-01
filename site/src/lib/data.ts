@@ -15,7 +15,7 @@ export interface IndexRow extends Summary {
   description: string | null; name_is_id: number; activity: string | null; path: string; image: Picture | null;
 }
 export interface Part { t: string; uid?: number; entity?: string }
-export interface SkillRow { id: string; name: string; is_skill: number; object_count: number; path: string }
+export interface SkillRow { id: string; name: string; is_skill: number; object_count: number; path: string; image: Picture | null }
 
 const cache = new Map<string, unknown>();
 export function readJson<T>(rel: string): T {
