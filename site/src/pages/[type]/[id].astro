@@ -1,5 +1,7 @@
 ---
 // One page per thing in the game's data: an item, monster, recipe, shop purchase and so on.
+// Sections run from what a player needs to what they get: requirements, then costs, then
+// (for a quest) its steps, then output or rewards.
 import Layout from '../../layouts/Layout.astro';
 import Section from '../../components/Section.astro';
 import Category from '../../components/Category.astro';
@@ -78,12 +80,15 @@ const facts = [
 const hasStats = !!combat?.stats;
 const hasAttacks = !!(monsterAttacks && (monsterAttacks.specials.length || monsterAttacks.normal)) || itemAttacks.length > 0 || passives.length > 0;
 
-const details: any[] = d.facts || [];
+const isQuest = o.type === 'Quest';
+// A quest's category is its questline, so it sits with the title and not in a Details card.
+const questline = isQuest ? (d.facts || []).find((f: any) => f.key === 'Category') : null;
+const details: any[] = (d.facts || []).filter((f: any) => f !== questline);
 const quest = d.quest && d.quest.steps.length ? d.quest : null;
 const picture = imageOf(o.uid);
 const pictureSize = picture ? Math.min(d.monster ? 192 : 96, Math.max(picture.w, picture.h)) : 0;
 
-const outputLabel = d.monster ? 'Drops' : 'Output';
+const outputLabel = d.monster ? 'Drops' : o.type === 'Quest' ? 'Rewards' : 'Output';
 const combatToc = [
   hasStats ? { id: 'stats', label: 'Stats' } : null,
   hasAttacks ? { id: 'attacks', label: d.monster ? 'Attacks' : 'Special attacks' } : null,
@@ -97,9 +102,9 @@ const toc = [
   ...(isItem ? [] : combatToc),
   details.length ? { id: 'details', label: 'Details' } : null,
   gating.length ? { id: 'requirements', label: 'Requirements', count: num(gating.length) } : null,
+  (d.consumes || []).length || costs.length ? { id: 'costs', label: 'Costs', count: num((d.consumes || []).length + costs.length) } : null,
   quest ? { id: 'steps', label: 'Steps', count: num(quest.steps.length) } : null,
   (d.produces || []).length || gains.length ? { id: 'output', label: outputLabel, count: num((d.produces || []).length + gains.length) } : null,
-  (d.consumes || []).length || costs.length ? { id: 'costs', label: 'Costs', count: num((d.consumes || []).length + costs.length) } : null,
   bonuses.length ? { id: 'bonuses', label: 'Bonuses', count: num(bonuses.length) } : null,
   isItem && uses?.groups?.length ? { id: 'uses', label: 'Uses', count: num(uses.total) } : null,
   (d.memberships || []).length ? { id: 'memberships', label: 'Lists that name this', count: num(d.memberships.length), dataOnly: true } : null,
@@ -115,7 +120,7 @@ const toc = [
     <div class="min-w-0">
       <h1 class="t-title">{o.name}</h1>
       <p class="t-label mt-1">
-        {typeLabel(o.type)}{o.entity_name ? ' · ' : ''}{o.entity ? <Skill id={o.entity} name={o.entity_name} /> : null}
+        {typeLabel(o.type)}{questline ? <Fragment> · {questline.thing ? <Obj of={questline.thing} /> : questline.text}</Fragment> : null}{o.entity_name ? ' · ' : ''}{o.entity ? <Skill id={o.entity} name={o.entity_name} /> : null}
         {o.name_is_id === 2 ? <span> · name written by the explorer</span> : null}
         {o.in_game ? null : <span class="flag ml-2">not reachable in the game</span>}
         <code data-view="data"> {o.ref}</code>
@@ -232,6 +237,15 @@ const toc = [
     </Section>
   ) : null}
 
+  {(d.consumes || []).length || costs.length ? (
+    <Section id="costs" title="Costs" count={num((d.consumes || []).length + costs.length)}>
+      <ul class="plain">
+        {costs.map((c: any) => <li class="py-1">{qtyRange(c.qty_min, c.qty_max)}{' '}<Obj of={{ uid: c.currency_uid, name: c.currency }} /></li>)}
+        {(d.consumes || []).map((c: any) => <li class="py-1">{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c} icon /></li>)}
+      </ul>
+    </Section>
+  ) : null}
+
   {quest ? <QuestSteps quest={quest} /> : null}
 
   {(d.produces || []).length || gains.length ? (
@@ -257,15 +271,6 @@ const toc = [
           {d.produces.length > 8 ? <button type="button" class="btn tap" data-more data-controls hidden></button> : null}
         </div>
       ) : null}
-    </Section>
-  ) : null}
-
-  {(d.consumes || []).length || costs.length ? (
-    <Section id="costs" title="Costs" count={num((d.consumes || []).length + costs.length)}>
-      <ul class="plain">
-        {costs.map((c: any) => <li class="py-1">{qtyRange(c.qty_min, c.qty_max)}{' '}<Obj of={{ uid: c.currency_uid, name: c.currency }} /></li>)}
-        {(d.consumes || []).map((c: any) => <li class="py-1">{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c} icon /></li>)}
-      </ul>
     </Section>
   ) : null}
 
