@@ -164,8 +164,8 @@ const toc = [
                 <li>
                   {t.note ? <span class="t-label mr-1">{t.note}</span> : null}
                   {t.to
-                    ? <a href={t.to} class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <b class="tag-figure">{t.figure}</b> : null}</a>
-                    : <span class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <b class="tag-figure">{t.figure}</b> : null}</span>}
+                    ? <a href={t.to} class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <Fragment>{' '}<b class="tag-figure">{t.figure}</b></Fragment> : null}</a>
+                    : <span class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <Fragment>{' '}<b class="tag-figure">{t.figure}</b></Fragment> : null}</span>}
                   {t.source ? <code class="t-label" data-view="data"> {t.source}</code> : null}
                 </li>
               ))}
