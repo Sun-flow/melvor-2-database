@@ -19,6 +19,11 @@ from . import labels
 from . import combat
 from . import details
 from . import categories
+from . import areas
+from . import reverse
+from . import guild
+from . import skilling
+from . import derived
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 # `registered` in API summaries means "in the game": named by a list, or referred to by
@@ -240,11 +245,21 @@ def source_rows(item_uid):
                 WHERE s.item_uid=? ORDER BY s.method, s.id""", item_uid)
 
 
+# Where a thing is found: (type of the place, field of the place that lists the thing). Other
+# edges from a place name its requirements, rewards, costs or effects, not what is found there.
+# A Slayer master's Areas are where it assigns tasks, not where the area is; the area's page
+# lists its masters separately (m2db.areas).
+LOCATION_RELATIONS = (("CombatArea", "Enemies"), ("Dungeon", "Enemy"),
+                      ("ThievingLocation", "AvailableDistractions"), ("AgilityCourse", "Paths"))
+
+
 def locations_for(uid):
-    """Objects that list this object (e.g. combat areas / dungeons listing an enemy)."""
+    """Places that list this thing as found there: a monster's combat areas and dungeons,
+    a distraction's thieving locations, a path's agility courses."""
+    match = " OR ".join("(o.type=? AND e.rel=?)" for _ in LOCATION_RELATIONS)
     return q(f"""SELECT DISTINCT {SUMMARY}, e.rel FROM edges e JOIN objects o ON o.uid=e.src_uid
-                 WHERE e.dst_uid=? AND o.type IN ('CombatArea','Dungeon','SlayerMaster','ThievingLocation',
-                 'FishingLocation','HuntingLocation','AgilityCourse','AgilityLocation') LIMIT 12""", uid)
+                 WHERE e.dst_uid=? AND ({match}) ORDER BY o.type, o.name""",
+             uid, *[x for pair in LOCATION_RELATIONS for x in pair])
 
 
 def item_tree(item_uid, depth, path=(), max_sources=8):
@@ -345,15 +360,22 @@ def api_object(uid):
     o["entity_name"] = entity_name(o["entity"])
     o["about_entity_name"] = entity_name(o["about_entity"])
     out = {"object": o, "source_file": q1("SELECT * FROM source_files WHERE id=?", o["source_file_id"])}
-    out["facts"] = details.facts(q, o["json"])
+    out["facts"] = details.facts(q, o["json"], o["type"])
+    out["derived"] = derived.detail(q, o)
     if o["type"] == "Quest":
         out["quest"] = details.quest_detail(q, o["json"])
     if o["type"] == "Item":
         out["combat"] = combat.item_combat(q, q1, o)
     elif o["type"] == "Enemy":
         out["combat"] = combat.monster_combat(q, q1, o)
+    out["combat"] = combat.more_combat(q, q1, o, out.get("combat"))
     out["memberships"] = q("SELECT entity, list_key, priority, json_path FROM entity_members WHERE object_uid=?", uid)
     out["requirements"] = requirements_for(uid)
+    out["other_requirements"] = details.other_requirements(out["requirements"])
+    if o["type"] in areas.TYPES:
+        out["area"] = areas.detail(q, o, out["requirements"])
+    if o["type"] in skilling.TYPES:
+        out["skilling"] = skilling.detail(q, o)
     out["modifiers"] = q("SELECT * FROM modifiers WHERE object_uid=? ORDER BY id LIMIT 400", uid)
     for m in out["modifiers"]:
         m["text"] = m["description"]
@@ -384,6 +406,8 @@ def api_object(uid):
     if o["type"] == "Enemy":
         out["monster"] = q1("SELECT * FROM monsters WHERE object_uid=?", uid)
         out["monster"]["levels"] = json.loads(out["monster"]["levels"])
+    out.update(reverse.page_extras(o))
+    out.update(guild.page_extras(o))
     out["refs_out"] = q(f"""SELECT {SUMMARY}, e.rel, e.path, e.json_path FROM edges e JOIN objects o ON o.uid=e.dst_uid
                             WHERE e.src_uid=? ORDER BY e.id LIMIT 300""", uid)
     out["refs_in"] = q(f"""SELECT {SUMMARY}, e.rel, e.path, e.json_path FROM edges e JOIN objects o ON o.uid=e.src_uid
@@ -426,6 +450,7 @@ def api_skill(eid):
     out["enabled_by"] = grouped("to_entity", "from_entity")
     out["self_links"] = {r["kind"]: r["n"] for r in
                          q("SELECT kind, count(*) AS n FROM skill_links WHERE from_entity=? AND to_entity=? GROUP BY 1", eid, eid)}
+    out["guild"] = guild.skill_guild(eid)
     return out
 
 
