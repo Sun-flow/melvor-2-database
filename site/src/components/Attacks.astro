@@ -1,0 +1,42 @@
+---
+// A list of attacks: how often each is used, its hits, and the effects it can apply.
+import Obj from './Obj.astro';
+import { pct, secs } from '../lib/format';
+
+interface Hit { count: number; interval: number | null; damage: { kind: string; percent: number | null; of: string | null }[] }
+interface Effect { when: string; chance: number | null; applies_to: string | null; effect: { uid: number | null; name: string } | null }
+interface Attack { attack: { uid: number | null; name: string } | null; chance: number | null; avoidable?: boolean; hits: Hit[]; effects: Effect[] }
+interface Props { attacks: Attack[]; workedOut?: Attack | null }
+const { attacks, workedOut = null } = Astro.props;
+
+const hitText = (h: Hit): string => {
+  const times = h.count === 1 ? '1 hit' : h.count + ' hits' + (h.interval ? ', ' + secs(h.interval) + ' apart' : '');
+  const damage = h.damage.map((d) => d.kind + (d.percent != null ? ' ' + pct(d.percent) : '') + (d.of && d.of !== 'Attacker' ? ' (' + d.of.toLowerCase() + ')' : '')).join(' + ');
+  return times + (damage ? ': ' + damage : '');
+};
+const who = (e: Effect): string => (e.applies_to === 'Self' ? ' on itself' : '');
+const rows = attacks.map((a) => ({ a, derived: false })).concat(workedOut ? [{ a: workedOut, derived: true }] : []);
+---
+<ul class="plain attack-list">
+  {rows.map(({ a, derived }) => (
+    <li class="card">
+      <p>
+        {a.chance != null ? <b class="tabular-nums mr-2">{pct(a.chance)}</b> : null}
+        <span class="t-key"><Obj of={a.attack as any} /></span>
+        {derived ? <span class="t-label ml-2">the rest of the time; worked out by the explorer</span> : null}
+        {a.avoidable === false ? <span class="flag ml-2">cannot be avoided</span> : null}
+      </p>
+      {a.hits.length ? <ul class="plain t-label mt-1">{a.hits.map((h) => <li>{hitText(h)}</li>)}</ul> : null}
+      {a.effects.length ? (
+        <ul class="plain mt-1">
+          {a.effects.map((e) => (
+            <li>
+              <span class="t-label mr-2">{e.when}</span>
+              {e.chance != null && e.chance < 1 ? pct(e.chance) + ' chance: ' : ''}<Obj of={e.effect as any} />{who(e)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  ))}
+</ul>
