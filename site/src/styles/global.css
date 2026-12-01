@@ -253,3 +253,20 @@
   .pagehead { display: flex; align-items: center; gap: 1rem; }
   .pagehead-pic { background: var(--surface); border: 1px solid var(--divider); border-radius: 6px; padding: 0.4rem; max-width: 40vw; height: auto; }
 }
+
+@layer components {
+  /* Plain facts about a thing, as small cards */
+  .fact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  @media (min-width: 48rem) { .fact-grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } }
+  .fact-grid dd { margin: 0.1rem 0 0; overflow-wrap: anywhere; }
+  .fact-grid > div { min-width: 0; }
+  .fact-grid dt { overflow-wrap: anywhere; }
+  .fact-grid dt code { word-break: break-all; }
+
+  /* Quest steps and dialogue */
+  .quest-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; max-width: 52rem; }
+  .dialogue p { margin: 0 0 0.7rem; white-space: pre-line; max-width: 46rem; }
+  .dialogue p:last-child { margin-bottom: 0; }
+  .dialogue .speaker { margin-right: 0.5rem; color: var(--heading); }
+  .dialogue .narration { color: var(--muted); }
+}

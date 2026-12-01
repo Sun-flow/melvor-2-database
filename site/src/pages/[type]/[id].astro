@@ -11,6 +11,7 @@ import Refs from '../../components/Refs.astro';
 import Tree from '../../components/Tree.astro';
 import CombatSections from '../../components/CombatSections.astro';
 import Pic from '../../components/Pic.astro';
+import QuestSteps from '../../components/QuestSteps.astro';
 import { bonusOfModifier, href, imageOf, index, readObject, typeLabel, wanted } from '../../lib/data';
 import { num, plural, qtyRange, splitWords } from '../../lib/format';
 
@@ -77,6 +78,8 @@ const facts = [
 const hasStats = !!combat?.stats;
 const hasAttacks = !!(monsterAttacks && (monsterAttacks.specials.length || monsterAttacks.normal)) || itemAttacks.length > 0 || passives.length > 0;
 
+const details: any[] = d.facts || [];
+const quest = d.quest && d.quest.steps.length ? d.quest : null;
 const picture = imageOf(o.uid);
 const pictureSize = picture ? Math.min(d.monster ? 192 : 96, Math.max(picture.w, picture.h)) : 0;
 
@@ -92,7 +95,9 @@ const toc = [
   (d.locations || []).length ? { id: 'locations', label: 'Locations', count: num(d.locations.length) } : null,
   levels.length ? { id: 'levels', label: 'Levels' } : null,
   ...(isItem ? [] : combatToc),
+  details.length ? { id: 'details', label: 'Details' } : null,
   gating.length ? { id: 'requirements', label: 'Requirements', count: num(gating.length) } : null,
+  quest ? { id: 'steps', label: 'Steps', count: num(quest.steps.length) } : null,
   (d.produces || []).length || gains.length ? { id: 'output', label: outputLabel, count: num((d.produces || []).length + gains.length) } : null,
   (d.consumes || []).length || costs.length ? { id: 'costs', label: 'Costs', count: num((d.consumes || []).length + costs.length) } : null,
   bonuses.length ? { id: 'bonuses', label: 'Bonuses', count: num(bonuses.length) } : null,
@@ -206,6 +211,19 @@ const toc = [
 
   {!isItem ? <CombatSections combat={combat} name={o.name} uid={o.uid} monster={!!d.monster} /> : null}
 
+  {details.length ? (
+    <Section id="details" title="Details">
+      <dl class="fact-grid">
+        {details.map((f: any) => (
+          <div class="card">
+            <dt class="t-label">{f.label}<code class="t-label" data-view="data"> {f.key}</code></dt>
+            <dd class="t-key">{f.thing ? <Obj of={f.thing} /> : f.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
+  ) : null}
+
   {gating.length ? (
     <Section id="requirements" title="Requirements" count={num(gating.length)}>
       <ul class="plain">
@@ -213,6 +231,8 @@ const toc = [
       </ul>
     </Section>
   ) : null}
+
+  {quest ? <QuestSteps quest={quest} /> : null}
 
   {(d.produces || []).length || gains.length ? (
     <Section id="output" title={outputLabel} count={num((d.produces || []).length + gains.length)}>

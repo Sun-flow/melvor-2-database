@@ -57,6 +57,8 @@ Do not set `M2_BASE` by hand in Git Bash on Windows: it rewrites a value that st
 | Page | State |
 |---|---|
 | Item | Acquisition and Uses, with sort, filter and "show all"; a "how to get" answer beside each ingredient |
+| Recipes and other actions | A Details section with XP, time, chances and the like, as written in the data |
+| Quests | Steps with what to do and hand over, the journal text, and the dialogue folded away |
 | Pictures | The game's own picture on each thing's page, and small ones in tables, lists and search |
 | Equipment, weapons, food and monsters | Stat blocks in the game's own groups, attacks and passives, set bonuses, healing |
 | Monster, recipe, shop purchase and every other thing | Locations, Levels, Requirements, Output or Drops, Costs, Bonuses |

@@ -1,0 +1,68 @@
+---
+// A quest's steps: what the journal says, what to do, what to hand over, and the dialogue.
+import Section from './Section.astro';
+import Obj from './Obj.astro';
+import { num, plural } from '../lib/format';
+
+interface Line { speaker: { uid: number | null; name: string; id?: string } | null; text: string }
+interface Goal { text: string; things: any[] }
+interface Task { goals: Goal[]; conditions: Goal[]; hand_over: { thing: any; quantity: number | null }[] }
+interface Step { n: number; description: string | null; completed: string | null; tasks: Task[]; dialogue: Line[] }
+interface Props { quest: { steps: Step[]; advice: { text: string; required: boolean }[]; completion_dialogue: Line[]; custom_rewards: string | null } }
+const { quest } = Astro.props;
+const isNarration = (l: Line) => l.speaker?.id === 'System';
+const hasWork = (t: Task) => t.goals.length || t.conditions.length || t.hand_over.length;
+---
+<Section id="steps" title="Steps" count={num(quest.steps.length)}>
+  {quest.advice.length ? (
+    <ul class="plain mb-3">
+      {quest.advice.map((a) => <li><span class="t-label mr-2">{a.required ? 'The game says you need' : 'The game recommends'}</span>{a.text}</li>)}
+    </ul>
+  ) : null}
+  <ol class="plain quest-steps">
+    {quest.steps.map((s) => (
+      <li class="card">
+        <h3 class="t-key">Step {s.n}</h3>
+        {s.description ? <p class="mt-1">{s.description}</p> : null}
+        {s.tasks.some(hasWork) ? (
+          <ul class="plain mt-2">
+            {s.tasks.filter(hasWork).map((t) => (
+              <Fragment>
+                {t.goals.map((g) => <li><span class="t-label mr-2">Do</span>{g.text}{g.things.map((x) => <Fragment>{' '}<span class="t-label">(<Obj of={x} icon />)</span></Fragment>)}</li>)}
+                {t.conditions.map((g) => <li><span class="t-label mr-2">While</span>{g.text}</li>)}
+                {t.hand_over.map((c) => <li><span class="t-label mr-2">Hand over</span>{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c.thing} icon /></li>)}
+              </Fragment>
+            ))}
+          </ul>
+        ) : null}
+        {s.completed ? <p class="mt-2"><span class="t-label mr-2">When done</span>{s.completed}</p> : null}
+        {s.dialogue.length ? (
+          <details class="fold mt-3">
+            <summary class="tap">Dialogue<span class="t-label">{plural(s.dialogue.length, 'line')}</span></summary>
+            <div class="body dialogue">
+              {s.dialogue.map((l) => (
+                <p class:list={[isNarration(l) && 'narration']}>
+                  {isNarration(l) ? null : <b class="speaker">{l.speaker?.name}</b>}{l.text}
+                </p>
+              ))}
+            </div>
+          </details>
+        ) : null}
+      </li>
+    ))}
+  </ol>
+  {quest.completion_dialogue.length ? (
+    <details class="fold mt-3">
+      <summary class="tap">Dialogue when the quest is finished<span class="t-label">{plural(quest.completion_dialogue.length, 'line')}</span></summary>
+      <div class="body dialogue">
+        {quest.completion_dialogue.map((l) => (
+          <p class:list={[isNarration(l) && 'narration']}>
+            {isNarration(l) ? null : <b class="speaker">{l.speaker?.name}</b>}{l.text}
+          </p>
+        ))}
+      </div>
+    </details>
+  ) : null}
+  {quest.custom_rewards ? <p class="mt-3"><span class="t-label mr-2">Also on finishing</span>{quest.custom_rewards}</p> : null}
+  <p class="t-label mt-3">Step text and dialogue are the game's own words. Names in square brackets, such as [Companion Name], are filled in by the game.</p>
+</Section>
