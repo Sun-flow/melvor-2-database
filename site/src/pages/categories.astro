@@ -15,7 +15,7 @@ const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count:
 ---
 <Layout title="Item categories" current="categories" toc={toc}>
   <h1 class="t-title">Item categories<span class="t-label ml-2">{num(data.categories.length)}</span></h1>
-  <p class="mt-2">Groups of items, such as Torso, Wand, Bars or Seeds. Pick one to see what it is and every item in it.</p>
+  <p class="mt-2">Groups of items, such as Torso, Wand, Dragon Gear or Seeds. An item can be in several. Pick one to see what it is and every item in it.</p>
   <p class="t-label mt-1">{data.note}</p>
 
   {families.map((f) => {
@@ -50,7 +50,11 @@ const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count:
             <tbody>
               {f.rows.map((c) => (
                 <tr data-text={(c.label + ' ' + (c.skill_name || '')).toLowerCase()} data-sort-count={c.count}>
-                  <td class="lead" data-label="Category"><a href={href(c.path)}>{c.label}</a></td>
+                  <td class="lead" data-label="Category">
+                    <a href={href(c.path)}>{c.label}</a>
+                    {c.parent ? <span class="t-label"> in {c.parent.label}</span> : null}
+                    {c.children.length ? <span class="t-label"> · {num(c.children.length)} subgroups</span> : null}
+                  </td>
                   {withSkill ? <td data-label="Skill" class:list={[!c.skill_name && 'blank']}>{c.skill_name}</td> : null}
                   <td data-label="Items" class="md:text-right md:tabular-nums">{num(c.count)}</td>
                 </tr>

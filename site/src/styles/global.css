@@ -270,3 +270,21 @@
   .dialogue .speaker { margin-right: 0.5rem; color: var(--heading); }
   .dialogue .narration { color: var(--muted); }
 }
+
+@layer components {
+  /* Tags: the groups an item is in, as small linked chips */
+  .tag-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+  .tag-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem 0.75rem; align-items: start; }
+  @media (min-width: 48rem) { .tag-row { grid-template-columns: 6rem minmax(0, 1fr); } .tag-row dt { padding-top: 0.3rem; } }
+  .tag-row dd { margin: 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .tag { gap: 0.35rem; padding: 0 0.6rem; border: 1px solid var(--control); border-radius: 999px; background: var(--surface); color: var(--body); font-size: 0.9375rem; white-space: nowrap; }
+  .tag:hover { border-color: var(--link); color: var(--link); text-decoration: none; }
+  .tag-pic { width: 1.25rem; height: 1.25rem; }
+}
+
+@layer components {
+  .tag-figure { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--heading); }
+  .tags li { display: inline-flex; align-items: center; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .tags li code { word-break: break-all; min-width: 0; }
+}

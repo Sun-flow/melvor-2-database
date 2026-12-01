@@ -59,6 +59,17 @@ def export_images(image_dir):
     return found
 
 
+def skill_icons():
+    """{skill id: picture path}, from the game's navigation entries, which name a skill and its icon."""
+    found = {}
+    for row in server.q("""SELECT json FROM objects WHERE type IN ('LegacySkillNavigationOption', 'SkillNavigationOption')
+                           ORDER BY type DESC"""):
+        raw = json.loads(row["json"])
+        if isinstance(raw.get("Entity"), str) and isinstance(raw.get("Icon"), str):
+            found[raw["Entity"]] = raw["Icon"]
+    return found
+
+
 def export_index(out, pictures):
     rows = server.q(f"""SELECT {server.SUMMARY}, o.description, o.name_is_id, o.icon,
                                coalesce(o.about_entity, o.entity) AS activity
@@ -121,8 +132,10 @@ def main(argv=None):
     write(args.out, "categories.json", groups)
     item_categories = categories.of_items(groups)
     skills = server.api_skills({})
+    icons = skill_icons()
     for e in skills["entities"]:
         e["path"] = "skill/" + kebab(e["id"].split(":")[-1])
+        e["image"] = pictures.get(icons.get(e["id"]))
         export_skill(args.out, e)
     write(args.out, "skills.json", skills)
 

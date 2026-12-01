@@ -16,9 +16,14 @@ class ItemCategoriesTest(unittest.TestCase):
         server.DB_PATH = DB.replace(os.sep, "/")
         cls.data = categories.build(server.q)
         cls.by_key = {c["key"]: c for c in cls.data["categories"]}
+        cls.of_items = categories.of_items(cls.data)
 
     def names(self, key):
         return [i["name"] for i in self.by_key[key]["items"]]
+
+    def tags(self, item_name):
+        uid = server.q1("SELECT uid FROM objects WHERE type='Item' AND name=?", item_name)["uid"]
+        return {(g["family"], g["label"]) for g in self.of_items[uid]}
 
     def test_every_category_has_its_own_address_and_at_least_one_item(self):
         paths = [c["path"] for c in self.data["categories"]]
@@ -30,11 +35,55 @@ class ItemCategoriesTest(unittest.TestCase):
         seen = collections.Counter((c["family"], c["label"]) for c in self.data["categories"])
         self.assertEqual([k for k, n in seen.items() if n > 1], [])
 
+    def test_every_family_is_one_the_page_knows(self):
+        known = {f["key"] for f in self.data["families"]}
+        self.assertEqual({c["family"] for c in self.data["categories"]} - known, set())
+
     def test_equipment_is_grouped_by_the_slot_the_data_gives(self):
         self.assertIn("Air Wizard Robe", self.names("slot-torso"))
         self.assertIn("Air Wizard Hat", self.names("slot-helmet"))
         self.assertNotIn("Air Wizard Hat", self.names("slot-torso"))
         self.assertIn("Copper Sword", self.names("weapon-sword"))
+
+    def test_an_item_carries_every_tag_it_fits(self):
+        got = self.tags("Dragon Platebody")
+        for tag in (("found", "Smithing"), ("used", "Upgrade"), ("slot", "Torso"), ("tier", "Dragon Gear"), ("made", "Armour")):
+            self.assertIn(tag, got)
+
+    def test_skill_requirements_are_not_categories(self):
+        # The page shows them as requirement tags with their level, read from the item's requirements.
+        self.assertEqual([c["key"] for c in self.data["categories"] if c["family"] == "needs"], [])
+
+    def test_found_in_and_used_in_follow_the_games_bank_tags(self):
+        self.assertIn("Steel Bar", self.names("found-smithing"))
+        self.assertIn("Steel Bar", self.names("used-smithing"))
+        self.assertEqual(self.by_key["found-smithing"]["thing"]["type"], "BankTagCategory")
+
+    def test_recipe_categories_give_the_gear_tiers(self):
+        dragon = self.names("tier-dragon-gear")
+        self.assertIn("Dragon Platebody", dragon)
+        self.assertIn("Dragon Helmet", dragon)
+        self.assertNotIn("Rune Platebody", dragon)
+
+    def test_an_upgraded_item_is_grouped_with_the_item_it_comes_from(self):
+        self.assertIn("Dragon Platebody (u)", self.names("tier-dragon-gear"))
+
+    def test_a_variant_named_after_an_item_joins_that_items_tier(self):
+        self.assertIn("Mithril Helmet (c)", self.names("tier-mithril-gear"))
+        self.assertIn(("tier", "Mithril Gear"), self.tags("Mithril Helmet (c)"))
+        self.assertNotIn("name-mithril", self.by_key)
+
+    def test_potions_have_four_tiers_and_tier_2_holds_both_classes(self):
+        potions = self.by_key["potion-potions"]
+        self.assertEqual([k["label"] for k in potions["children"]],
+                         ["Potions: Super", "Potions: Super 2", "Potions: Tier 1", "Potions: Tier 2"])
+        self.assertEqual(sum(k["count"] for k in potions["children"]), potions["count"])
+        tier2 = self.names("potion-potions-tier-2")
+        self.assertIn("Woodcutting Potion P2-A", tier2)
+        self.assertIn("Woodcutting Potion P2-B", tier2)
+        self.assertIn("Woodcutting Potion P1-A", self.names("potion-potions-tier-1"))
+        self.assertTrue(all(n.startswith("Super ") for n in self.names("potion-potions-super")))
+        self.assertTrue(all(n.startswith("Super ") for n in self.names("potion-potions-super-2")))
 
     def test_seeds_are_what_crops_take_to_plant_and_not_what_compost_bins_take(self):
         seeds = self.names("use-seeds")
@@ -43,14 +92,30 @@ class ItemCategoriesTest(unittest.TestCase):
         for not_a_seed in ("Coal", "Charcoal", "Onion"):
             self.assertNotIn(not_a_seed, seeds)
 
+    def test_seeds_split_into_one_subgroup_per_kind_of_farming_plot(self):
+        seeds = self.by_key["use-seeds"]
+        self.assertEqual([k["label"] for k in seeds["children"]],
+                         ["Seeds: Allotments", "Seeds: Flowers", "Seeds: Herbs", "Seeds: Mill Farm", "Seeds: Orchard", "Seeds: Trees"])
+        self.assertEqual(sum(k["count"] for k in seeds["children"]), seeds["count"])
+        self.assertEqual(self.by_key["use-seeds-trees"]["parent"]["key"], "use-seeds")
+        self.assertIn("Willow Tree Seed", self.names("use-seeds-trees"))
+
+    def test_an_item_in_a_subgroup_is_tagged_with_the_subgroup_only(self):
+        got = self.tags("Potato Seed")
+        self.assertIn(("use", "Seeds: Allotments"), got)
+        self.assertNotIn(("use", "Seeds"), got)
+
+    def test_name_groups_hold_only_equipment_nothing_else_ties_together(self):
+        tied = {i["uid"] for c in self.data["categories"] if c["family"] in ("tier", "set") for i in c["items"]}
+        for c in self.data["categories"]:
+            if c["family"] == "name":
+                self.assertGreaterEqual(c["count"], categories.NAME_GROUP_MIN_ITEMS)
+                self.assertEqual([i["name"] for i in c["items"] if i["uid"] in tied], [])
+                self.assertTrue(all(i["name"].startswith(c["label"] + " ") for i in c["items"]))
+
     def test_made_groups_come_from_the_recipe_that_makes_the_item(self):
         self.assertIn("Steel Bar", self.names("made-bars"))
         self.assertEqual(self.by_key["made-bars"]["skill_name"], "Smithing")
-
-    def test_an_items_categories_can_be_looked_up_from_the_item(self):
-        hat = server.q1("SELECT uid FROM objects WHERE type='Item' AND id='AirWizardHat'")["uid"]
-        got = {c["key"] for c in categories.of_items(self.data)[hat]}
-        self.assertEqual(got, {"slot-helmet", "made-air-wizard-gear"})
 
 
 if __name__ == "__main__":

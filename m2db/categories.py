@@ -1,10 +1,10 @@
-"""Groups of items: "Torso", "Wands", "Bars", "Seeds".
+"""Groups of items, used as tags: "Torso", "Wand", "Dragon Gear", "Seeds", "Found in Smithing".
 
 The game's data has no single list of item categories, so each family here is read from
-something the data does say about an item: the slot it is worn in, its weapon type, the
-toolbelt slot it fits, the ammo type it is, the recipe group that makes it, or what it can
-do (be eaten, opened, buried, planted). The grouping is the explorer's; every membership
-comes from a field of the item or of a recipe, and `basis` on each category says which.
+something the data does say about an item: its bank tags, the slot it is worn in, its
+weapon type, the recipe that makes it, or what it can do. The grouping is the explorer's;
+every membership comes from a field of the item or of a recipe, and `basis` on each
+category says which. An item can be in any number of categories.
 
 `build(q)` takes the database helper from m2db.server.
 """
@@ -17,11 +17,18 @@ from . import combat
 
 # The families, in page order: key, label, what the family is.
 FAMILIES = [
+    ("found", "Found in", "Items the game tags as a product of a skill or system. These are the game's own bank tags."),
+    ("used", "Used in", "Items the game tags as an ingredient for a skill or system. These are the game's own bank tags."),
     ("slot", "Equipment by slot", "Equipment, grouped by the slot it is worn in."),
+    ("set", "Equipment sets", "The game's equipment sets: items that give a bonus when enough of them are worn together."),
     ("weapon", "Weapons by type", "Weapons, grouped by the game's weapon types."),
+    ("element", "Weapons by element", "Weapons, grouped by element."),
     ("ammo", "Ammunition by type", "Ammunition, grouped by the game's ammo types."),
-    ("toolbelt", "Toolbelt items by slot", "Items that go in the toolbelt, grouped by the slot they fit."),
-    ("made", "Made by recipe group", "Items made with a recipe, grouped by the game's recipe groups."),
+    ("toolbelt", "Toolbelt items by slot", "Items that go in the toolbelt, grouped by the kind of slot and then the slot they fit."),
+    ("tier", "Made by recipe category", "Items made with a recipe, grouped by the recipe's category, such as Dragon Gear or Leather Armour. An upgraded item is grouped with the item it is upgraded from, and a variant named after an item, such as Mithril Helmet (c), with that item."),
+    ("made", "Made by recipe group", "Items made with a recipe, grouped by the recipe's subcategory, such as Armour or Arrows."),
+    ("name", "Equipment by name", "Equipment that no recipe category or set ties together, grouped by the first word of its name. This is the one family that goes by name alone."),
+    ("potion", "Potions by tier", "Potions made in Herblore, grouped by tier."),
     ("use", "By what an item does", "Items grouped by something they can do."),
 ]
 FAMILY_LABEL = {key: label for key, label, _ in FAMILIES}
@@ -39,6 +46,11 @@ USES = {
 }
 CAPABILITY_USE = {"MelvorBase:Food": "food", "MelvorBase:Openable": "containers", "MelvorBase:HuntingTrap": "hunting-traps",
                   "MelvorBase:Bury": "buriable", "MelvorBase:Compost": "compost", "MelvorBase:FishingBait": "fishing-bait"}
+NAME_GROUP_MIN_ITEMS = 3   # a name group needs this many items...
+NAME_GROUP_MIN_SLOTS = 2   # ...across this many equipment slots, so one-slot look-alikes do not form a group
+POTION_TIERS = {  # (made by a "Super" recipe category, potency number) -> tier label
+    (False, 1): "Tier 1", (False, 2): "Tier 2", (True, 1): "Super", (True, 2): "Super 2",
+}
 
 
 def kebab(text):
@@ -46,99 +58,250 @@ def kebab(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
+class Groups:
+    """Collects categories while the data is read. Keys here are internal; see finish()."""
+
+    def __init__(self, q):
+        self.q = q
+        self.cats = {}
+
+    def add(self, family, ident, label, description, basis, thing=None, parent=None, skill=None, skill_name=None):
+        key = f"{family}-{kebab(ident)}"
+        if key not in self.cats:
+            self.cats[key] = {"family": family, "family_label": FAMILY_LABEL[family], "label": label, "base_label": label,
+                              "description": description, "basis": basis, "thing": thing if thing and thing.get("uid") else None,
+                              "parent": parent, "skill": skill, "skill_name": skill_name, "items": {}}
+        return self.cats[key]
+
+    def named(self, family, ref, types, describe, basis, **more):
+        thing = combat.named(self.q, ref, *types)
+        return self.add(family, ref.split(":")[-1], thing["name"], describe(thing["name"]), basis, thing, **more)
+
+    def finish(self):
+        cats = self.cats
+        # Two groups of one family that share a name are told apart by their skill.
+        seen = {}
+        for c in cats.values():
+            seen.setdefault((c["family"], c["base_label"]), []).append(c)
+        for same in seen.values():
+            if len(same) > 1:
+                for c in same:
+                    if c["skill_name"]:
+                        c["label"] = f"{c['base_label']} ({c['skill_name']})"
+        # Page addresses come from the final labels.
+        taken = set()
+        for family, _, _ in FAMILIES:
+            for c in sorted((c for c in cats.values() if c["family"] == family), key=lambda c: c["label"].lower()):
+                key = f"{family}-{kebab(c['label'])}"
+                while key in taken:
+                    key += "-2"
+                taken.add(key)
+                c["key"], c["path"] = key, "category/" + key
+        # A subgroup points at its parent by the parent's final key, and a parent lists its subgroups.
+        for c in cats.values():
+            parent = cats.get(c["parent"])
+            c["parent"] = {"key": parent["key"], "path": parent["path"], "label": parent["label"]} if parent else None
+            c["children"] = []
+        by_final = {c["key"]: c for c in cats.values()}
+        for c in sorted(cats.values(), key=lambda c: c["label"].lower()):
+            if c["parent"]:
+                by_final[c["parent"]["key"]]["children"].append(
+                    {"key": c["key"], "path": c["path"], "label": c["label"], "count": len(c["items"])})
+        out = []
+        for family, _, _ in FAMILIES:
+            for c in sorted((c for c in cats.values() if c["family"] == family), key=lambda c: c["label"].lower()):
+                c["items"] = sorted(c["items"].values(), key=lambda i: i["name"].lower())
+                c["count"] = len(c["items"])
+                del c["base_label"]
+                if c["count"]:
+                    out.append(c)
+        return out
+
+
 def build(q):
     """Every item category with its items. {"families": [...], "categories": [...]}"""
-    cats = {}
-
-    def category(family, ident, label, description, basis, thing=None):
-        # Keyed by what the data names, so two groups never merge by accident. The page
-        # address is made from the label once every label is known (see the end of build).
-        key = f"{family}-{kebab(ident)}"
-        if key not in cats:
-            cats[key] = {"family": family, "family_label": FAMILY_LABEL[family], "label": label,
-                         "description": description, "basis": basis, "thing": thing, "items": {}}
-        return cats[key]
-
-    def ref_category(family, ref, types, describe, basis):
-        thing = combat.named(q, ref, *types)
-        return category(family, ref.split(":")[-1], thing["name"], describe(thing["name"]), basis, thing if thing.get("uid") else None)
+    g = Groups(q)
+    skill_names = {r["id"]: r["name"] for r in q("SELECT id, name FROM entities")}
+    slot_kind = {r["ref"]: json.loads(r["json"]).get("Category")
+                 for r in q("SELECT ref, json FROM objects WHERE type='ToolbeltSlotType'")}
 
     items = q(f"SELECT {combat.SUMMARY}, o.ref, o.description, o.json FROM objects o WHERE o.type='Item' ORDER BY o.name")
-    by_uid = {}
+    by_uid, by_ref = {}, {}
     for it in items:
         raw = json.loads(it.pop("json"))
         caps = raw.get("Capabilities") if isinstance(raw.get("Capabilities"), dict) else {}
         by_uid[it["uid"]] = it
+        by_ref[it["ref"]] = it
+
+        def put(cat, it=it):
+            cat["items"][it["uid"]] = it
+
+        # The game's own tags: a product of, or an ingredient for, a skill or system.
+        for tag in raw.get("BankTags") or []:
+            if not isinstance(tag, dict) or not tag.get("BankTag"):
+                continue
+            if tag.get("IsProduct"):
+                put(g.named("found", tag["BankTag"], ("BankTagCategory",), lambda n: f"Items the game tags as found in {n}.",
+                            "the item has this bank tag with IsProduct set"))
+            if tag.get("IsIngredient"):
+                put(g.named("used", tag["BankTag"], ("BankTagCategory",), lambda n: f"Items the game tags as used in {n}.",
+                            "the item has this bank tag with IsIngredient set"))
+
         eq, weapon, belt = caps.get("MelvorBase:Equipment"), caps.get("MelvorBase:Weapon"), caps.get("MelvorBase:Toolbelt")
-        if isinstance(eq, dict) and eq.get("Type"):
-            ref_category("slot", eq["Type"], ("EquipmentType",), lambda n: f"Equipment worn in the {n} slot.",
-                         "Capabilities.Equipment.Type")["items"][it["uid"]] = it
-        if isinstance(eq, dict) and eq.get("AmmoType"):
-            ref_category("ammo", eq["AmmoType"], ("AmmoType",), lambda n: f"Ammunition of the {n} type.",
-                         "Capabilities.Equipment.AmmoType")["items"][it["uid"]] = it
-        if isinstance(weapon, dict) and weapon.get("Type"):
-            ref_category("weapon", weapon["Type"], ("WeaponType",), lambda n: f"Weapons of the {n} type.",
-                         "Capabilities.Weapon.Type")["items"][it["uid"]] = it
+        if isinstance(eq, dict):
+            if eq.get("Type"):
+                put(g.named("slot", eq["Type"], ("EquipmentType",), lambda n: f"Equipment worn in the {n} slot.",
+                            "Capabilities.Equipment.Type"))
+            if eq.get("AmmoType"):
+                put(g.named("ammo", eq["AmmoType"], ("AmmoType",), lambda n: f"Ammunition of the {n} type.",
+                            "Capabilities.Equipment.AmmoType"))
+            if eq.get("OccupiesSlots"):
+                put(g.add("use", "two-slots", "Equipment that fills two slots", "Equipment that also takes up a second slot.",
+                          "Capabilities.Equipment.OccupiesSlots is not empty"))
+            if eq.get("Attacks"):
+                put(g.add("use", "special-attack", "Equipment with a special attack", "Equipment that has a special attack of its own.",
+                          "Capabilities.Equipment.Attacks is not empty"))
+        if isinstance(weapon, dict):
+            if weapon.get("Type"):
+                put(g.named("weapon", weapon["Type"], ("WeaponType",), lambda n: f"Weapons of the {n} type.",
+                            "Capabilities.Weapon.Type"))
+            for element in weapon.get("Elements") or []:
+                put(g.named("element", element, ("Element",), lambda n: f"Weapons of the {n} element.",
+                            "Capabilities.Weapon.Elements"))
         if isinstance(belt, dict) and belt.get("FitsInSlot"):
-            ref_category("toolbelt", belt["FitsInSlot"], ("ToolbeltSlotType",),
-                         lambda n: f"Items that fit a {n} slot of the toolbelt.",
-                         "Capabilities.Toolbelt.FitsInSlot")["items"][it["uid"]] = it
+            parent = None
+            kind_ref = slot_kind.get(belt["FitsInSlot"])
+            if kind_ref:
+                kind = g.named("toolbelt", "kind-" + kind_ref.split(":")[-1], ("ToolbeltSlotCategory",),
+                               lambda n: n, "the toolbelt slot's Category")
+                # g.named built the label from the whole ident; name it after the slot kind instead.
+                thing = combat.named(q, kind_ref, "ToolbeltSlotCategory")
+                kind.update(label=thing["name"] + " slots", base_label=thing["name"] + " slots",
+                            description=f"Items that fit a toolbelt slot of the {thing['name']} kind.",
+                            thing=thing if thing.get("uid") else None)
+                put(kind)
+                parent = "toolbelt-" + kebab("kind-" + kind_ref.split(":")[-1])
+            put(g.named("toolbelt", belt["FitsInSlot"], ("ToolbeltSlotType",), lambda n: f"Items that fit a {n} slot of the toolbelt.",
+                        "Capabilities.Toolbelt.FitsInSlot", parent=parent))
         for cap, use in CAPABILITY_USE.items():
             if cap in caps:
                 label, sentence, basis = USES[use]
-                category("use", use, label, sentence, basis)["items"][it["uid"]] = it
+                put(g.add("use", use, label, sentence, basis))
+        food, trap = caps.get("MelvorBase:Food"), caps.get("MelvorBase:HuntingTrap")
+        if isinstance(food, dict) and food.get("Bonuses"):
+            put(g.add("use", "food-bonus", "Food: with a bonus", "Food that gives a bonus as well as healing.",
+                      "Capabilities.Food.Bonuses is not empty", parent="use-food"))
+        if isinstance(trap, dict) and trap.get("TrapType"):
+            put(g.named("use", "trap-" + trap["TrapType"].split(":")[-1], (), lambda n: n, "Capabilities.HuntingTrap.TrapType",
+                        parent="use-hunting-traps"))
+            kind = combat.named(q, trap["TrapType"])
+            g.cats["use-" + kebab("trap-" + trap["TrapType"].split(":")[-1])].update(
+                label=f"Hunting traps: {kind['name']}", base_label=f"Hunting traps: {kind['name']}",
+                description=f"Hunting traps of the {kind['name']} type.", thing=kind if kind.get("uid") else None)
 
     # Seeds: what a Farming recipe takes to plant, leaving out the recipes that make compost
     # (compost bins are Farming recipes too, and take ordinary items such as Coal).
     label, sentence, basis = USES["seeds"]
-    compost = {it["ref"] for it in cats.get("use-compost", {"items": {}})["items"].values()}
+    compost = {it["ref"] for it in g.cats.get("use-compost", {"items": {}})["items"].values()}
     for row in q("""SELECT u.item_uid, o.json FROM item_uses u JOIN objects o ON o.uid = u.object_uid
                     WHERE o.type='FarmingRecipe' AND u.role='consume' AND u.detail LIKE 'Ingredients%'"""):
-        product = json.loads(row["json"]).get("Product")
+        recipe = json.loads(row["json"])
+        product = recipe.get("Product")
         makes = product.get("Item") if isinstance(product, dict) else None
-        if makes not in compost and row["item_uid"] in by_uid:
-            category("use", "seeds", label, sentence, basis)["items"][row["item_uid"]] = by_uid[row["item_uid"]]
-
-    # Made by a recipe group: the recipe's subcategory, or its category when it has none.
-    made = q("""SELECT DISTINCT s.item_uid, coalesce(r.subcategory, r.category) AS grp, r.skill
-                FROM item_sources s JOIN recipes r ON r.object_uid = s.source_uid
-                WHERE s.method='craft' AND coalesce(r.subcategory, r.category) IS NOT NULL""")
-    skill_names = {r["id"]: r["name"] for r in q("SELECT id, name FROM entities")}
-    group_names = {}
-    for row in made:
-        thing = combat.named(q, row["grp"], "RecipeSubcategory", "RecipeCategory")
-        group_names[(row["grp"], row["skill"])] = thing
-    shared = {}
-    for (grp, skill), thing in group_names.items():
-        shared.setdefault(thing["name"], set()).add(skill)
-    for row in made:
-        if row["item_uid"] not in by_uid:
+        if makes in compost or row["item_uid"] not in by_uid:
             continue
-        thing = group_names[(row["grp"], row["skill"])]
-        skill = skill_names.get(row["skill"]) or (row["skill"] or "").split(":")[-1]
-        label = thing["name"] + (f" ({skill})" if len(shared[thing["name"]]) > 1 and skill else "")
-        where = f" in {skill}" if skill else ""
-        cat = category("made", f"{row['grp'].split(':')[-1]}-{skill}", label,
-                       f"Items made by {thing['name']} recipes{where}.",
-                       "the recipe that makes the item has this Subcategory, or this Category when it has no subcategory",
-                       thing if thing.get("uid") else None)
-        cat["skill"], cat["skill_name"] = row["skill"], skill
-        cat["items"][row["item_uid"]] = by_uid[row["item_uid"]]
+        seed = by_uid[row["item_uid"]]
+        g.add("use", "seeds", label, sentence, basis)["items"][seed["uid"]] = seed
+        plot = recipe.get("Category")
+        if isinstance(plot, str):   # a subgroup for each kind of plot the seed is planted in
+            kind = combat.named(q, plot, "FarmingCategory")
+            g.add("use", "seeds-" + plot.split(":")[-1], f"Seeds: {kind['name']}", f"Seeds planted in {kind['name']} in Farming.",
+                  "the item is a planting cost of a Farming recipe in this Farming category", kind,
+                  parent="use-seeds")["items"][seed["uid"]] = seed
 
-    out, taken = [], set()
-    for family, _, _ in FAMILIES:
-        group = [c for c in cats.values() if c["family"] == family]
-        for c in sorted(group, key=lambda c: c["label"].lower()):
-            key = f"{family}-{kebab(c['label'])}"
-            while key in taken:
-                key += "-2"
-            taken.add(key)
-            c["key"], c["path"] = key, "category/" + key
-            c["items"] = sorted(c["items"].values(), key=lambda i: i["name"].lower())
-            c["count"] = len(c["items"])
-            out.append(c)
+    # Equipment sets, as the game lists them.
+    for row in q(f"SELECT {combat.SUMMARY}, o.json FROM objects o WHERE o.type='EquipmentSetBonus'"):
+        raw = json.loads(row.pop("json"))
+        cat = g.add("set", row["id"], row["name"], f"The items of the {row['name']} equipment set.",
+                    "the set's Items list names the item", row)
+        for ref in raw.get("Items") or []:
+            if ref in by_ref:
+                cat["items"][by_ref[ref]["uid"]] = by_ref[ref]
+
+    # Made by a recipe: its category (a tier or kind, such as Dragon Gear), its subcategory
+    # (a group, such as Armour), and for Herblore the potion's tier.
+    tiers_of = {}
+    for row in q("""SELECT DISTINCT s.item_uid, r.category, r.subcategory, r.skill, r.recipe_type, o.json
+                    FROM item_sources s JOIN recipes r ON r.object_uid = s.source_uid JOIN objects o ON o.uid = r.object_uid
+                    WHERE s.method='craft'"""):
+        item = by_uid.get(row["item_uid"])
+        if not item:
+            continue
+        skill = skill_names.get(row["skill"]) or (row["skill"] or "").split(":")[-1] or None
+        where = f" in {skill}" if skill else ""
+        if row["category"]:
+            thing = combat.named(q, row["category"], "RecipeCategory")
+            cat = g.add("tier", f"{row['category'].split(':')[-1]}-{skill}", thing["name"],
+                        f"Items made by {thing['name']} recipes{where}.", "the recipe that makes the item has this Category",
+                        thing, skill=row["skill"], skill_name=skill)
+            cat["items"][item["uid"]] = item
+            tiers_of.setdefault(item["uid"], set()).add(f"tier-{kebab(row['category'].split(':')[-1] + '-' + str(skill))}")
+        if row["subcategory"]:
+            thing = combat.named(q, row["subcategory"], "RecipeSubcategory")
+            g.add("made", f"{row['subcategory'].split(':')[-1]}-{skill}", thing["name"],
+                  f"Items made by {thing['name']} recipes{where}.", "the recipe that makes the item has this Subcategory",
+                  thing, skill=row["skill"], skill_name=skill)["items"][item["uid"]] = item
+        recipe = json.loads(row["json"])
+        potency = re.search(r"(\d+)$", str(recipe.get("Potency") or ""))
+        if row["recipe_type"] == "HerbloreRecipe" and potency:
+            is_super = str(row["category"] or "").split(":")[-1].startswith("Super")
+            tier = POTION_TIERS.get((is_super, int(potency.group(1))))
+            if tier:
+                g.add("potion", "all", "Potions", "Potions made in Herblore.", "the item is made by a Herblore recipe that has a Potency"
+                      )["items"][item["uid"]] = item
+                g.add("potion", tier, f"Potions: {tier}",
+                      f"{tier} potions: {'Super' if is_super else 'ordinary'} potions of potency {potency.group(1)}."
+                      + (" Tier 2 covers both the A and B classes." if tier == "Tier 2" else "")
+                      + (" Super 2 covers both the A and B classes." if tier == "Super 2" else ""),
+                      "the Herblore recipe's Potency, and whether its Category is one of the Super potion categories",
+                      parent="potion-all")["items"][item["uid"]] = item
+
+    # An upgraded item joins the recipe-category groups of the item it is upgraded from.
+    for row in q("SELECT json FROM objects WHERE type='ItemUpgrade'"):
+        raw = json.loads(row["json"])
+        upgraded = by_ref.get(raw.get("UpgradedItem"))
+        for root in raw.get("RootItems") or []:
+            if upgraded and root in by_ref:
+                for key in tiers_of.get(by_ref[root]["uid"], ()):
+                    g.cats[key]["items"][upgraded["uid"]] = upgraded
+
+    # A variant named after an item, "Mithril Helmet (c)", joins the recipe-category groups of
+    # that item. Only the name links the two, so this applies only when the base item exists
+    # and is itself in a group.
+    by_name = {it["name"]: it for it in items}
+    for it in items:
+        m = re.match(r"^(.+) \((\w+)\)$", it["name"])
+        base = by_name.get(m.group(1)) if m else None
+        if base and it["uid"] not in tiers_of:
+            for key in tiers_of.get(base["uid"], ()):
+                g.cats[key]["items"][it["uid"]] = it
+
+    # Equipment that neither a recipe category nor a set ties together, by the first word of its name.
+    tied = {uid for c in g.cats.values() if c["family"] in ("tier", "set") for uid in c["items"]}
+    slot_of = {uid: c["label"] for c in g.cats.values() if c["family"] == "slot" for uid in c["items"]}
+    by_word = {}
+    for uid in slot_of:
+        if uid not in tied:
+            by_word.setdefault(by_uid[uid]["name"].split(" ")[0], []).append(uid)
+    for word, uids in by_word.items():
+        if len(uids) >= NAME_GROUP_MIN_ITEMS and len({slot_of[u] for u in uids}) >= NAME_GROUP_MIN_SLOTS:
+            cat = g.add("name", word, word, f"Equipment whose name starts with {word}. Grouped by name only: the game's data does not tie these items together.",
+                        "the item is equipment in no recipe category or set, and its name starts with this word")
+            for u in uids:
+                cat["items"][u] = by_uid[u]
+
     return {"families": [{"key": k, "label": label, "blurb": blurb} for k, label, blurb in FAMILIES],
-            "categories": out,
+            "categories": g.finish(),
             "note": "The grouping is the explorer's. Each item is in a category because of a field of its own data, or of the recipe that makes it."}
 
 
@@ -148,5 +311,11 @@ def of_items(result):
     for c in result["categories"]:
         for it in c["items"]:
             found.setdefault(it["uid"], []).append(
-                {"key": c["key"], "path": c["path"], "label": c["label"], "family": c["family"], "family_label": c["family_label"]})
+                {"key": c["key"], "path": c["path"], "label": c["label"], "family": c["family"],
+                 "family_label": c["family_label"], "parent": (c.get("parent") or {}).get("key"),
+                 "thing_uid": (c.get("thing") or {}).get("uid")})
+    # An item in a subgroup is listed under the subgroup only, not also under its parent.
+    for uid, groups in found.items():
+        parents = {x["parent"] for x in groups if x["parent"]}
+        found[uid] = [x for x in groups if x["key"] not in parents]
     return found
