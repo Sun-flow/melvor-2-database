@@ -26,7 +26,7 @@ FAMILIES = [
     ("element", "Weapons by element", "Weapons, grouped by element."),
     ("ammo", "Ammunition by type", "Ammunition, grouped by the game's ammo types."),
     ("toolbelt", "Toolbelt items by slot", "Items that go in the toolbelt, grouped by the kind of slot and then the slot they fit."),
-    ("tier", "Made by recipe category", "Items made with a recipe, grouped by the recipe's category, such as Dragon Gear or Leather Armour. An upgraded item is grouped with the item it is upgraded from."),
+    ("tier", "Made by recipe category", "Items made with a recipe, grouped by the recipe's category, such as Dragon Gear or Leather Armour. An upgraded item is grouped with the item it is upgraded from, and a variant named after an item, such as Mithril Helmet (c), with that item."),
     ("made", "Made by recipe group", "Items made with a recipe, grouped by the recipe's subcategory, such as Armour or Arrows."),
     ("name", "Equipment by name", "Equipment that no recipe category or set ties together, grouped by the first word of its name. This is the one family that goes by name alone."),
     ("potion", "Potions by tier", "Potions made in Herblore, grouped by tier."),
@@ -283,6 +283,17 @@ def build(q):
             if upgraded and root in by_ref:
                 for key in tiers_of.get(by_ref[root]["uid"], ()):
                     g.cats[key]["items"][upgraded["uid"]] = upgraded
+
+    # A variant named after an item, "Mithril Helmet (c)", joins the recipe-category groups of
+    # that item. Only the name links the two, so this applies only when the base item exists
+    # and is itself in a group.
+    by_name = {it["name"]: it for it in items}
+    for it in items:
+        m = re.match(r"^(.+) \((\w+)\)$", it["name"])
+        base = by_name.get(m.group(1)) if m else None
+        if base and it["uid"] not in tiers_of:
+            for key in tiers_of.get(base["uid"], ()):
+                g.cats[key]["items"][it["uid"]] = it
 
     # Equipment that neither a recipe category nor a set ties together, by the first word of its name.
     tied = {uid for c in g.cats.values() if c["family"] in ("tier", "set") for uid in c["items"]}

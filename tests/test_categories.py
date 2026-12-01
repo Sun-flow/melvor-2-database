@@ -65,6 +65,11 @@ class ItemCategoriesTest(unittest.TestCase):
     def test_an_upgraded_item_is_grouped_with_the_item_it_comes_from(self):
         self.assertIn("Dragon Platebody (u)", self.names("tier-dragon-gear"))
 
+    def test_a_variant_named_after_an_item_joins_that_items_tier(self):
+        self.assertIn("Mithril Helmet (c)", self.names("tier-mithril-gear"))
+        self.assertIn(("tier", "Mithril Gear"), self.tags("Mithril Helmet (c)"))
+        self.assertNotIn("name-mithril", self.by_key)
+
     def test_potions_have_four_tiers_and_tier_2_holds_both_classes(self):
         potions = self.by_key["potion-potions"]
         self.assertEqual([k["label"] for k in potions["children"]],
