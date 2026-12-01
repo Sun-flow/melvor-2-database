@@ -1,0 +1,71 @@
+---
+// The combat part of an item or monster page: its stat block, its attacks and passives, and
+// any equipment set it belongs to.
+import Section from './Section.astro';
+import StatBlock from './StatBlock.astro';
+import Attacks from './Attacks.astro';
+import Obj from './Obj.astro';
+import Rich from './Rich.astro';
+import { num } from '../lib/format';
+
+interface Props { combat: any; name: string; uid: number; monster: boolean }
+const { combat, name, uid, monster } = Astro.props;
+const o = { name, uid };
+const d = { monster };
+const hasStats = !!combat?.stats;
+const monsterAttacks = monster && combat?.attacks ? combat.attacks : null;
+const itemAttacks: any[] = !monster && Array.isArray(combat?.attacks) ? combat.attacks : [];
+const passives: any[] = combat?.passives || [];
+const sets: any[] = combat?.sets || [];
+const hasAttacks = !!(monsterAttacks && (monsterAttacks.specials.length || monsterAttacks.normal)) || itemAttacks.length > 0 || passives.length > 0;
+---
+  {hasStats ? (
+    <Section id="stats" title="Stats">
+      <StatBlock block={combat.stats} about={o.name} />
+      <p class="t-label mt-2">
+        {d.monster
+          ? "These are the figures in the game's data. The game's monster screen also shows ratings, max hit and chance to hit, which it computes from these and the levels; those formulas are not in the data."
+          : "As written in the game's data. A stat the data leaves out is shown as 0."}
+      </p>
+    </Section>
+  ) : null}
+
+  {hasAttacks ? (
+    <Section id="attacks" title={d.monster ? 'Attacks' : 'Special attacks'}>
+      {monsterAttacks ? <Attacks attacks={monsterAttacks.specials} workedOut={monsterAttacks.normal} /> : null}
+      {itemAttacks.length ? <Attacks attacks={itemAttacks} /> : null}
+      {passives.length ? (
+        <Fragment>
+          <h3 class="t-key mt-4 mb-2">Passives</h3>
+          <ul class="plain attack-list">
+            {passives.map((p: any) => (
+              <li class="card">
+                <p class="t-key"><Obj of={p.passive} /></p>
+                {p.lines.length ? <ul class="plain mt-1">{p.lines.map((l: any) => <li><Rich parts={l.parts} text={l.text} /></li>)}</ul> : null}
+              </li>
+            ))}
+          </ul>
+        </Fragment>
+      ) : null}
+    </Section>
+  ) : null}
+
+  {sets.length ? (
+    <Section id="set" title="Set bonus">
+      {sets.map((s: any) => (
+        <div class="card mb-3">
+          <p class="t-key"><Obj of={s.set} /></p>
+          {s.bonuses.map((b: any) => (
+            <div class="mt-2">
+              <p class="t-label">With {num(b.item_count)} of the set equipped</p>
+              <ul class="plain">{b.lines.map((l: any) => <li><Rich parts={l.parts} text={l.text} /></li>)}</ul>
+            </div>
+          ))}
+          <p class="t-label mt-2">Items in the set</p>
+          <ul class="plain">
+            {s.items.map((it: any) => <li>{it.uid === o.uid ? <b>{it.name}</b> : <Obj of={it} />}{it.uid === o.uid ? <span class="t-label"> (this item)</span> : null}</li>)}
+          </ul>
+        </div>
+      ))}
+    </Section>
+  ) : null}

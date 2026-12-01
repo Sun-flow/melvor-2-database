@@ -54,6 +54,7 @@ Do not set `M2_BASE` by hand in Git Bash on Windows: it rewrites a value that st
 | Page | State |
 |---|---|
 | Item | Acquisition and Uses, with sort, filter and "show all"; a "how to get" answer beside each ingredient |
+| Equipment, weapons, food and monsters | Stat blocks in the game's own groups, attacks and passives, set bonuses, healing |
 | Monster, recipe, shop purchase and every other thing | Locations, Levels, Requirements, Output or Drops, Costs, Bonuses |
 | Skill | Unlock, Unlocks by level, Unlocks elsewhere, Connections |
 | Home, Items, Monsters, Shop, Skills | Lists, with a filter |

@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import labels
+from . import combat
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 # `registered` in API summaries means "in the game": named by a list, or referred to by
@@ -24,6 +25,7 @@ SUMMARY = ("o.uid, o.type, o.id, o.name, o.entity, o.in_game AS registered, "
            "o.registered AS registered_directly, "
            "(SELECT en.name FROM entities en WHERE en.id=o.entity) AS entity_name")
 _local = threading.local()
+combat.SUMMARY = SUMMARY
 DB_PATH = None
 
 
@@ -341,6 +343,10 @@ def api_object(uid):
     o["entity_name"] = entity_name(o["entity"])
     o["about_entity_name"] = entity_name(o["about_entity"])
     out = {"object": o, "source_file": q1("SELECT * FROM source_files WHERE id=?", o["source_file_id"])}
+    if o["type"] == "Item":
+        out["combat"] = combat.item_combat(q, q1, o)
+    elif o["type"] == "Enemy":
+        out["combat"] = combat.monster_combat(q, q1, o)
     out["memberships"] = q("SELECT entity, list_key, priority, json_path FROM entity_members WHERE object_uid=?", uid)
     out["requirements"] = requirements_for(uid)
     out["modifiers"] = q("SELECT * FROM modifiers WHERE object_uid=? ORDER BY id LIMIT 400", uid)

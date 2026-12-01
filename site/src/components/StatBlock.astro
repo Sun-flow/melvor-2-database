@@ -1,0 +1,53 @@
+---
+// Combat stats of a piece of equipment or a monster, laid out as the game lays them out:
+// attack on one side, defence on the other, each in the game's own groups.
+import Obj from './Obj.astro';
+import { num } from '../lib/format';
+
+interface Cell { uid: number | null; name: string; short: string; value: number; listed: boolean; text: string }
+interface Group { key: string; label: string; side: 'offence' | 'defence'; stats: Cell[] }
+interface Rating { damage_type: { uid: number | null; name: string } | null; value: number }
+interface Props { block: { groups: Group[]; power: Rating[]; protection: Rating[]; unmatched: string[] }; about: string }
+const { block, about } = Astro.props;
+
+const sides = [
+  { key: 'offence', groups: block.groups.filter((g) => g.side === 'offence'), ratings: block.power, ratingsLabel: 'Power Ratings' },
+  { key: 'defence', groups: block.groups.filter((g) => g.side === 'defence'), ratings: block.protection, ratingsLabel: 'Protection Ratings' },
+].filter((s) => s.groups.length || s.ratings.length);
+const tone = (c: Cell) => (c.value === 0 ? 'zero' : c.value < 0 ? 'neg' : 'pos');
+---
+<div class:list={['statblock', sides.length > 1 && 'two']}>
+  {sides.map((side) => (
+    <div class="card stat-side">
+      {side.groups.map((g) => (
+        <div class="stat-group">
+          <h3 class="stat-heading" id={'stat-' + g.key}>{g.label}</h3>
+          <dl class="stat-grid" aria-labelledby={'stat-' + g.key}>
+            {g.stats.map((c) => (
+              <div class="stat-cell">
+                <dt title={c.name}>{c.short}</dt>
+                <dd class={tone(c)}>{c.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+      {side.ratings.length ? (
+        <div class="stat-group">
+          <h3 class="stat-heading">{side.ratingsLabel}</h3>
+          <dl class="stat-rows">
+            {side.ratings.map((r) => (
+              <div class="stat-row">
+                <dt><Obj of={r.damage_type as any} /></dt>
+                <dd class={r.value === 0 ? 'zero' : 'pos'}>{num(r.value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
+    </div>
+  ))}
+</div>
+{block.unmatched.length ? (
+  <p class="t-label mt-2" data-view="data">Stats of {about} the explorer could not place: <code>{block.unmatched.join(', ')}</code></p>
+) : null}

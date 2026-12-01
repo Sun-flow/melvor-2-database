@@ -9,6 +9,7 @@ import Skill from '../../components/Skill.astro';
 import Rich from '../../components/Rich.astro';
 import Refs from '../../components/Refs.astro';
 import Tree from '../../components/Tree.astro';
+import CombatSections from '../../components/CombatSections.astro';
 import { bonusOfModifier, href, index, readObject, typeLabel, wanted } from '../../lib/data';
 import { num, plural, qtyRange, splitWords } from '../../lib/format';
 
@@ -55,11 +56,38 @@ const foundAt = [
   ['Kind of file', sf.container_kind], ['sha256', sf.sha256], ['Icon, as the data names it', o.icon],
 ].filter((x) => x[1]) as [string, string][];
 
+const combat = d.combat || null;
+const eq = combat?.equipment || null;
+const weapon = combat?.weapon || null;
+const monsterAttacks = d.monster && combat?.attacks ? combat.attacks : null;
+const itemAttacks: any[] = isItem && Array.isArray(combat?.attacks) ? combat.attacks : [];
+const passives: any[] = combat?.passives || [];
+const sets: any[] = combat?.sets || [];
+/** Short facts under the title: label, then one or more things. */
+const facts = [
+  eq ? ['Slot', [eq.type, ...eq.also_occupies]] : null,
+  weapon?.type ? ['Weapon type', [weapon.type]] : null,
+  weapon?.damage_type ? ['Damage type', [weapon.damage_type]] : null,
+  weapon?.elements?.length ? ['Element', weapon.elements] : null,
+  weapon?.required_ammo ? ['Uses ammo', [weapon.required_ammo]] : null,
+  eq?.ammo_type ? ['Ammo type', [eq.ammo_type]] : null,
+  (combat?.stances || []).length ? ['Attack stance', combat.stances] : null,
+].filter(Boolean) as [string, any[]][];
+const hasStats = !!combat?.stats;
+const hasAttacks = !!(monsterAttacks && (monsterAttacks.specials.length || monsterAttacks.normal)) || itemAttacks.length > 0 || passives.length > 0;
+
 const outputLabel = d.monster ? 'Drops' : 'Output';
+const combatToc = [
+  hasStats ? { id: 'stats', label: 'Stats' } : null,
+  hasAttacks ? { id: 'attacks', label: d.monster ? 'Attacks' : 'Special attacks' } : null,
+  sets.length ? { id: 'set', label: 'Set bonus' } : null,
+];
 const toc = [
+  ...(isItem ? combatToc : []),
   isItem ? { id: 'acquisition', label: 'Acquisition', count: guide?.unknown ? 'unknown' : num(sourceTotal) } : null,
   (d.locations || []).length ? { id: 'locations', label: 'Locations', count: num(d.locations.length) } : null,
   levels.length ? { id: 'levels', label: 'Levels' } : null,
+  ...(isItem ? [] : combatToc),
   gating.length ? { id: 'requirements', label: 'Requirements', count: num(gating.length) } : null,
   (d.produces || []).length || gains.length ? { id: 'output', label: outputLabel, count: num((d.produces || []).length + gains.length) } : null,
   (d.consumes || []).length || costs.length ? { id: 'costs', label: 'Costs', count: num((d.consumes || []).length + costs.length) } : null,
@@ -82,10 +110,15 @@ const toc = [
   </p>
   {o.description ? <p class="mt-3">{o.description}</p> : null}
 
-  {features.length || monsterFacts.length || o.about_entity ? (
+  {features.length || monsterFacts.length || o.about_entity || facts.length || combat?.food ? (
     <dl class="kv mt-3">
       {o.about_entity ? <Fragment><dt>Is about</dt><dd><Skill id={o.about_entity} name={o.about_entity_name} /></dd></Fragment> : null}
       {features.length ? <Fragment><dt>Item features</dt><dd>{features.map((f) => splitWords(f)).join(', ')}<code class="t-label" data-view="data"> {features.join(' ')}</code></dd></Fragment> : null}
+      {facts.map(([label, things]) => (
+        <Fragment><dt>{label}</dt><dd>{things.map((t: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={t} /></Fragment>)}</dd></Fragment>
+      ))}
+      {eq?.stackable ? <Fragment><dt>Equips as a stack</dt><dd>Yes</dd></Fragment> : null}
+      {combat?.food ? <Fragment><dt>Heals</dt><dd>{num(combat.food.healing)}</dd></Fragment> : null}
       {monsterFacts.map(([label, v]) => (
         <Fragment><dt>{label}</dt><dd>{v.hit ? <Obj of={v.hit} /> : v.text}<code class="t-label" data-view="data"> {v.raw}</code></dd></Fragment>
       ))}
@@ -114,6 +147,8 @@ const toc = [
       {sells.map((c: any, i: number) => <Fragment>{i ? ', ' : ''}{qtyRange(c.qty_min, c.qty_max)}{' '}<Obj of={{ uid: c.currency_uid, name: c.currency }} /></Fragment>)}
     </p>
   ) : null}
+
+  {isItem ? <CombatSections combat={combat} name={o.name} uid={o.uid} monster={false} /> : null}
 
   {isItem ? (
     <Section id="acquisition" title="Acquisition" count={guide?.unknown ? null : plural(sourceTotal, 'source')}>
@@ -159,6 +194,8 @@ const toc = [
       </dl>
     </Section>
   ) : null}
+
+  {!isItem ? <CombatSections combat={combat} name={o.name} uid={o.uid} monster={!!d.monster} /> : null}
 
   {gating.length ? (
     <Section id="requirements" title="Requirements" count={num(gating.length)}>
