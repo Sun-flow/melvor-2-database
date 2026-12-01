@@ -1,0 +1,41 @@
+---
+// Effects a thing applies through a trigger: the effect, the trigger as the data names it
+// (with the character the data gives it, player or enemy), the chance, who receives it, and any turns or stacks it sets.
+// With `cards`, each effect is its own card, as attacks are; otherwise a plain list.
+import Obj from './Obj.astro';
+import { num, pct } from '../lib/format';
+
+interface Thing { uid: number | null; name: string }
+interface Setting { key: string; label: string; value: number }
+interface Condition { text: string; thing: Thing | null; side: string | null }
+interface Applied {
+  effect: Thing | null; trigger: string | null; chance: number | null; side: string | null; applies_to: string | null;
+  settings: Setting[]; condition: Condition | null; path: string;
+}
+interface Props { effects: Applied[]; cards?: boolean }
+const { effects, cards = false } = Astro.props;
+
+/** "On hit (enemy)": the trigger, then the character the data gives it. */
+const when = (e: Applied): string | null => (e.trigger ? e.trigger + (e.side ? ' (' + e.side + ')' : '') : null);
+/** The short facts after the effect's name, in reading order. */
+const notes = (e: Applied): string[] => [
+  e.chance != null ? pct(e.chance) + ' chance' : null,
+  e.applies_to ? 'applies to ' + e.applies_to.toLowerCase() : null,
+  ...e.settings.map((s) => s.label + ' ' + num(s.value)),
+].filter(Boolean) as string[];
+---
+<ul class:list={['plain', cards && 'attack-list']}>
+  {effects.map((e) => (
+    <li class:list={[cards ? 'card' : 'py-1']}>
+      {when(e) ? <span class="t-label mr-2">{when(e)}</span> : null}
+      <span class={cards ? 't-key' : undefined}><Obj of={e.effect as any} icon /></span>
+      {notes(e).length ? <span class="t-label"> · {notes(e).join(' · ')}</span> : null}
+      {e.condition ? (
+        <p class="t-label mt-1">
+          Condition: {e.condition.text}{e.condition.thing ? <Fragment>{' '}<Obj of={e.condition.thing as any} /></Fragment> : null}{e.condition.side ? ' (' + e.condition.side + ')' : ''}
+        </p>
+      ) : null}
+      <code class="t-label break-all" data-view="data"> {e.path}</code>
+    </li>
+  ))}
+</ul>

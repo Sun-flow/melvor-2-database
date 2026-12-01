@@ -1,10 +1,13 @@
 ---
 // A list of attacks: how often each is used, its hits, and the effects it can apply.
 import Obj from './Obj.astro';
-import { pct, secs } from '../lib/format';
+import { num, pct, secs } from '../lib/format';
 
 interface Hit { count: number; interval: number | null; damage: { kind: string; percent: number | null; of: string | null }[] }
-interface Effect { when: string; chance: number | null; applies_to: string | null; effect: { uid: number | null; name: string } | null }
+interface Effect {
+  when: string; chance: number | null; applies_to: string | null; effect: { uid: number | null; name: string } | null;
+  settings?: { key: string; label: string; value: number }[]; path?: string;
+}
 interface Attack { attack: { uid: number | null; name: string } | null; chance: number | null; avoidable?: boolean; hits: Hit[]; effects: Effect[] }
 interface Props { attacks: Attack[]; workedOut?: Attack | null }
 const { attacks, workedOut = null } = Astro.props;
@@ -33,6 +36,8 @@ const rows = attacks.map((a) => ({ a, derived: false })).concat(workedOut ? [{ a
             <li>
               <span class="t-label mr-2">{e.when}</span>
               {e.chance != null && e.chance < 1 ? pct(e.chance) + ' chance: ' : ''}<Obj of={e.effect as any} />{who(e)}
+              {(e.settings || []).length ? <span class="t-label"> · {(e.settings || []).map((s) => s.label + ' ' + num(s.value)).join(' · ')}</span> : null}
+              {e.path ? <code class="t-label break-all" data-view="data"> {e.path}</code> : null}
             </li>
           ))}
         </ul>
