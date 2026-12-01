@@ -248,6 +248,48 @@ def list_name(detail: str) -> str:
     return LIST_NAMES.get(first, split_words(first))
 
 
+# Costs that are not the price of the thing itself, by the field they sit in (first segment of
+# item_uses.detail or currency_amounts.detail), in plain words. Any other cost field is the thing's
+# own cost (Costs, Ingredients, Cost, EntryCost, RuneCosts, PurchaseCosts, quest Steps), which
+# a page shows first and without a heading.
+COST_GROUPS = {
+    "AutomationCosts": "To automate",
+    "Eats": "Eats",
+    "Treats": "Treats",
+    "RerollCost": "To reroll",
+    "BlockCost": "To block",
+}
+
+
+def cost_field(detail: str) -> str:
+    """The field a cost row comes from: 'AutomationCosts[].Item' -> 'AutomationCosts'."""
+    return re.split(r"[.\[]", detail or "", maxsplit=1)[0]
+
+
+def cost_group(detail: str):
+    """The heading for a cost row's group, or None for the thing's own cost."""
+    return COST_GROUPS.get(cost_field(detail))
+
+
+# The game's formatting marks in its text boxes. [img]...[/img] holds a picture's path, so the
+# whole tag goes; the others only wrap words, so the words stay.
+IMAGE_MARK = re.compile(r"\[img(?:[ =][^\]]*)?\].*?\[/img\]", re.I | re.S)
+FORMAT_MARK = re.compile(r"\[/?(?:b|i|u|s|color|url|center|font|font_size|outline_color|outline_size)"
+                         r"(?:=[^\]]*)?\]", re.I)
+
+
+def strip_marks(text: str) -> str:
+    """Text without the game's formatting marks. Name placeholders ([Companion Name]) stay as written."""
+    if not isinstance(text, str):
+        return text
+    return re.sub(r"[ \t]{2,}", " ", FORMAT_MARK.sub("", IMAGE_MARK.sub("", text)))
+
+
+def plain_text(text):
+    """strip_marks, then trimmed. None stays None."""
+    return strip_marks(text).strip() if isinstance(text, str) else text
+
+
 # What an item is used for: the mirror of the acquisition categories.
 USE_CATEGORIES = [
     {"key": "crafting", "label": "Crafting ingredient", "blurb": "Recipes that use this item up."},

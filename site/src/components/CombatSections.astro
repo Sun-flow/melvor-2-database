@@ -10,23 +10,27 @@ import Rich from './Rich.astro';
 import { typeLabel } from '../lib/data';
 import { num, pct, plural } from '../lib/format';
 
-interface Props { combat: any; name: string; uid: number; monster: boolean }
-const { combat, name, uid, monster } = Astro.props;
+// part: "own" is the thing's own combat sections, "used" only what uses the attack or applies the
+// effect (a page shows those after the thing's Details); left out, every section in this order.
+interface Props { combat: any; name: string; uid: number; monster: boolean; part?: 'own' | 'used' }
+const { combat, name, uid, monster, part } = Astro.props;
+const own = part !== 'used';
+const used = part !== 'own';
 const o = { name, uid };
 const d = { monster };
-const hasStats = !!combat?.stats;
-const monsterAttacks = monster && combat?.attacks ? combat.attacks : null;
-const itemAttacks: any[] = !monster && Array.isArray(combat?.attacks) ? combat.attacks : [];
-const passives: any[] = combat?.passives || [];
-const sets: any[] = combat?.sets || [];
+const hasStats = own && !!combat?.stats;
+const monsterAttacks = own && monster && combat?.attacks ? combat.attacks : null;
+const itemAttacks: any[] = own && !monster && Array.isArray(combat?.attacks) ? combat.attacks : [];
+const passives: any[] = own ? combat?.passives || [] : [];
+const sets: any[] = own ? combat?.sets || [] : [];
 const hasAttacks = !!(monsterAttacks && (monsterAttacks.specials.length || monsterAttacks.normal)) || itemAttacks.length > 0 || passives.length > 0;
 // An attack's own page, or a spell's attack.
-const ownAttack = combat?.attack || null;
-const effects: any[] = combat?.effects || [];
-const setEffects: any[] = combat?.set_effects || [];
-const users: any[] = combat?.attack_users || [];
+const ownAttack = own ? combat?.attack || null : null;
+const effects: any[] = own ? combat?.effects || [] : [];
+const setEffects: any[] = own ? combat?.set_effects || [] : [];
+const users: any[] = used ? combat?.attack_users || [] : [];
 const userCount = users.reduce((a: number, g: any) => a + g.rows.length, 0);
-const appliedBy: any[] = combat?.applied_by || [];
+const appliedBy: any[] = used ? combat?.applied_by || [] : [];
 const appliedCount = appliedBy.reduce((a: number, g: any) => a + g.rows.length, 0);
 /** "On hit (enemy)": the trigger as the data names it, then the character the data gives it. */
 const whenText = (r: any): string => (r.when ? r.when + (r.side ? ' (' + r.side + ')' : '') : '');

@@ -32,6 +32,13 @@ NON_OBJECT_KEYS = {"Type", "StatsType", "Statistic", "Stat", "Key", "Name", "Sta
 PLACEHOLDER = "Placeholder:Placeholder"
 CAPABILITY_TYPE_RE = re.compile(r"\['MelvorBase:(\w+)'\]\.Type$")
 INFERRED_BASIS = "inferred: only referenced by objects of this entity"
+TIMED_BASIS = ("the timed reward's Chance, given when the action is finished within its TimeInMS "
+               "(item_sources.time_limit_ms)")
+# A thing no list names, of a type no list names and nothing refers to, whose own references all
+# lead into the game. Recorded beside in_game (which stays 0), for the site to use later.
+OUTWARD_ONLY_BASIS = ("outward only: no list in the game's data names it, every object of its type is "
+                      "unlisted, nothing refers to it or to any object of its type, and everything it "
+                      "refers to is in the game")
 # Keys that always point at an Item.
 ITEM_KEYS = {"Item", "Items", "RootItems", "UpgradedItem", "JunkItem", "PreferredBait",
              "Rune", "BarItem", "StorageItems"}
@@ -65,6 +72,7 @@ CREATE TABLE objects (
   uid INTEGER PRIMARY KEY, type TEXT, id TEXT, ref TEXT, name TEXT, name_is_id INTEGER,
   description TEXT, icon TEXT, entity TEXT, entity_basis TEXT, about_entity TEXT,
   registered INTEGER, in_game INTEGER, in_game_basis TEXT,
+  outward_only INTEGER, outward_only_basis TEXT,
   json TEXT, source_file_id INTEGER, json_path TEXT);
 CREATE INDEX objects_type ON objects(type);
 CREATE INDEX objects_ref ON objects(ref);
@@ -94,7 +102,7 @@ CREATE INDEX dt_owner ON drop_tables(owner_uid);
 CREATE TABLE item_sources (
   id INTEGER PRIMARY KEY, item_uid INTEGER, source_uid INTEGER, method TEXT, detail TEXT,
   qty_min REAL, qty_max REAL, chance REAL, weight REAL, weight_share REAL,
-  chance_estimate REAL, chance_basis TEXT,
+  chance_estimate REAL, chance_basis TEXT, time_limit_ms REAL,
   drop_table_id INTEGER, source_file_id INTEGER, json_path TEXT);
 CREATE INDEX is_item ON item_sources(item_uid);
 CREATE INDEX is_source ON item_sources(source_uid);
@@ -289,10 +297,11 @@ class Loader:
                 self.objects.append({
                     "uid": uid, "type": t, "id": o["Id"], "ref": "MelvorBase:" + o["Id"],
                     "name": name or o["Id"], "name_is_id": 0 if name else 1,
-                    "description": desc if isinstance(desc, str) else None,
+                    # The game's text without its formatting marks; the raw text stays in `json`.
+                    "description": labels.plain_text(desc) or None if isinstance(desc, str) else None,
                     "icon": o.get("Icon") or o.get("Media") or o.get("Sprite"),
                     "entity": None, "entity_basis": None, "about_entity": None, "registered": 0,
-                    "in_game": 0, "in_game_basis": None,
+                    "in_game": 0, "in_game_basis": None, "outward_only": 0, "outward_only_basis": None,
                     "raw": o, "json_path": f"$.Objects.{t}[{i}]",
                 })
                 self.by_type_id[(t, o["Id"])] = uid
@@ -613,14 +622,36 @@ class Loader:
                 w, share, dt = None, None, None
             chance = num(entry.get("Chance"))
             est, basis = self.estimate_chance(o, key, chance, share, dt)
+            timed = self.timed_reward(entry, segs, parents)
+            if timed:
+                chance, time_ms = timed
+                est, basis = self.estimate_chance(o, key, chance, share, dt)
+                basis = TIMED_BASIS if basis == "entry Chance" else basis
+            else:
+                time_ms = None
             self.rows["item_sources"].append(
                 (item_uid, o["uid"], self.method_for(o), npath.lstrip("."), qmin, qmax,
-                 chance, w, share, est, basis, table_id, self.sfid, jpath))
+                 chance, w, share, est, basis, time_ms, table_id, self.sfid, jpath))
         else:
             if role == "reference" and not any(s in CONTEXT_SEGS for s in segs):
                 self.unclassified_item_paths[(o["type"], npath)] += 1
             self.rows["item_uses"].append(
                 (item_uid, o["uid"], role, npath.lstrip("."), q, self.sfid, jpath))
+
+    @staticmethod
+    def timed_reward(entry, segs, parents):
+        """(Chance, TimeInMS) when the item sits in the Items list of a timed reward.
+
+        A timed reward ({TimeInMS, Chance, Items: [{Item, Quantity}]}) states its chance once, for
+        every item in its list, and the time the action must be finished within. The entry itself
+        has no Chance, so without this the item would read as always given.
+        """
+        if entry.get("Chance") is not None or len(segs) < 2 or segs[-2] != "Items" or len(parents) < 3:
+            return None
+        holder = parents[-3]
+        if not isinstance(holder, dict) or num(holder.get("TimeInMS")) is None or num(holder.get("Chance")) is None:
+            return None
+        return num(holder["Chance"]), num(holder["TimeInMS"])
 
     @staticmethod
     def estimate_chance(o, key, chance, share, dt):
@@ -822,6 +853,25 @@ class Loader:
             row[9] = json.dumps(parts) if any(len(p) > 1 for p in parts) else None
             self.rows["modifiers"][idx] = tuple(row)
 
+    def plain_modifier_text(self):
+        """Take the game's formatting marks ([b], [color=...], [img]...[/img]) out of every bonus
+        sentence and its linkable parts. The templates carry them for the game's own text boxes."""
+        for i, row in enumerate(self.rows["modifiers"]):
+            desc, parts = row[7], row[9]
+            if not desc or "[" not in desc:
+                continue
+            row = list(row)
+            row[7] = labels.plain_text(desc)
+            if parts:
+                kept = []
+                for p in json.loads(parts):
+                    p["t"] = labels.strip_marks(p["t"])
+                    if p["t"]:
+                        kept.append(p)
+                row[9] = json.dumps(kept)
+                row[7] = labels.plain_text("".join(p["t"] for p in kept))
+            self.rows["modifiers"][i] = tuple(row)
+
     def _modifier(self, o, node, jpath, target_entity):
         st = node["Stat"]
         lc = node.get("LocalContext") if isinstance(node.get("LocalContext"), dict) else {}
@@ -913,7 +963,6 @@ class Loader:
 
         Every rule records its basis, so Data view can show the owner was derived.
         """
-        ents_by_short = {e.split(":")[1]: e for e in self.entities}
         own_levels = collections.defaultdict(set)
         for r in self.rows["requirements"]:
             if r[2] == "Level" and r[1] in GATING_FIELDS and r[3] in self.entities:
@@ -934,11 +983,24 @@ class Loader:
             if t.endswith("Recipe") and len(own_levels.get(o["uid"], ())) == 1:
                 assign(o, next(iter(own_levels[o["uid"]])), "derived: its only level requirement is in this skill")
             elif t == "MasteryGuildTask":
-                short = o["id"].split("Task")[0]
-                if short in ents_by_short:
-                    assign(o, ents_by_short[short], "derived: the task's id starts with this skill's name")
+                # The skill its goals name, as m2db.guild ties a task. The start of a task's id is
+                # only how the id is spelled, so a task whose goals name no skill gets no owner.
+                named = self.task_goal_entity(o["raw"])
+                if named:
+                    assign(o, named, "derived: the task's goal names this skill")
             elif len(by_type.get(t, ())) == 1:
                 assign(o, next(iter(by_type[t])), f"derived: every other {t} belongs to this entity")
+
+    def task_goal_entity(self, raw):
+        """The one entity a task's goal slots name in Data.Component.Entity, or None if none or several."""
+        found = set()
+        for slot in labels.TASK_SLOTS:
+            goal = raw.get(slot)
+            data = goal.get("Data") if isinstance(goal, dict) and isinstance(goal.get("Data"), dict) else {}
+            comp = data.get("Component") if isinstance(data.get("Component"), dict) else {}
+            if isinstance(comp.get("Entity"), str):
+                found.add(comp["Entity"])
+        return next(iter(found)) if len(found) == 1 and next(iter(found)) in self.entities else None
 
     def name_tasks(self):
         """A Mastery Guild task has no name in the file; name it after its goals.
@@ -1012,6 +1074,38 @@ class Loader:
                         t["in_game_basis"] = "derived: referred to by an object that is in the game"
                         nxt.append(dst)
             frontier = nxt
+        self.mark_outward_only(out)
+
+    def mark_outward_only(self, out):
+        """Record the things that only point outward (see outward_only_rule), with their basis.
+
+        in_game stays 0 for them, so nothing that tests in_game changes.
+        """
+        has_in = {dst for dsts in out.values() for dst in dsts}
+        for uid in self.outward_only_rule(self.objects, out, has_in):
+            o = self.objects[uid - 1]
+            o["outward_only"], o["outward_only_basis"] = 1, OUTWARD_ONLY_BASIS
+
+    @staticmethod
+    def outward_only_rule(objects, out, has_in):
+        """uids of the things that only point outward. A thing qualifies when all of these hold:
+        1. no EntityConfig list names it (registered 0) and it is not in the game (in_game 0);
+        2. no object of its type is named by a list;
+        3. nothing refers to it, and nothing refers to any object of its type;
+        4. it refers to at least one thing, and every thing it refers to is in the game.
+        `out` is {src uid: [dst uid, ...]} over every edge; `has_in` the uids some edge points at."""
+        by_type = collections.defaultdict(list)
+        for o in objects:
+            by_type[o["type"]].append(o)
+        found = []
+        for objs in by_type.values():
+            if any(o["registered"] or o["uid"] in has_in for o in objs):
+                continue
+            for o in objs:
+                dsts = out.get(o["uid"], ())
+                if not o["in_game"] and dsts and all(objects[d - 1]["in_game"] == 1 for d in dsts):
+                    found.append(o["uid"])
+        return found
 
     # ---------- derived cross-skill links ----------
     def skill_links(self):
@@ -1135,6 +1229,7 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
     L.collect_path_values()
     L.process()
     L.fill_placeholders()
+    L.plain_modifier_text()
     L.infer_owners()
     L.fill_owners()
     L.name_tasks()
@@ -1164,10 +1259,10 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
                    [(e["id"], e["name"], e["is_skill"], e["config_keys"], e["json_path"])
                     for e in L.entities.values()])
     db.executemany(
-        "INSERT INTO objects VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
+        "INSERT INTO objects VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
         [(o["uid"], o["type"], o["id"], o["ref"], o["name"], o["name_is_id"], o["description"], o["icon"],
           o["entity"], o["entity_basis"], o["about_entity"], o["registered"],
-          o["in_game"], o["in_game_basis"],
+          o["in_game"], o["in_game_basis"], o["outward_only"], o["outward_only_basis"],
           json.dumps(o["raw"], ensure_ascii=False), o["json_path"]) for o in L.objects])
     db.executemany("INSERT INTO objects_fts(rowid,name,id,type,description) VALUES (?,?,?,?,?)",
                    [(o["uid"], o["name"], re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", o["id"]), o["type"],
@@ -1180,7 +1275,7 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
     }
     for table, n in simple.items():
         db.executemany(f"INSERT INTO {table} VALUES ({','.join('?' * n)})", L.rows[table])
-    auto = {"item_sources": 14, "item_uses": 7, "currency_amounts": 8, "requirements": 11,
+    auto = {"item_sources": 15, "item_uses": 7, "currency_amounts": 8, "requirements": 11,
             "modifiers": 12, "edges": 6, "entity_refs": 5, "unresolved_refs": 8, "skill_links": 8}
     for table, n in auto.items():
         db.executemany(f"INSERT INTO {table} VALUES (NULL,{','.join('?' * n)})", L.rows[table])

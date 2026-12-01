@@ -350,6 +350,43 @@ def api_list(p):
     return {"total": total, "rows": rows}
 
 
+# Fields every thing of its type states, where 0 is the absence of the thing: a fact card saying
+# "Darkness: 0" says nothing. Every CombatArea and Dungeon in the data states Darkness.
+ZERO_IS_NONE = {"Darkness"}
+
+
+def is_placeholder(text):
+    """True when a description is only the game's "Coming Soon" placeholder, with nothing else."""
+    if not text:
+        return False
+    stated, soon, placeholder = guild.text_lines(text)
+    return placeholder and not stated and not soon
+
+
+def exact_seconds(ms):
+    """A timed reward's limit in seconds to the hundredth, as the course page shows it (m2db.skilling)."""
+    if not isinstance(ms, (int, float)) or ms <= 0:
+        return None
+    return f"{ms / 1000:,.2f}".rstrip("0").rstrip(".") + " s"
+
+
+def cost_groups(consumes, currencies):
+    """A thing's costs grouped by the field they come from: its own cost first, without a label,
+    then each other kind under its plain name (labels.COST_GROUPS), in the order the data gives them.
+    Only rows the loader classed as used up ("consume") are costs."""
+    groups = {}
+    rows = [("currency", c) for c in currencies if c["role"] == "consume"]
+    rows += [("item", u) for u in consumes if u["role"] == "consume"]
+    for kind, r in rows:
+        field = labels.cost_field(r["detail"])
+        label = labels.cost_group(r["detail"])
+        g = groups.setdefault(label, {"label": label, "fields": [], "currencies": [], "items": []})
+        if field not in g["fields"]:
+            g["fields"].append(field)
+        g["currencies" if kind == "currency" else "items"].append(r)
+    return sorted(groups.values(), key=lambda g: g["label"] is not None)
+
+
 def api_object(uid):
     o = q1("SELECT * FROM objects WHERE uid=?", uid)
     if not o:
@@ -359,8 +396,10 @@ def api_object(uid):
     o["registered"] = o["in_game"]
     o["entity_name"] = entity_name(o["entity"])
     o["about_entity_name"] = entity_name(o["about_entity"])
+    o["description_placeholder"] = is_placeholder(o["description"])
     out = {"object": o, "source_file": q1("SELECT * FROM source_files WHERE id=?", o["source_file_id"])}
-    out["facts"] = details.facts(q, o["json"], o["type"])
+    out["facts"] = [f for f in details.facts(q, o["json"], o["type"])
+                    if not (f["key"] in ZERO_IS_NONE and o["json"].get(f["key"]) == 0)]
     out["derived"] = derived.detail(q, o)
     if o["type"] == "Quest":
         out["quest"] = details.quest_detail(q, o["json"])
@@ -384,15 +423,18 @@ def api_object(uid):
         m["target_entity_name"] = known["name"] if known else None
         m["target_entity_known"] = bool(known)
     out["produces"] = q(f"""SELECT {SUMMARY}, s.method, s.detail, s.qty_min, s.qty_max, s.chance, s.weight,
-                            s.weight_share, s.chance_estimate, s.chance_basis, s.drop_table_id, s.json_path,
-                            t.roll_chance, t.roll_chance_field,
+                            s.weight_share, s.chance_estimate, s.chance_basis, s.time_limit_ms,
+                            s.drop_table_id, s.json_path, t.roll_chance, t.roll_chance_field,
                             t.kind AS table_kind, t.label AS table_label
                             FROM item_sources s JOIN objects o ON o.uid=s.item_uid
                             LEFT JOIN drop_tables t ON t.id=s.drop_table_id WHERE s.source_uid=? ORDER BY s.id""", uid)
+    for p in out["produces"]:
+        p["time_limit_text"] = exact_seconds(p["time_limit_ms"])
     out["consumes"] = q(f"""SELECT {SUMMARY}, u.role, u.detail, u.quantity, u.json_path
                             FROM item_uses u JOIN objects o ON o.uid=u.item_uid WHERE u.object_uid=? ORDER BY u.id""", uid)
     out["currencies"] = q("""SELECT o.name AS currency, c.currency_uid, c.role, c.detail, c.qty_min, c.qty_max, c.json_path
                              FROM currency_amounts c JOIN objects o ON o.uid=c.currency_uid WHERE c.object_uid=?""", uid)
+    out["cost_groups"] = cost_groups(out["consumes"], out["currencies"])
     out["drop_tables"] = q("SELECT * FROM drop_tables WHERE owner_uid=? ORDER BY id", uid)
     out["locations"] = locations_for(uid)
     if o["type"] == "Item":
@@ -503,6 +545,12 @@ def api_graph_skills(_):
     return {"nodes": nodes, "edges": list(edges.values())}
 
 
+# References left out of a thing's neighbourhood: a stat list's Stat (items and monsters to
+# combat stats, about 9,500) and an item's equipment or weapon Type (about 960). Nearly every
+# item and monster has them, so a neighbourhood would fill its node cap with them.
+GRAPH_SKIP_RELS = ("Stat", "Type")
+
+
 def api_graph(p):
     center = int(p.get("uid", 0))
     depth = max(1, min(int(p.get("depth", 1)), 2))
@@ -513,8 +561,10 @@ def api_graph(p):
     for _ in range(depth):
         nxt = []
         for uid in frontier:
-            rows = q("""SELECT src_uid, dst_uid, rel FROM edges WHERE src_uid=?
-                        UNION SELECT src_uid, dst_uid, rel FROM edges WHERE dst_uid=?""", uid, uid)
+            skip = ",".join("?" * len(GRAPH_SKIP_RELS))
+            rows = q(f"""SELECT src_uid, dst_uid, rel FROM edges WHERE src_uid=? AND rel NOT IN ({skip})
+                         UNION SELECT src_uid, dst_uid, rel FROM edges WHERE dst_uid=? AND rel NOT IN ({skip})""",
+                     uid, *GRAPH_SKIP_RELS, uid, *GRAPH_SKIP_RELS)
             for r in rows:
                 other = r["dst_uid"] if r["src_uid"] == uid else r["src_uid"]
                 if other not in seen:
@@ -658,6 +708,10 @@ def headline_parts(way, opt):
             parts = [T("Upgrade from ")] + cost if cost else [T("Upgrade ("), src, T(")")]
         else:
             parts = who + [T(": "), src] + ([T(" from ")] + cost if cost else [])
+    elif way in ("gathering", "thieving", "ranching") and opt.get("time_limit_text"):
+        parts = (who + [T(": ")] if who else []) + [src] + (
+            [T(f", {pct} when finished within {opt['time_limit_text']}")] if rare
+            else [T(f", when finished within {opt['time_limit_text']}")])
     elif way in ("gathering", "thieving", "ranching"):
         parts = (who + [T(": ")] if who else []) + [src] + ([T(f", {pct} per action")] if rare else [])
     elif way in ("combat", "dungeon"):
@@ -708,6 +762,7 @@ def api_item_guide(uid):
             "chance": s["chance"], "weight": s["weight"], "weight_share": s["weight_share"],
             "roll_chance": s["roll_chance"], "roll_chance_field": s["roll_chance_field"],
             "list_label": s["table_label"], "list_name": labels.list_name(s["detail"]),
+            "time_limit_ms": s["time_limit_ms"], "time_limit_text": exact_seconds(s["time_limit_ms"]),
             "detail": s["detail"], "json_path": s["json_path"],
             "other_requirements": [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"],
                                     "group": r["group"], "json_path": r["json_path"]} for r in reqs
@@ -719,6 +774,9 @@ def api_item_guide(uid):
             "description": full["description"],
             "listed": src["registered"],
         }
+        if opt["time_limit_text"]:
+            # A timed reward is given only when the action is finished in time: say so where the list is named.
+            opt["list_name"] += f", when finished within {opt['time_limit_text']}"
         if cat == "shop":
             opt["buy_limit"] = raw.get("DefaultBuyLimit")
         if cat == "quest":

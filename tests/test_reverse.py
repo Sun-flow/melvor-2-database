@@ -55,7 +55,9 @@ class ReversePagesTest(unittest.TestCase):
         tasks = self.lists("MasteryGuildCategory", "Easy")["tasks"]
         self.assertEqual(tasks["total"], len(tasks["rows"]))
         self.assertGreater(tasks["total"], 800)
-        self.assertEqual(sum(s["count"] for s in tasks["by_skill"]), tasks["total"])
+        # A task whose goals name no skill belongs to none, so it is in no skill's count.
+        untied = sum(1 for r in tasks["rows"] if not r["entity"])
+        self.assertEqual(sum(s["count"] for s in tasks["by_skill"]) + untied, tasks["total"])
 
     def test_a_character_lists_each_quest_once_with_its_number_of_lines(self):
         quests = self.lists("NPC", "Talm")["quests"]
