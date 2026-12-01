@@ -19,6 +19,14 @@ class WordingTest(unittest.TestCase):
         self.assertEqual(details.percent(0.5), "50%")
         self.assertEqual(details.percent(0.0125), "1.25%")
         self.assertEqual(details.percent(1), "100%")
+        self.assertEqual(details.percent(0.00005), "0.005%")
+        self.assertEqual(details.percent(0.00069), "0.069%")
+
+    def test_a_formula_reads_as_its_stated_terms(self):
+        node = {"Character": "Source", "Formula": {"Type": "MelvorBase:MaxHit", "Data": {"Percent": 0.04}}}
+        self.assertEqual(details.formula_text(node), "Max hit 4% (source)")
+        node = {"Character": "Target", "Formula": {"Type": "MelvorBase:Fixed", "Data": {"Damage": 5}}}
+        self.assertEqual(details.formula_text(node), "Fixed 5 (target)")
 
     def test_dialogue_loses_formatting_marks_but_keeps_name_placeholders(self):
         self.assertEqual(details.plain_text("Hello [i]{0}[/i], meet [Companion Name]."), "Hello {0}, meet [Companion Name].")
@@ -80,6 +88,71 @@ class DetailPagesTest(unittest.TestCase):
         self.assertEqual([x["name"] for x in goal["things"]], ["Archery Target"])
         self.assertTrue(first["dialogue"])
         self.assertTrue(quest["advice"][0]["required"])
+
+    def facts(self, type_name, ident):
+        return {f["label"]: f for f in self.page(type_name, ident)["facts"]}
+
+    def test_difficulty_names_a_difficulty_for_areas_and_is_a_number_elsewhere(self):
+        for type_name, ident in (("CombatArea", "GolbinForest"), ("Dungeon", "HobgolbinCamp")):
+            fact = self.facts(type_name, ident)["Difficulty"]
+            self.assertEqual((fact["text"], fact["thing"]["type"]), ("Easy", "CombatAreaDifficulty"))
+        self.assertEqual(self.facts("AgilityObstacle", "Climb1SimpleObstacle1")["Difficulty"]["text"], "2")
+
+    def test_an_effect_shows_its_stated_mechanics(self):
+        burn = self.facts("DamageOverTimeEffect", "Burn")
+        self.assertEqual({k: burn[k]["text"] for k in ("Proc interval", "Procs", "Damage per proc", "Most stacks")},
+                         {"Proc interval": "0.3 s", "Procs": "10", "Damage per proc": "Max hit 4% (source)",
+                          "Most stacks": "1"})
+        self.assertEqual(self.facts("EndOfTurnHealingEffect", "Rejuvenate")["Healing per turn"]["text"],
+                         "Current hitpoints 5% (source)")
+        removal = self.facts("StunEffect", "Stun")["Effect on removal"]
+        self.assertEqual((removal["text"], removal["thing"]["type"]), ("Staggered", "TurnCountingEffect"))
+        self.assertEqual(self.facts("AttackChargingEffect", "MeleeChaining")["Stacks required"]["text"], "3")
+
+    def test_shop_prayer_pet_and_slayer_facts(self):
+        shop = self.facts("ShopPurchase", "BankSpaceWoodcutting1")
+        self.assertEqual((shop["Buy limit"]["text"], shop["Can buy in bulk"]["text"]), ("1", "No"))
+        prayer = self.facts("Prayer", "Guard")
+        self.assertEqual((prayer["Slot type"]["text"], prayer["Consumed on"]["text"]),
+                         ("Standard Prayers", "Attack turn (enemy)"))
+        pet = self.facts("Pet", "Woody")
+        self.assertEqual((pet["Trigger"]["text"], pet["Scale factor"]["text"]),
+                         ("Chance per experience (Woodcutting)", "13,034,431"))
+        kuren = self.facts("SlayerMaster", "Kuren")
+        self.assertEqual(kuren["Base task length"]["text"], "15")
+        self.assertEqual((kuren["Reroll cost"]["amount"], kuren["Reroll cost"]["thing"]["name"]), ("250", "Slayer Coins"))
+        self.assertEqual(kuren["Block cost"]["text"], "2,000 Slayer Coins")
+
+    def test_mastery_guild_bonfire_and_event_facts(self):
+        self.assertEqual(self.facts("MasteryGuildRank", "ApprenticeWoodcutter")["Points required"]["text"], "5%")
+        self.assertNotIn("Points required", self.facts("MasteryGuildRank", "WoodcuttingInitiate"))
+        self.assertEqual(self.facts("MasteryGuildCategory", "Easy")["Base points"]["text"], "2")
+        task = self.facts("MasteryGuildTask", "WoodcuttingTask2")["Category"]
+        self.assertEqual(task["thing"]["type"], "MasteryGuildCategory")
+        self.assertEqual(self.facts("FiremakingBonfire", "Oak")["Previous bonfire"]["text"], "Normal Bonfire")
+        aurora = self.facts("RareBonusesEvent", "CombatAurora")
+        self.assertEqual((aurora["Chance"]["text"], aurora["Charges"]["text"], aurora["Consumed on"]["text"]),
+                         ("0.069%", "180", "Rare event timer fired (Combat)"))
+
+    def test_a_monster_page_does_not_repeat_its_element_as_a_fact(self):
+        self.assertNotIn("Element", self.facts("Enemy", "Golbin"))
+
+    def test_other_requirements_are_grouped_under_what_they_are_for(self):
+        chicken = self.page("HuntingAnimal", "WildChicken")
+        groups = {g["label"]: [r["text"] for r in g["rows"]] for g in chicken["other_requirements"]}
+        self.assertEqual(groups, {"To hunt without a trap": ["Hunting level 40", "Strength level 30"]})
+        potato = {g["field"]: g["label"] for g in self.page("FarmingRecipe", "Potato")["other_requirements"]}
+        self.assertEqual(potato, {"AutomationRequirements": "To automate",
+                                  "FreeAutoWateringRequirements": "For free automatic watering"})
+        # Every requirement under one of these fields is shown, in its group.
+        for field in details.OTHER_REQUIREMENTS:
+            stated = server.q1("SELECT count(*) AS n FROM requirements WHERE field=?", field)["n"]
+            shown = 0
+            for row in server.q("SELECT DISTINCT object_uid FROM requirements WHERE field=?", field):
+                shown += sum(len(g["rows"]) for g in server.api_object(row["object_uid"])["other_requirements"]
+                             if g["field"] == field)
+            self.assertEqual(shown, stated, field)
+            self.assertGreater(stated, 0, field)
 
     def test_every_quest_goal_has_a_finished_sentence(self):
         odd = []

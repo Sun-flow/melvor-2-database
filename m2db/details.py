@@ -7,16 +7,52 @@ from m2db.server.
 """
 from __future__ import annotations
 
+import math
 import re
 
 from . import combat, labels
 
-# Field of a thing's data -> (label, kind). Kinds: n = a number, ms = a time in
-# milliseconds, pct = a chance from 0 to 1, yes = true or false, ref = names another thing.
-# Order here is the order on the page.
+# Field of a thing's data -> (label, kind). A dotted key is a field inside a field. Kinds:
+# n = a number, ms = a time in milliseconds, pct = a share from 0 to 1, yes = true or false,
+# ref = names another thing (or is a plain number), text = words as written, cost = a
+# {Currency, Quantity}, formula = a {Character, Formula} amount, trigger = a {Type, Data}
+# event or a list of them. Order here is the order on the page.
 FACTS = {
     "Category": ("Category", "ref"),
     "Subcategory": ("Subcategory", "ref"),
+    "RecipeType": ("Type", "ref"),
+    "EventType": ("Event type", "ref"),
+    "NodeType": ("Node type", "text"),
+    "Difficulty": ("Difficulty", "ref"),
+    "FitsInSlot": ("Slot type", "ref"),
+    "FitsType": ("Fits", "ref"),
+    "Book": ("Spellbook", "ref"),
+    "Element": ("Element", "ref"),
+    "DamageType": ("Damage type", "ref"),
+    "AttackOverride": ("Attack", "ref"),
+    "CombatStyle": ("Combat style", "ref"),
+    "AccuracyStat": ("Accuracy stat", "ref"),
+    "EvasionStat": ("Evasion stat", "ref"),
+    "PlayerStyle": ("Player style", "ref"),
+    "EnemyStyle": ("Enemy style", "ref"),
+    "PlayerElement": ("Player element", "ref"),
+    "EnemyElement": ("Enemy element", "ref"),
+    "IsPositiveForPlayer": ("Positive for the player", "yes"),
+    "UsesSpells": ("Uses spells", "yes"),
+    "IsAvoidable": ("Can be avoided", "yes"),
+    "AppliesToCategory": ("Applies to", "ref"),
+    "LinkedTask": ("Linked task", "ref"),
+    "LinkedShopPurchase": ("Shop purchase", "ref"),
+    "PreviousBonfire": ("Previous bonfire", "ref"),
+    "BaseVariant": ("Base variant", "ref"),
+    "UpgradesTo": ("Upgrades to", "ref"),
+    "BarItem": ("Bar", "ref"),
+    "JunkItem": ("Junk item", "ref"),
+    "DisplayNameShort": ("Short name", "text"),
+    "ResistanceName": ("Resistance", "text"),
+    "Subtitle": ("Subtitle", "text"),
+    "TrackName": ("Track name", "text"),
+    "AuthorName": ("Author", "text"),
     "PotionGroup": ("Potion group", "ref"),
     "PotionClass": ("Potion class", "ref"),
     "Potency": ("Potency", "ref"),
@@ -24,6 +60,7 @@ FACTS = {
     "Technique": ("Technique", "ref"),
     "TrapType": ("Trap type", "ref"),
     "Tool": ("Tool", "ref"),
+    "PreferredBait": ("Preferred bait", "ref"),
     "Level": ("Level", "n"),
     "BaseExperience": ("XP", "n"),
     "BaseTechniqueExperience": ("Technique XP", "n"),
@@ -37,7 +74,6 @@ FACTS = {
     "BaseBottlingInterval": ("Bottling time", "ms"),
     "Steps": ("Steps", "n"),
     "Stages": ("Stages", "n"),
-    "Difficulty": ("Difficulty", "n"),
     "Damage": ("Damage", "n"),
     "Perception": ("Perception", "n"),
     "IsTrap": ("Trap", "yes"),
@@ -78,6 +114,95 @@ FACTS = {
     "Darkness": ("Darkness", "n"),
     "DefaultTurns": ("Turns", "n"),
     "MinorNodesPerMajorNode": ("Minor nodes per major node", "n"),
+    "BaseSurveyInterval": ("Survey time", "ms"),
+    "BaseSurveyingExperience": ("Surveying XP", "n"),
+    "BaseInsightsChance": ("Insights chance", "pct"),
+    "GivesTechniqueXP": ("Gives technique XP", "yes"),
+    "LevelCap": ("Level cap", "n"),
+    "UnlockLevel": ("Unlock level", "n"),
+    "Tier": ("Tier", "n"),
+    # Combat effects
+    "IsPositive": ("Positive effect", "yes"),
+    "ProcInterval": ("Proc interval", "ms"),
+    "ProcCount": ("Procs", "n"),
+    "DamagePerProc": ("Damage per proc", "formula"),
+    "PercentDamageDealtPerProc": ("Damage dealt per proc", "pct"),
+    "DamagePerTurn": ("Damage per turn", "formula"),
+    "HealingPerTurn": ("Healing per turn", "formula"),
+    "MaxStacks": ("Most stacks", "n"),
+    "DefaultMinStacks": ("Fewest stacks", "n"),
+    "DefaultMaxStacks": ("Most stacks", "n"),
+    "DefaultStacksToAdd": ("Stacks added", "n"),
+    "StacksRequired": ("Stacks required", "n"),
+    "RemoveOnMiss": ("Removed on a miss", "yes"),
+    "DefaultAttacks": ("Attacks", "n"),
+    "ShouldInterruptTurn": ("Interrupts the turn", "yes"),
+    "RemovalEffect.Data.Effect": ("Effect on removal", "ref"),
+    # Events, prayers and pets
+    "Chance": ("Chance", "pct"),
+    "Charges": ("Charges", "n"),
+    "BaseQuantity": ("Base quantity", "n"),
+    "LevelScalingQuantity": ("Level scaling quantity", "n"),
+    "ConsumesOn": ("Consumed on", "trigger"),
+    "Trigger": ("Trigger", "trigger"),
+    "Trigger.Data.ScaleFactor": ("Scale factor", "n"),
+    # Shop, Slayer and the Mastery Guild
+    "DefaultBuyLimit": ("Buy limit", "n"),
+    "AllowBulkPurchase": ("Can buy in bulk", "yes"),
+    "BaseTaskLength": ("Base task length", "n"),
+    "RerollCost": ("Reroll cost", "cost"),
+    "BlockCost": ("Block cost", "cost"),
+    "RewardCurrency": ("Reward currency", "ref"),
+    "BasePoints": ("Base points", "n"),
+    "PointPercentRequired": ("Points required", "pct"),
+}
+# A zero or false in these fields means there is nothing to show.
+SKIP_ZERO = {"DefaultBuyLimit", "PointPercentRequired", "Charges", "BaseQuantity", "LevelScalingQuantity",
+             "ShouldInterruptTurn", "RemoveOnMiss", "UsesSpells"}
+# The kinds of thing a reference can name, where the same id is used by more than one kind.
+# Keyed by field, then by the owner's type where the field means different things.
+REF_TYPES = {
+    "Category": {"MasteryGuildTask": ("MasteryGuildCategory",)},
+    "PotionGroup": ("HerblorePotionGroup",),
+    "Difficulty": ("CombatAreaDifficulty",),
+    "FitsInSlot": ("PrayerSlotType",),
+    "FitsType": {"EquipmentSlot": ("EquipmentType",), "PrayerSlot": ("PrayerSlotType",),
+                 "ToolbeltSlot": ("ToolbeltSlotType",)},
+    "Book": ("SpellBook",),
+    "Element": ("Element",),
+    "DamageType": ("DamageType",),
+    "AttackOverride": ("Attack",),
+    "CombatStyle": ("CombatStyle",),
+    "AccuracyStat": ("CombatStat",),
+    "EvasionStat": ("CombatStat",),
+    "PlayerStyle": ("CombatStyle",),
+    "EnemyStyle": ("CombatStyle",),
+    "PlayerElement": ("Element",),
+    "EnemyElement": ("Element",),
+    "AppliesToCategory": ("WoodcuttingRecipeCategory",),
+    "LinkedTask": ("MasteryGuildTask",),
+    "LinkedShopPurchase": ("ShopPurchase",),
+    "PreviousBonfire": ("FiremakingBonfire",),
+    "BaseVariant": ("RanchingAnimalVariant",),
+    "UpgradesTo": ("RanchingEnclosure",),
+    "BarItem": ("Item",),
+    "JunkItem": ("Item",),
+    "PreferredBait": ("Item",),
+    "RecipeType": ("ThievingRecipeType",),
+    "EventType": ("AstrologyEventType",),
+    "RewardCurrency": ("Currency",),
+    "RemovalEffect.Data.Effect": ("TurnCountingEffect",),
+}
+# Fields another part of the page already shows for this type of thing.
+SHOWN_ELSEWHERE = {"Enemy": {"Element", "DamageType"}}
+# Requirements other than the ones to use or unlock a thing, by field, with what they are for.
+# The field names say what they gate; Secondary and Priority do not, so they keep their names.
+OTHER_REQUIREMENTS = {
+    "TraplessRequirements": "To hunt without a trap",
+    "AutomationRequirements": "To automate",
+    "FreeAutoWateringRequirements": "For free automatic watering",
+    "SecondaryRequirements": "Secondary requirements",
+    "PriorityRequirements": "Priority requirements",
 }
 UNITS = {"AverageSize": "SizeUnit", "AverageWeight": "WeightUnit"}
 BBCODE = re.compile(r"\[/?(?:i|b|u|color|url|center)(?:=[^\]]*)?\]")
@@ -101,25 +226,102 @@ def duration(ms):
 
 
 def percent(v):
+    """A share as a percentage. Below 1% it keeps two significant figures, so it never reads as 0."""
     p = v * 100
+    if 0 < abs(p) < 1:
+        places = 1 - math.floor(math.log10(abs(p)))
+        return f"{p:.{places}f}".rstrip("0").rstrip(".") + "%"
     return (f"{p:.2f}".rstrip("0").rstrip(".") if p < 10 else f"{p:.1f}".rstrip("0").rstrip(".")) + "%"
 
 
-def facts(q, raw):
-    """The plain fields of a thing as [{key, label, text, thing?}], in FACTS order."""
+def field(raw, key):
+    """The value at a dotted key such as "Trigger.Data.ScaleFactor", or None."""
+    for part in key.split("."):
+        if not isinstance(raw, dict):
+            return None
+        raw = raw.get(part)
+    return raw
+
+
+def words(ref):
+    """A data name in sentence case: "MelvorBase:MaxHit" is "Max hit"."""
+    w = labels.split_words(str(ref).split(":")[-1]).lower()
+    return w[:1].upper() + w[1:]
+
+
+def formula_text(node):
+    """A {Character, Formula: {Type, Data}} amount as stated: "Max hit 4% (source)"."""
+    formula = node.get("Formula") if isinstance(node.get("Formula"), dict) else {}
+    if not formula.get("Type"):
+        return None
+    data = formula.get("Data") if isinstance(formula.get("Data"), dict) else {}
+    figures = []
+    for k, v in data.items():
+        if k == "Percent" and number(v):
+            figures.append(percent(v))
+        elif number(v):
+            figures.append(number(v) if k == "Damage" else f"{words(k).lower()} {number(v)}")
+    text = " ".join([words(formula["Type"])] + figures)
+    who = node.get("Character")
+    return text + (f" ({who.lower()})" if isinstance(who, str) and who else "")
+
+
+def trigger_text(q, node):
+    """A {Type, Data} event as stated, with whose event it is: "Attack turn (enemy)"."""
+    if isinstance(node, list):
+        parts = [trigger_text(q, n) for n in node]
+        return ", ".join(p for p in parts if p) or None
+    if not isinstance(node, dict) or not node.get("Type"):
+        return None
+    data = node.get("Data") if isinstance(node.get("Data"), dict) else {}
+    owner = data.get("Character") or data.get("Component")
+    whose = None
+    if isinstance(owner, dict):
+        # In combat the component names the side (player or enemy); elsewhere the skill names it.
+        if owner.get("Entity") == "MelvorBase:Combat" and owner.get("Component") in ("Player", "Enemy"):
+            whose = owner["Component"].lower()
+        elif owner.get("Entity"):
+            rows = q("SELECT name FROM entities WHERE id=?", owner["Entity"])
+            whose = rows[0]["name"] if rows else None
+    return words(node["Type"]) + (f" ({whose})" if whose else "")
+
+
+def ref_types(key, owner_type):
+    hint = REF_TYPES.get(key, ())
+    return hint.get(owner_type, ()) if isinstance(hint, dict) else hint
+
+
+def facts(q, raw, owner_type=None):
+    """The plain fields of a thing as [{key, label, text, thing?, amount?}], in FACTS order."""
     if not isinstance(raw, dict):
         return []
     out = []
+    skip = SHOWN_ELSEWHERE.get(owner_type, set())
     for key, (label, kind) in FACTS.items():
-        v = raw.get(key)
-        if v is None or isinstance(v, (dict, list)):
+        v = field(raw, key)
+        if v is None or key in skip or (key in SKIP_ZERO and v == 0):
             continue
         entry = {"key": key, "label": label}
-        if isinstance(v, str):
-            if kind != "ref" or ":" not in v:
+        if kind == "formula":
+            entry["text"] = formula_text(v) if isinstance(v, dict) else None
+        elif kind == "trigger":
+            entry["text"] = trigger_text(q, v)
+        elif kind == "cost":
+            if not isinstance(v, dict) or number(v.get("Quantity")) is None:
                 continue
-            entry["thing"] = combat.named(q, v)
-            entry["text"] = entry["thing"]["name"]
+            entry["thing"] = combat.named(q, v.get("Currency"), "Currency")
+            entry["amount"] = number(v["Quantity"])
+            entry["text"] = f"{entry['amount']} {entry['thing']['name']}" if entry["thing"] else None
+        elif isinstance(v, (dict, list)):
+            continue
+        elif isinstance(v, str):
+            if kind == "text":
+                entry["text"] = plain_text(v)
+            elif kind == "ref" and ":" in v:
+                entry["thing"] = combat.named(q, v, *ref_types(key, owner_type))
+                entry["text"] = entry["thing"]["name"]
+            else:
+                continue
         elif kind == "yes":
             entry["text"] = "Yes" if v else "No"
         elif kind == "ms":
@@ -135,6 +337,17 @@ def facts(q, raw):
                 entry["text"] += " " + unit
         if entry.get("text"):
             out.append(entry)
+    return out
+
+
+def other_requirements(requirements):
+    """Requirements for something besides using the thing, grouped as [{field, label, rows}]."""
+    out = []
+    for key, label in OTHER_REQUIREMENTS.items():
+        rows = [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"], "json_path": r["json_path"]}
+                for r in requirements if r["field"] == key]
+        if rows:
+            out.append({"field": key, "label": label, "rows": rows})
     return out
 
 
