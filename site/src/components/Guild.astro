@@ -1,0 +1,176 @@
+---
+// A skill's Mastery Guild and pets (m2db/guild.py): its tasks counted by difficulty and listed,
+// then its ranks with the points each needs, what each gives and what each unlocks, then its pets.
+import Section from './Section.astro';
+import Obj from './Obj.astro';
+import Pic from './Pic.astro';
+import Rich from './Rich.astro';
+import Skill from './Skill.astro';
+import { imageOf } from '../lib/data';
+import { chainStep } from '../lib/guild';
+import { num, plural } from '../lib/format';
+
+interface Props { guild: any; name: string }
+const { guild: g, name } = Astro.props;
+const tasks: any[] = g?.tasks || [];
+const ranks: any[] = g?.ranks || [];
+const pets: any[] = g?.pets || [];
+const diffs: any[] = (g?.difficulties || []).filter((x: any) => x.count || x.not_in_game);
+const notInGame = tasks.length - (g?.task_in_game || 0);
+const FILTER_FROM = 15;
+const textOf = (r: any) => [r.name, r.difficulty?.name].filter(Boolean).join(' ').toLowerCase();
+---
+{tasks.length ? (
+  <Section id="guild-tasks" title="Mastery Guild tasks" count={plural(tasks.length, 'task')}>
+    <p class="t-label mb-3">{name}'s tasks by difficulty. Each difficulty's page lists its tasks for every skill.</p>
+    <table class="dt">
+      <caption class="sr-only">{name}'s Mastery Guild tasks by difficulty</caption>
+      <thead><tr><th scope="col">Difficulty</th><th scope="col" class="num">Base points</th><th scope="col" class="num">Tasks</th></tr></thead>
+      <tbody>
+        {diffs.map((x: any) => (
+          <tr>
+            <td class="lead" data-label="Difficulty"><Obj of={x.category} /></td>
+            <td data-label="Base points" class="md:text-right md:tabular-nums">{num(x.base_points)}</td>
+            <td data-label="Tasks" class="md:text-right md:tabular-nums">
+              {num(x.count + x.not_in_game)}
+              {x.not_in_game ? <span class="t-label"> ({num(x.not_in_game)} not reachable in the game)</span> : null}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    <div class="mt-6" data-tools="20">
+      <h3 class="t-key">Every task<span class="t-label ml-2">{num(tasks.length)}</span></h3>
+      <p class="t-label mb-3">A chain is a run of tasks in which each names the one before it as its linked task.
+        {notInGame ? <Fragment> {plural(notInGame, 'task')} here {notInGame === 1 ? 'is' : 'are'} not reachable in the game.</Fragment> : null}</p>
+      <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+        <label class="t-label flex flex-col gap-1">Sort by
+          <select data-sort class="btn tap justify-start">
+            <option value="">Difficulty, lowest first</option>
+            <option value="name:asc">Name</option>
+            <option value="steps:desc">Longest chain first</option>
+          </select>
+        </label>
+        <label class="t-label flex flex-col gap-1">Show only
+          <select data-pick class="btn tap justify-start">
+            <option value="">Every difficulty ({num(tasks.length)})</option>
+            {diffs.map((x: any) => <option value={x.category.name}>{x.category.name} ({num(x.count + x.not_in_game)})</option>)}
+          </select>
+        </label>
+        {tasks.length >= FILTER_FROM ? (
+          <label class="t-label flex flex-col gap-1">Filter these {num(tasks.length)}
+            <input type="search" data-filter class="field tap justify-start" />
+          </label>
+        ) : null}
+        <p class="t-label" role="status" aria-live="polite" data-status></p>
+      </div>
+      <table class="dt">
+        <caption class="sr-only">Every {name} Mastery Guild task</caption>
+        <thead><tr><th scope="col">Task</th><th scope="col">Difficulty</th><th scope="col" class="num">Base points</th><th scope="col">Chain</th></tr></thead>
+        <tbody>
+          {tasks.map((r: any) => (
+            <tr data-text={textOf(r)} data-kind={r.difficulty?.name || ''} data-sort-name={r.name.toLowerCase()} data-sort-steps={r.steps}>
+              <td class="lead" data-label="Task">
+                <Obj of={r} />
+                {r.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
+                {r.tie === 'goal' ? <span class="flag ml-2" data-view="data">tied by its goal: worked out</span> : null}
+              </td>
+              <td data-label="Difficulty" class:list={[!r.difficulty && 'blank']}>{r.difficulty ? <Obj of={r.difficulty} /> : null}</td>
+              <td data-label="Base points" class:list={['md:text-right md:tabular-nums', r.base_points == null && 'blank']}>{num(r.base_points)}</td>
+              <td data-label="Chain" class:list={[r.steps < 2 && 'blank']}>{chainStep(r.step, r.steps)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button type="button" class="btn tap" data-more data-controls hidden></button>
+    </div>
+  </Section>
+) : null}
+
+{ranks.length ? (
+  <Section id="guild-ranks" title="Mastery Guild ranks" count={plural(ranks.length, 'rank')}>
+    <p class="t-label mb-3">In the game's order. Points required is the figure the game's data gives each rank.</p>
+    <table class="dt">
+      <caption class="sr-only">{name}'s Mastery Guild ranks</caption>
+      <thead><tr><th scope="col">Rank</th><th scope="col" class="num">Points required</th><th scope="col">Gives</th><th scope="col">Unlocks</th></tr></thead>
+      <tbody>
+        {ranks.map((x: any) => (
+          <tr>
+            <td class="lead" data-label="Rank"><Obj of={x.rank} /></td>
+            <td data-label="Points required" class:list={['md:text-right md:tabular-nums', !x.percent_text && 'blank']}>{x.percent_text}</td>
+            <td data-label="Gives" class:list={[!x.bonus && 'blank']}>
+              {x.bonus ? (
+                <Fragment>
+                  <ul class="plain">
+                    {x.gives.map((m: any) => <li><Rich parts={m.parts} text={m.text} /></li>)}
+                    {x.game_text.map((t: string) => <li>{t} <span class="t-label">(the game's description)</span></li>)}
+                    {x.coming_soon.map((t: string) => <li class="t-label">Marked coming soon in the game's text: {t}</li>)}
+                  </ul>
+                  {x.note ? <p class="t-label">{x.note}</p> : null}
+                  <p class="t-label">From <Obj of={x.bonus} /></p>
+                </Fragment>
+              ) : null}
+            </td>
+            <td data-label="Unlocks" class:list={[!x.unlocks.length && 'blank']}>
+              {x.unlocks.length ? (
+                <ul class="plain">
+                  {x.unlocks.map((u: any) => (
+                    <li>
+                      <Obj of={u.thing} kind />
+                      {u.label ? <span class="t-label"> ({u.label.toLowerCase()})</span> : null}
+                      {u.thing.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </Section>
+) : null}
+
+{pets.length ? (
+  <Section id="pets" title="Pets" count={num(pets.length)}>
+    <p class="t-label mb-3">Each pet's trigger and scale factor as the game's data gives them. How the game turns a scale factor into a chance is in its code, not its data, so no chance is shown.</p>
+    <ul class="plain grid grid-cols-1 gap-4 md:grid-cols-2">
+      {pets.map((p: any) => (
+        <li class="card">
+          <h3 class="t-key">
+            <Pic image={imageOf(p.pet.uid)} size={48} class="pic-inline" /><Obj of={p.pet} />
+            {p.pet.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
+          </h3>
+          {p.description ? <p class="mt-1">{p.description}</p> : null}
+          <dl class="kv mt-2">
+            {p.trigger ? (
+              <Fragment>
+                <dt>Trigger</dt>
+                <dd>{p.trigger.text}{p.trigger.skill ? <Fragment>, <Skill id={p.trigger.skill} name={p.trigger.skill_name} /></Fragment> : null}<code class="t-label" data-view="data"> {p.trigger.type}</code></dd>
+                {p.trigger.scale_factor != null ? <Fragment><dt>Scale factor</dt><dd>{num(p.trigger.scale_factor)}</dd></Fragment> : null}
+              </Fragment>
+            ) : null}
+            <dt>Gives</dt>
+            <dd>
+              {p.gives.length ? (
+                <ul class="plain">{p.gives.map((m: any) => <li><Rich parts={m.parts} text={m.text} /></li>)}</ul>
+              ) : <span class="text-muted">No bonus in the game's data</span>}
+            </dd>
+            {p.tasks.length ? (
+              <Fragment>
+                <dt>Mastery Guild {p.tasks.length === 1 ? 'task' : 'tasks'}</dt>
+                <dd>
+                  <ul class="plain">
+                    {p.tasks.map((t: any) => <li><Obj of={t} />{t.registered ? null : <span class="flag ml-2">not reachable in the game</span>}</li>)}
+                  </ul>
+                </dd>
+              </Fragment>
+            ) : null}
+          </dl>
+          <p class="t-label mt-2" data-view="data">{p.tie_text}{p.tie === 'goal' ? <span class="flag ml-2">worked out</span> : null}</p>
+        </li>
+      ))}
+    </ul>
+  </Section>
+) : null}

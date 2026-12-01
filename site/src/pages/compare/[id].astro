@@ -1,0 +1,37 @@
+---
+// One comparison: every piece of equipment of a slot or weapon type, every monster, or every
+// food, side by side with the figures its data states.
+import Layout from '../../layouts/Layout.astro';
+import Obj from '../../components/Obj.astro';
+import Pic from '../../components/Pic.astro';
+import CompareTable from '../../components/CompareTable.astro';
+import { href, imageOf, itemCategories } from '../../lib/data';
+import { compareData, compareGroups } from '../../lib/compare';
+import { plural } from '../../lib/format';
+
+export function getStaticPaths() {
+  return compareGroups().map((g) => ({ params: { id: g.path.split('/')[1] }, props: { key: g.key } }));
+}
+
+const { key } = Astro.props;
+const g = compareGroups().find((x) => x.key === key)!;
+const noun = g.family === 'monster' ? 'monster' : 'item';
+const picture = g.thing && g.thing.uid != null ? imageOf(g.thing.uid) : null;
+const category = g.category_key ? itemCategories().categories.find((c) => c.key === g.category_key) ?? null : null;
+const title = g.key === 'slot-weapon' ? 'Weapon (every weapon)' : g.label;
+---
+<Layout title={title + ' (comparison)'} current="compare">
+  <p class="t-label"><a href={href('compare')}>Compare</a> · <a href={href('compare') + '#family-' + g.family}>{g.family_label}</a></p>
+  <div class="pagehead mt-1">
+    {picture ? <Pic image={picture} size={48} full class="pagehead-pic" /> : null}
+    <h1 class="t-title">{title}<span class="t-label ml-2">{plural(g.count, noun)}</span></h1>
+  </div>
+  <p class="mt-2">{g.description} Sort by any figure, or pick the columns to show.</p>
+  <p class="t-label mt-1">
+    {compareData().note}
+    {g.thing ? <Fragment>{' '}Named after the game's <Obj of={g.thing} kind />.</Fragment> : null}
+    {category ? <Fragment>{' '}The same items as the item category <a href={href(category.path)}>{category.label}</a>.</Fragment> : null}
+    <span data-view="data"> A row is here when {g.basis}.</span>
+  </p>
+  <CompareTable group={g} noun={noun} />
+</Layout>

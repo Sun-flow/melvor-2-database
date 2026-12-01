@@ -1,0 +1,60 @@
+---
+// Figures the explorer works out from a recipe's stated fields (m2db/derived.py): rates per
+// hour beside the Details they come from, and the sale value of the output beside the sale
+// value of the inputs. Each figure says how it was worked out.
+import Section from './Section.astro';
+import Obj from './Obj.astro';
+import { num } from '../lib/format';
+
+interface Props { derived: any; part: 'rates' | 'value'; name: string }
+const { derived, part, name } = Astro.props;
+const rates = part === 'rates' ? derived?.rates : null;
+const value = part === 'value' ? derived?.value : null;
+const each = (r: any) => (r.quantity_text ? r.quantity_text + ' × ' : '');
+---
+{rates ? (
+  <Section id="rates" title="Rates" count={num(rates.rows.length)}>
+    <p class="t-label mb-3">{rates.note}</p>
+    <dl class="fact-grid" aria-label={'Rates for ' + name}>
+      {rates.rows.map((r: any) => (
+        <div class="card">
+          <dt class="t-label">{r.thing ? <Fragment><Obj of={r.thing} />{r.suffix}</Fragment> : r.label}<code class="t-label" data-view="data"> {r.fields.join(', ')}</code></dt>
+          <dd class="t-key">{r.text}<span class="t-label"> worked out</span></dd>
+          <dd class="t-label">{r.basis}</dd>
+        </div>
+      ))}
+    </dl>
+  </Section>
+) : null}
+
+{value ? (
+  <Section id="sale-value" title="Sale value">
+    <p class="t-label mb-3">Compares what the recipe's output sells for with what its inputs sell for. {value.basis}</p>
+    {value.possible ? (
+      <dl class="fact-grid">
+        <div class="card"><dt class="t-label">Output sells for</dt><dd class="t-key">{value.output_total.text} <Obj of={value.currency} /><span class="t-label"> worked out</span></dd></div>
+        <div class="card"><dt class="t-label">Inputs sell for</dt><dd class="t-key">{value.input_total.text} <Obj of={value.currency} /><span class="t-label"> worked out</span></dd></div>
+        <div class="card"><dt class="t-label">Output minus inputs</dt><dd class="t-key">{value.difference.text} <Obj of={value.currency} /><span class="t-label"> worked out</span></dd></div>
+      </dl>
+    ) : (
+      <div class="unknown" role="note">
+        <p class="t-key">No comparison</p>
+        <p class="t-label mt-1">{value.reason}</p>
+      </div>
+    )}
+    {[['Output', value.outputs], ['Inputs', value.inputs]].map(([label, rows]: any) => (
+      <div class="mt-4">
+        <h3 class="t-key">{label}</h3>
+        <ul class="plain">
+          {rows.map((r: any) => (
+            <li class="py-1">
+              {each(r)}<Obj of={r.thing} icon />
+              {r.each_text != null ? <span class="t-label">, {r.each_text} each{r.total_text != null ? ' = ' + r.total_text : ''}</span> : <span class="t-label">, no stated sale value</span>}
+              <code class="t-label" data-view="data"> {r.json_path}</code>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </Section>
+) : null}

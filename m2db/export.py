@@ -15,7 +15,7 @@ import shutil
 import sys
 import time
 
-from . import categories, images, server
+from . import categories, compare, images, server
 
 TREE_DEPTH = 2
 IMAGE_DIR = os.path.join("site", "public", "img")
@@ -131,6 +131,7 @@ def main(argv=None):
     groups = server.api_categories({})
     write(args.out, "categories.json", groups)
     item_categories = categories.of_items(groups)
+    write(args.out, "compare.json", compare.build(server.q, item_categories))
     skills = server.api_skills({})
     icons = skill_icons()
     for e in skills["entities"]:

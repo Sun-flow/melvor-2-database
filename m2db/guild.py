@@ -1,0 +1,343 @@
+"""The Mastery Guild and pets, per skill and per page.
+
+- `skill_guild(eid)`: for a skill's page, its guild ranks in order with what each gives and
+  unlocks, its tasks counted by difficulty and listed, and its pets.
+- `page_extras(o)`: for a task's page, its difficulty and the chain its LinkedTask links make;
+  for a pet's page, the skill its trigger names; for a guild bonus's page, whether the game's
+  data gives a reward yet.
+
+How a task or pet is tied to a skill comes from the data only: first the skill's own
+EntityConfig list that names it, then the skill its goal or trigger names. A task tied by
+neither is not tied to a skill; the build's guess from the start of a task's id is not used.
+How base points become a task's points, what a rank's percentage is a percentage of, and how
+a pet's scale factor becomes a chance are in the game's code, not its data, so none is stated.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from . import details
+
+TASK, RANK, BONUS, CATEGORY, PET = ("MasteryGuildTask", "MasteryGuildRank", "MasteryGuildBonus",
+                                    "MasteryGuildCategory", "Pet")
+GOAL_KEYS = ("Goal", "ConditionGoal", "TriggerGoal")
+TIE_LISTED = "listed"   # the skill's EntityConfig list names it
+TIE_GOAL = "goal"       # worked out: its goal (a task) or trigger (a pet) names the skill
+TIE_TEXT = {
+    TIE_LISTED: "The skill's own list in the game's data names it.",
+    TIE_GOAL: "Worked out: no skill's list names it, but its goal names this skill.",
+}
+PET_TIE_TEXT = {
+    TIE_LISTED: "The skill's own list in the game's data names it.",
+    TIE_GOAL: "Worked out: no skill's list names it, but its trigger names this skill's experience.",
+}
+NO_REWARD = "The game's data gives no reward for this rank yet."
+# The game's own placeholder for a reward still to come, in any case, with or without words after it.
+SOON = re.compile(r"^\W*coming soon\W*|\(\s*coming soon\s*\)\W*|^another bonus coming soon\W*$", re.I)
+IMAGE_TAG = re.compile(r"\[img[^\]]*\].*?\[/img\]", re.I | re.S)
+
+_cache: dict = {}
+
+
+def _srv():
+    from . import server
+    return server
+
+
+def _loaded(name, build):
+    key = (_srv().DB_PATH, name)
+    if key not in _cache:
+        _cache[key] = build()
+    return _cache[key]
+
+
+def _brief(row):
+    """The fields a link to a thing needs."""
+    return {"uid": row["uid"], "name": row["name"], "type": row["type"], "id": row["id"],
+            "registered": row["in_game"]}
+
+
+# ---------------------------------------------------------------- lookups, built once
+
+def _entity_names():
+    return {r["id"]: r["name"] for r in _srv().q("SELECT id, name, is_skill FROM entities")}
+
+
+def _listed():
+    """{uid: skill} for guild ranks, bonuses, tasks and pets named by exactly one skill's EntityConfig list."""
+    rows = _srv().q(f"""SELECT m.object_uid, m.entity FROM entity_members m JOIN objects o ON o.uid=m.object_uid
+                        WHERE o.type IN ('{TASK}','{RANK}','{BONUS}','{PET}')""")
+    found = {}
+    for r in rows:
+        found.setdefault(r["object_uid"], set()).add(r["entity"])
+    return {uid: next(iter(e)) for uid, e in found.items() if len(e) == 1}
+
+
+def _named_entity(nodes):
+    """The one skill the {Data: {Component: {Entity}}} nodes name, or None if none or several."""
+    found = set()
+    for node in nodes:
+        data = node.get("Data") if isinstance(node, dict) and isinstance(node.get("Data"), dict) else {}
+        comp = data.get("Component") if isinstance(data.get("Component"), dict) else {}
+        if isinstance(comp.get("Entity"), str):
+            found.add(comp["Entity"])
+    return next(iter(found)) if len(found) == 1 else None
+
+
+def _categories():
+    """{ref: {uid, name, type, id, base_points}} for the guild's difficulties."""
+    out = {}
+    for r in _srv().q(f"SELECT uid, ref, id, name, type, in_game, json FROM objects WHERE type='{CATEGORY}'"):
+        raw = json.loads(r["json"])
+        out[r["ref"]] = dict(_brief(r), base_points=raw.get("BasePoints"))
+    return out
+
+
+def _tasks():
+    """Every task with its difficulty, its tie to a skill, and the links of its chain."""
+    srv = _srv()
+    listed = _loaded("listed", _listed)
+    skills = _loaded("entities", _entity_names)
+    cats = _loaded("categories", _categories)
+    rows = srv.q(f"SELECT uid, ref, id, name, type, in_game, json FROM objects WHERE type='{TASK}' ORDER BY uid")
+    by_uid, uid_of = {}, {}
+    for r in rows:
+        raw = json.loads(r["json"])
+        t = _brief(r)
+        t["difficulty"] = cats.get(raw.get("Category"))
+        t["linked_ref"] = raw.get("LinkedTask") if isinstance(raw.get("LinkedTask"), str) else None
+        skill, tie = listed.get(r["uid"]), TIE_LISTED
+        if not skill:
+            named = _named_entity([raw.get(k) for k in GOAL_KEYS])
+            skill, tie = (named, TIE_GOAL) if named in skills else (None, None)
+        t["skill"], t["tie"] = skill, tie
+        by_uid[r["uid"]] = t
+        uid_of[r["ref"]] = r["uid"]
+    nxt = {}
+    for t in by_uid.values():
+        t["prev"] = uid_of.get(t["linked_ref"]) if t["linked_ref"] else None
+        if t["prev"]:
+            nxt.setdefault(t["prev"], []).append(t["uid"])
+    for t in by_uid.values():
+        t["next"] = sorted(nxt.get(t["uid"], []))
+    return by_uid
+
+
+def chain_of(uid):
+    """The tasks a task's chain holds, first to last: each names the one before it as its LinkedTask.
+    A task that names no other and is named by none is a chain of one. Branches keep the lowest uid."""
+    tasks = _loaded("tasks", _tasks)
+    if uid not in tasks:
+        return []
+    head, seen = uid, {uid}
+    while tasks[head]["prev"] and tasks[head]["prev"] not in seen:
+        head = tasks[head]["prev"]
+        seen.add(head)
+    chain, seen = [head], {head}
+    while tasks[chain[-1]]["next"] and tasks[chain[-1]]["next"][0] not in seen:
+        chain.append(tasks[chain[-1]]["next"][0])
+        seen.add(chain[-1])
+    return chain
+
+
+# ---------------------------------------------------------------- what a bonus gives
+
+def _modifier_lines(uids):
+    """{uid: [{text, parts, stat_name, id}]}: the bonus sentences of each thing."""
+    out = {}
+    if not uids:
+        return out
+    marks = ",".join("?" * len(uids))
+    for m in _srv().q(f"""SELECT id, object_uid, stat_name, description, description_parts FROM modifiers
+                          WHERE object_uid IN ({marks}) AND description IS NOT NULL ORDER BY id""", *uids):
+        out.setdefault(m["object_uid"], []).append(
+            {"id": m["id"], "stat_name": m["stat_name"], "text": m["description"],
+             "parts": json.loads(m["description_parts"]) if m["description_parts"] else None})
+    return out
+
+
+def text_lines(text):
+    """The game's description of a reward, split into lines without its formatting marks, as
+    (lines the game states, lines it marks as coming soon, whether a bare placeholder is there)."""
+    stated, soon, placeholder = [], [], False
+    for line in IMAGE_TAG.sub("", text or "").split("\n"):
+        line = re.sub(r"\s{2,}", " ", details.plain_text(line)).strip()
+        if not line:
+            continue
+        if SOON.search(line):
+            rest = SOON.sub("", line).strip(" -:")
+            if rest:
+                soon.append(rest[:1].upper() + rest[1:])
+            else:
+                placeholder = True
+        else:
+            stated.append(line)
+    return stated, soon, placeholder
+
+
+def reward(bonus_row, gives):
+    """What a guild bonus gives, as the data has it, and a plain note when it gives nothing yet."""
+    raw = json.loads(bonus_row["json"]) if isinstance(bonus_row.get("json"), str) else bonus_row.get("json") or {}
+    stated, soon, placeholder = text_lines(raw.get("CustomDescription"))
+    out = {"gives": gives, "game_text": stated, "coming_soon": soon}
+    if not gives and not stated:
+        out["note"] = NO_REWARD + (" Its text marks one as coming soon." if soon else "")
+    elif soon or placeholder:
+        out["note"] = "The game's text marks more as coming soon."
+    return out
+
+
+# ---------------------------------------------------------------- a skill's page
+
+def _ranks(eid):
+    srv = _srv()
+    from . import reverse
+    listed = _loaded("listed", _listed)
+    rows = [r for r in srv.q(f"SELECT uid, id, ref, name, type, in_game, json FROM objects WHERE type='{RANK}' ORDER BY uid")
+            if listed.get(r["uid"]) == eid]
+    if not rows:
+        return []
+    ranks = []
+    for r in rows:
+        raw = json.loads(r["json"])
+        pct = raw.get("PointPercentRequired")
+        ranks.append({"rank": _brief(r), "percent": pct,
+                      "percent_text": details.percent(pct) if isinstance(pct, (int, float)) else None,
+                      "bonus": None, "gives": [], "game_text": [], "coming_soon": [], "unlocks": []})
+    # A bonus belongs to the rank its requirement names.
+    at = {x["rank"]["uid"]: x for x in ranks}
+    marks = ",".join("?" * len(at))
+    bonuses = srv.q(f"""SELECT r.target_uid, o.uid, o.id, o.name, o.type, o.in_game, o.json FROM requirements r
+                        JOIN objects o ON o.uid=r.object_uid WHERE o.type='{BONUS}' AND r.target_uid IN ({marks})
+                        ORDER BY o.uid""", *at)
+    lines = _modifier_lines([b["uid"] for b in bonuses])
+    for b in bonuses:
+        x = at[b["target_uid"]]
+        x["bonus"] = _brief(b)
+        x.update(reward(b, lines.get(b["uid"], [])))
+    for x in ranks:
+        u = reverse.unlocks(x["rank"]["uid"]) or {"gating": [], "other": []}
+        for e in u["gating"]:
+            if e["thing"] and e["thing"]["type"] != BONUS:
+                x["unlocks"].append({"thing": e["thing"], "label": None})
+        for g in u["other"]:
+            for e in g["rows"]:
+                if e["thing"]:
+                    x["unlocks"].append({"thing": e["thing"], "label": g["label"], "field": g["field"]})
+    return ranks
+
+
+def _task_rows(eid):
+    tasks = _loaded("tasks", _tasks)
+    mine = [t for t in tasks.values() if t["skill"] == eid]
+    rows = []
+    for t in mine:
+        chain = chain_of(t["uid"])
+        d = t["difficulty"] or {}
+        rows.append({"uid": t["uid"], "name": t["name"], "type": t["type"], "registered": t["registered"],
+                     "difficulty": {"uid": d.get("uid"), "name": d.get("name"), "type": CATEGORY} if d else None,
+                     "base_points": d.get("base_points"), "step": chain.index(t["uid"]) + 1, "steps": len(chain),
+                     "tie": t["tie"]})
+    rows.sort(key=lambda r: (r["base_points"] if r["base_points"] is not None else 99, r["name"].lower(), r["uid"]))
+    return rows
+
+
+def _difficulties(rows):
+    cats = sorted(_loaded("categories", _categories).values(),
+                  key=lambda c: (c["base_points"] if c["base_points"] is not None else 99, c["uid"]))
+    out = []
+    for c in cats:
+        here = [r for r in rows if r["difficulty"] and r["difficulty"]["uid"] == c["uid"]]
+        out.append({"category": {k: c[k] for k in ("uid", "name", "type", "id")}, "base_points": c["base_points"],
+                    "count": sum(1 for r in here if r["registered"]),
+                    "not_in_game": sum(1 for r in here if not r["registered"])})
+    return out
+
+
+def _pets(eid):
+    srv = _srv()
+    listed = _loaded("listed", _listed)
+    tasks = _loaded("tasks", _tasks)
+    names = _loaded("entities", _entity_names)
+    out = []
+    for r in srv.q(f"SELECT uid, id, name, type, in_game, json FROM objects WHERE type='{PET}' ORDER BY uid"):
+        raw = json.loads(r["json"])
+        trig = pet_trigger(raw, names)
+        skill, tie = listed.get(r["uid"]), TIE_LISTED
+        if not skill and trig and trig["skill"]:
+            skill, tie = trig["skill"], TIE_GOAL
+        if skill != eid:
+            continue
+        named = srv.q(f"""SELECT DISTINCT e.src_uid FROM edges e JOIN objects s ON s.uid=e.src_uid
+                          WHERE e.dst_uid=? AND s.type='{TASK}' ORDER BY e.src_uid""", r["uid"])
+        out.append({"pet": _brief(r), "tie": tie, "tie_text": PET_TIE_TEXT[tie], "trigger": trig,
+                    "description": details.plain_text(raw.get("Description")) or None,
+                    "tasks": [{k: tasks[n["src_uid"]][k] for k in ("uid", "name", "type", "registered")}
+                              for n in named if n["src_uid"] in tasks]})
+    lines = _modifier_lines([p["pet"]["uid"] for p in out])
+    for p in out:
+        p["gives"] = lines.get(p["pet"]["uid"], [])
+    out.sort(key=lambda p: (-p["pet"]["registered"], p["pet"]["uid"]))
+    return out
+
+
+def pet_trigger(raw, names=None):
+    """A pet's trigger as the data states it: its kind in words, the skill it names, its scale factor."""
+    names = names if names is not None else _loaded("entities", _entity_names)
+    trig = raw.get("Trigger") if isinstance(raw.get("Trigger"), dict) else None
+    if not trig or not trig.get("Type"):
+        return None
+    data = trig.get("Data") if isinstance(trig.get("Data"), dict) else {}
+    skill = _named_entity([trig])
+    factor = data.get("ScaleFactor")
+    return {"type": trig["Type"], "text": details.words(trig["Type"]),
+            "skill": skill if skill in names else None, "skill_name": names.get(skill),
+            "scale_factor": factor if isinstance(factor, (int, float)) and not isinstance(factor, bool) else None,
+            "chance": data.get("Chance") if isinstance(data.get("Chance"), (int, float)) else None}
+
+
+def skill_guild(eid):
+    """A skill's guild ranks, tasks and pets, or None if it has none of them."""
+    ranks = _ranks(eid)
+    rows = _task_rows(eid)
+    pets = _pets(eid)
+    if not (ranks or rows or pets):
+        return None
+    return {"ranks": ranks, "difficulties": _difficulties(rows) if rows else [], "tasks": rows,
+            "task_total": len(rows), "task_in_game": sum(1 for r in rows if r["registered"]),
+            "tie_text": TIE_TEXT, "pets": pets}
+
+
+# ---------------------------------------------------------------- one thing's page
+
+def task_detail(uid):
+    tasks = _loaded("tasks", _tasks)
+    t = tasks.get(uid)
+    if not t:
+        return None
+    names = _loaded("entities", _entity_names)
+    d = t["difficulty"]
+    chain = [{"uid": c, "name": tasks[c]["name"], "type": TASK, "registered": tasks[c]["registered"],
+              "difficulty": tasks[c]["difficulty"]["name"] if tasks[c]["difficulty"] else None,
+              "base_points": tasks[c]["difficulty"]["base_points"] if tasks[c]["difficulty"] else None,
+              "current": c == uid} for c in chain_of(uid)]
+    return {"difficulty": {k: d[k] for k in ("uid", "name", "type", "id")} if d else None,
+            "base_points": d["base_points"] if d else None,
+            "chain": chain if len(chain) > 1 else [],
+            "skill": t["skill"], "skill_name": names.get(t["skill"]), "tie": t["tie"],
+            "tie_text": TIE_TEXT.get(t["tie"]) if t["tie"] else "No skill's list names this task and its goal names no one skill, so it is not tied to a skill."}
+
+
+def page_extras(o):
+    """The guild's part of one thing's page, under the key "guild", only for guild things and pets."""
+    if o["type"] == TASK:
+        detail = task_detail(o["uid"])
+        return {"guild": dict(detail, kind="task")} if detail else {}
+    if o["type"] == PET:
+        trig = pet_trigger(o["json"])
+        return {"guild": {"kind": "pet", "trigger": trig}} if trig else {}
+    if o["type"] == BONUS:
+        lines = _modifier_lines([o["uid"]]).get(o["uid"], [])
+        return {"guild": dict(reward(o, lines), kind="bonus")}
+    return {}

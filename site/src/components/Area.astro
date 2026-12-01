@@ -1,0 +1,190 @@
+---
+// Combat areas, dungeons and Slayer masters (from m2db/areas.py). One component, placed three
+// times on a page: `part` picks which sections it draws, so each lands where the page order
+// wants it. "where": the Slayer masters that assign from this area or this monster's areas.
+// "requirements": display requirements and a master's block slots. "contents": an area's
+// monsters, a dungeon's waves, a master's task areas.
+import Section from './Section.astro';
+import Obj from './Obj.astro';
+import Rich from './Rich.astro';
+import { num, pct, splitWords } from '../lib/format';
+
+interface Props { area: any; part: 'where' | 'requirements' | 'contents'; name: string }
+const { area, part, name } = Astro.props;
+const sections: { id: string; label: string; count: string }[] = (area?.toc || []).filter((s: any) => s.part === part);
+const has = (id: string) => sections.find((s) => s.id === id);
+const levelNames: string[] = area?.level_names || [];
+const FILTER_FROM = 15;
+const CAP = 8;
+
+/** One row per monster in a wave: a dungeon's waves, flattened, in order. */
+const waveRows: any[] = (area?.waves || []).flatMap((w: any) => w.monsters.map((m: any, i: number) => ({ ...m, wave: w, first: i === 0 })));
+const levelSort = (m: any): Record<string, string> =>
+  Object.fromEntries(levelNames.map((k) => ['data-sort-' + k.toLowerCase(), m.levels?.[k] != null ? String(m.levels[k]) : '']));
+const textOf = (m: any) => (m.monster?.name || '').toLowerCase();
+---
+{area && sections.length ? (
+  <Fragment>
+    {has('slayer-masters') ? (
+      <Section id="slayer-masters" title="Slayer masters" count={has('slayer-masters')!.count}>
+        <p class="t-label mb-2">{area.masters.some((m: any) => m.via.length)
+          ? "Slayer masters whose task areas include an area this monster is in."
+          : 'Slayer masters whose task areas include this area.'}</p>
+        <ul class="plain">
+          {area.masters.map((m: any) => (
+            <li class="py-1">
+              <Obj of={m.master} icon />
+              {m.via.length ? <span class="t-label"> in {m.via.map((a: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={a} /></Fragment>)}</span> : null}
+            </li>
+          ))}
+        </ul>
+      </Section>
+    ) : null}
+
+    {has('display-requirements') ? (
+      <Section id="display-requirements" title="Display requirements" count={has('display-requirements')!.count}>
+        <p class="t-label mb-2">What the game's data requires before it shows {name}.</p>
+        <ul class="plain">
+          {area.display_requirements.map((r: any) => (
+            <li class="py-1">{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /><code class="t-label" data-view="data"> {r.json_path}</code></li>
+          ))}
+        </ul>
+      </Section>
+    ) : null}
+
+    {has('block-slots') ? (
+      <Section id="block-slots" title="Block slots" count={has('block-slots')!.count}>
+        <p class="t-label mb-2">What unlocks each slot for blocking a task.</p>
+        <ol class="plain">
+          {area.block_slots.map((s: any) => (
+            <li class="py-1">
+              <span class="t-label mr-2">Slot {num(s.n)}</span>
+              {s.requirements.length ? s.requirements.map((r: any, i: number) => (
+                <Fragment>{i ? (r.is_or ? ' or ' : '; ') : ''}<Rich parts={r.parts} text={r.text} /></Fragment>
+              )) : <span class="text-muted">No requirement in the game's data</span>}
+              {s.id ? <code class="t-label" data-view="data"> {s.id}</code> : null}
+            </li>
+          ))}
+        </ol>
+      </Section>
+    ) : null}
+
+    {has('monsters') ? (
+      <Section id="monsters" title="Monsters" count={has('monsters')!.count}>
+        <div data-tools>
+          <p class="t-label mb-3">Levels as each monster's data states them.</p>
+          {area.monsters.length > 1 ? (
+            <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+              <label class="t-label flex flex-col gap-1">Sort by
+                <select data-sort class="btn tap justify-start">
+                  <option value="">Order in the game's data</option>
+                  {levelNames.map((k) => <option value={k.toLowerCase() + ':desc'}>{splitWords(k)}, highest first</option>)}
+                </select>
+              </label>
+              {area.monsters.length >= FILTER_FROM ? (
+                <label class="t-label flex flex-col gap-1">Filter these {num(area.monsters.length)}
+                  <input type="search" data-filter class="field tap justify-start" />
+                </label>
+              ) : null}
+              <p class="t-label" role="status" aria-live="polite" data-status></p>
+            </div>
+          ) : null}
+          <table class="dt">
+            <caption class="sr-only">Monsters in {name}, with their levels</caption>
+            <thead>
+              <tr>
+                <th scope="col">Monster</th>
+                {levelNames.map((k) => <th scope="col" class="num">{splitWords(k)}</th>)}
+                <th scope="col" data-view="data">Found at</th>
+              </tr>
+            </thead>
+            <tbody>
+              {area.monsters.map((m: any) => (
+                <tr data-text={textOf(m)} {...levelSort(m)}>
+                  <td class="lead" data-label="Monster">
+                    <Obj of={m.monster} icon />
+                    {m.monster && m.monster.registered === 0 ? <span class="flag ml-2">not reachable in the game</span> : null}
+                  </td>
+                  {levelNames.map((k) => (
+                    <td data-label={splitWords(k)} class:list={['md:text-right md:tabular-nums', m.levels?.[k] == null && 'blank']}>{m.levels?.[k] != null ? num(m.levels[k]) : ''}</td>
+                  ))}
+                  <td data-label="Found at" data-view="data"><code class="t-label break-all">{m.json_path}</code></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {area.monsters.length > CAP ? <button type="button" class="btn tap" data-more data-controls hidden></button> : null}
+        </div>
+      </Section>
+    ) : null}
+
+    {has('waves') ? (
+      <Section id="waves" title="Waves" count={has('waves')!.count}>
+        <div>
+          <p class="t-label mb-3">
+            In the order the game's data lists them. Count is how many monsters the wave has. Levels as each monster's data states them.
+            {area.weighted ? " Where a wave lists several monsters, each one's share is its weight over the wave's total weight, worked out by the explorer. The game's data does not say how it uses the weights." : ''}
+          </p>
+          <table class="dt">
+            <caption class="sr-only">Waves of {name}, in order</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num">Wave</th>
+                <th scope="col">Monster</th>
+                <th scope="col" class="num">Count</th>
+                {area.weighted ? <th scope="col" class="num">Share</th> : null}
+                {levelNames.map((k) => <th scope="col" class="num">{splitWords(k)}</th>)}
+                <th scope="col" data-view="data">Found at</th>
+              </tr>
+            </thead>
+            <tbody>
+              {waveRows.map((m: any) => (
+                <tr data-text={textOf(m)}>
+                  <td data-label="Wave" class="md:text-right md:tabular-nums">{num(m.wave.n)}</td>
+                  <td class="lead" data-label="Monster">
+                    <Obj of={m.monster} icon />
+                    {m.monster && m.monster.registered === 0 ? <span class="flag ml-2">not reachable in the game</span> : null}
+                  </td>
+                  <td data-label="Count" class:list={['md:text-right md:tabular-nums', m.wave.count == null && 'blank']}>{m.wave.count != null ? num(m.wave.count) : ''}</td>
+                  {area.weighted ? (
+                    <td data-label="Share" class:list={['md:text-right md:tabular-nums', m.share == null && 'blank']}>
+                      {m.share != null ? <Fragment><b class="tabular-nums">{pct(m.share)}</b><span class="t-label"> worked out</span><span class="t-label" data-view="data"> (weight {num(m.weight)})</span></Fragment> : ''}
+                    </td>
+                  ) : null}
+                  {levelNames.map((k) => (
+                    <td data-label={splitWords(k)} class:list={['md:text-right md:tabular-nums', m.levels?.[k] == null && 'blank']}>{m.levels?.[k] != null ? num(m.levels[k]) : ''}</td>
+                  ))}
+                  <td data-label="Found at" data-view="data"><code class="t-label break-all">{m.json_path}</code></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Section>
+    ) : null}
+
+    {has('task-areas') ? (
+      <Section id="task-areas" title="Task areas" count={has('task-areas')!.count}>
+        <p class="t-label mb-3">The combat areas this Slayer master assigns from, with the monsters in each.</p>
+        <table class="dt">
+          <caption class="sr-only">Combat areas {name} assigns from</caption>
+          <thead><tr><th scope="col">Area</th><th scope="col">Difficulty</th><th scope="col">Monsters</th></tr></thead>
+          <tbody>
+            {area.task_areas.map((t: any) => (
+              <tr>
+                <td class="lead" data-label="Area">
+                  <Obj of={t.area} icon />
+                  {t.area && t.area.registered === 0 ? <span class="flag ml-2">not reachable in the game</span> : null}
+                </td>
+                <td data-label="Difficulty" class:list={[!t.difficulty && 'blank']}>{t.difficulty ? <Obj of={t.difficulty} /> : ''}</td>
+                <td data-label="Monsters" class:list={[!t.monsters.length && 'blank']}>
+                  <ul class="plain">{t.monsters.map((m: any) => <li><Obj of={m} icon /></li>)}</ul>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Section>
+    ) : null}
+  </Fragment>
+) : null}
