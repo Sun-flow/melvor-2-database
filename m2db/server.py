@@ -618,20 +618,20 @@ def headline_parts(way, opt):
         else:
             parts = who + [T(": "), src] + ([T(" from ")] + cost if cost else [])
     elif way in ("gathering", "thieving", "ranching"):
-        parts = (who + [T(": ")] if who else []) + [src] + ([T(f", about {pct} per action")] if rare else [])
+        parts = (who + [T(": ")] if who else []) + [src] + ([T(f", {pct} per action")] if rare else [])
     elif way in ("combat", "dungeon"):
         if opt["method"] == "dungeon_reward":
-            parts = [T("Complete "), src] + ([T(f", about {pct} per completion")] if rare else [])
+            parts = [T("Complete "), src] + ([T(f", {pct} per completion")] if rare else [])
         else:
             where = [T(" in "), part_obj(opt["locations"][0])] if opt["locations"] else []
-            odds = ", every kill" if pct == "always" else (f", about {pct} per kill" if pct else "")
+            odds = ", every kill" if pct == "always" else (f", {pct} per kill" if pct else "")
             parts = [src] + where + [T(odds)]
     elif way == "shop":
         parts = [src] + ([T(" for ")] + cost if cost else [])
     elif way == "container":
-        parts = [src] + ([T(f", about {pct} per open")] if rare else [])
+        parts = [src] + ([T(f", {pct} per open")] if rare else [])
     else:
-        parts = [src] + ([T(f", about {pct} per action")] if rare else [])
+        parts = [src] + ([T(f", {pct} per action")] if rare else [])
         if opt["skill"] and way != "quest":
             parts += [T(" ("), part_ent(ent), T(")")]
     return tidy(parts)
