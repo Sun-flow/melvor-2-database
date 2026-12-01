@@ -1,0 +1,57 @@
+---
+// One group of items: what the group is, and every item in it.
+import Layout from '../../layouts/Layout.astro';
+import Obj from '../../components/Obj.astro';
+import Skill from '../../components/Skill.astro';
+import { href, itemCategories, rowOfUid } from '../../lib/data';
+import { num, plural } from '../../lib/format';
+
+export function getStaticPaths() {
+  return itemCategories().categories.map((c) => ({ params: { id: c.path.split('/')[1] }, props: { key: c.key } }));
+}
+
+const { key } = Astro.props;
+const c = itemCategories().categories.find((x) => x.key === key)!;
+const rows = c.items.map((it: any) => ({ ...it, description: rowOfUid(it.uid)?.description ?? null }));
+const anyDescription = rows.some((r: any) => r.description);
+const FILTER_FROM = 15;
+const CAP = 60;
+---
+<Layout title={c.label + ' (item category)'} current="categories">
+  <p class="t-label"><a href={href('categories')}>Item categories</a> · <a href={href('categories') + '#family-' + c.family}>{c.family_label}</a></p>
+  <h1 class="t-title">{c.label}<span class="t-label ml-2">{plural(rows.length, 'item')}</span></h1>
+  <p class="mt-2">{c.description}</p>
+  <p class="t-label mt-1">
+    {c.thing ? <Fragment>Named after the game's <Obj of={c.thing} kind />.{' '}</Fragment> : null}
+    {c.skill ? <Fragment>Skill: <Skill id={c.skill} name={c.skill_name} />.{' '}</Fragment> : null}
+    The grouping is the explorer's.
+    <span data-view="data"> An item is here when {c.basis}.</span>
+  </p>
+
+  <div data-tools={String(CAP)} class="mt-4">
+    {rows.length >= FILTER_FROM ? (
+      <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+        <label class="t-label flex flex-col gap-1">Filter these {num(rows.length)}
+          <input type="search" data-filter class="field tap justify-start" />
+        </label>
+        <p class="t-label" role="status" aria-live="polite" data-status></p>
+      </div>
+    ) : null}
+    <table class="dt">
+      <caption class="sr-only">Items in {c.label}</caption>
+      <thead><tr><th scope="col">Item</th>{anyDescription ? <th scope="col">Description</th> : null}</tr></thead>
+      <tbody>
+        {rows.map((r: any) => (
+          <tr data-text={r.name.toLowerCase()}>
+            <td class="lead" data-label="Item">
+              <Obj of={r} icon />
+              {r.registered ? null : <span class="flag ml-2" data-view="data">not reachable in the game</span>}
+            </td>
+            {anyDescription ? <td data-label="Description" class:list={[!r.description && 'blank']}>{r.description}</td> : null}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {rows.length > CAP ? <button type="button" class="btn tap mt-2" data-more data-controls hidden></button> : null}
+  </div>
+</Layout>
