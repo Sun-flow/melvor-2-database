@@ -128,6 +128,28 @@ def split_words(name: str) -> str:
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name)
 
 
+def bonus_label(stat_name: str, combat_stat: str | None = None) -> str:
+    """A reader's name for a bonus stat. The explorer's wording, built from the data's stat name.
+
+    "FlatStealth" is "Stealth", "PercentMaxHit" is "Max hit %". A bonus to a named combat stat
+    takes that stat's own name from the game ("Lifesteal"), since the data's stat name there
+    ("FlatCombatStatValue") covers every combat stat at once.
+    """
+    percent = False
+    name = stat_name
+    for prefix in ("Global", ""):
+        if name.startswith(prefix + "Flat"):
+            name = prefix + name[len(prefix) + 4:]
+        elif name.startswith(prefix + "Percent"):
+            name, percent = prefix + name[len(prefix) + 7:], True
+    if combat_stat:
+        text = combat_stat
+    else:
+        words = split_words(name).split(" ")
+        text = " ".join([words[0]] + [w if w.isupper() else w.lower() for w in words[1:]])
+    return text + (" %" if percent else "")
+
+
 # Where a player gets an item, as categories. Each category has its own row shape
 # (`columns`), because a recipe, a monster and a shop entry need different facts shown.
 def col(key, label):

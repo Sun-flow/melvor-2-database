@@ -1,0 +1,53 @@
+---
+// Every kind of bonus in the game's data. Each one opens to a list of what gives it.
+import Layout from '../layouts/Layout.astro';
+import { bonuses, href } from '../lib/data';
+import { num } from '../lib/format';
+
+const all = bonuses();
+const total = all.reduce((sum, b) => sum + b.count, 0);
+---
+<Layout title="Bonuses" current="bonuses">
+  <h1 class="t-title">Bonuses<span class="t-label ml-2">{num(all.length)}</span></h1>
+  <p class="mt-2">Pick a bonus to see everything that gives it: items, shop purchases, prayers, pets and the rest.</p>
+  <p class="t-label mt-1">The names in the first column are the explorer's wording. The example sentences are the game's own. {num(total)} bonuses in all.</p>
+
+  <div data-tools="200" class="mt-4">
+    <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+      <label class="t-label flex flex-col gap-1">Sort by
+        <select data-sort class="btn tap justify-start">
+          <option value="">Name, A to Z</option>
+          <option value="count:desc">Given by, most first</option>
+          <option value="items:desc">Items, most first</option>
+        </select>
+      </label>
+      <label class="t-label flex flex-col gap-1">Filter these {num(all.length)}
+        <input type="search" data-filter class="field tap justify-start" />
+      </label>
+      <p class="t-label" role="status" aria-live="polite" data-status></p>
+    </div>
+    <table class="dt">
+      <caption class="sr-only">Every kind of bonus</caption>
+      <thead>
+        <tr>
+          <th scope="col">Bonus</th><th scope="col">Example</th><th scope="col" class="num">Given by</th>
+          <th scope="col" class="num">Items</th><th scope="col">Applies to</th>
+        </tr>
+      </thead>
+      <tbody>
+        {all.map((b) => (
+          <tr data-text={(b.label + ' ' + (b.example || '') + ' ' + b.applies_to.join(' ')).toLowerCase()}
+            data-sort-count={b.count} data-sort-items={b.item_count}>
+            <td class="lead" data-label="Bonus"><a href={href(b.path)}>{b.label}</a><code class="t-label break-all" data-view="data"> {b.key}</code></td>
+            <td data-label="Example" class:list={[!b.example && 'blank']}>{b.example}</td>
+            <td data-label="Given by" class="md:text-right md:tabular-nums">{num(b.count)}</td>
+            <td data-label="Items" class:list={['md:text-right md:tabular-nums', !b.item_count && 'blank']}>{b.item_count ? num(b.item_count) : ''}</td>
+            <td data-label="Applies to" class:list={[!b.applies_to.length && 'blank']}>
+              {b.applies_to.length > 4 ? num(b.applies_to.length) + ' skills and systems' : b.applies_to.join(', ')}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</Layout>

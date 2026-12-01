@@ -9,7 +9,7 @@ import Skill from '../../components/Skill.astro';
 import Rich from '../../components/Rich.astro';
 import Refs from '../../components/Refs.astro';
 import Tree from '../../components/Tree.astro';
-import { index, readObject, typeLabel, wanted } from '../../lib/data';
+import { bonusOfModifier, href, index, readObject, typeLabel, wanted } from '../../lib/data';
 import { num, plural, qtyRange, splitWords } from '../../lib/format';
 
 export function getStaticPaths() {
@@ -205,7 +205,18 @@ const toc = [
 
   {bonuses.length ? (
     <Section id="bonuses" title="Bonuses" count={num(bonuses.length)}>
-      <ul class="plain">{bonuses.map((m: any) => <li class="py-1"><Rich parts={m.parts} text={m.text} /></li>)}</ul>
+      <ul class="plain">
+        {bonuses.map((m: any) => {
+          const kind = bonusOfModifier(m.id);
+          return (
+            <li class="py-1">
+              <Rich parts={m.parts} text={m.text} />
+              {kind ? <Fragment>{' '}<a href={href(kind.path)} class="t-label">everything that gives {kind.label}</a></Fragment> : null}
+              <code class="t-label" data-view="data"> {m.stat_name}</code>
+            </li>
+          );
+        })}
+      </ul>
     </Section>
   ) : null}
 

@@ -1,6 +1,7 @@
 // Sort, filter and "show all" for data tables. Works on the rows already in the page, so a
 // table reads fine with scripts off. A table opts in with data-tools and each row carries its
-// sort values as data-sort-<key> and its searchable text as data-text.
+// sort values as data-sort-<key>, its searchable text as data-text and, where a table has a
+// "show only" choice, its kind as data-kind.
 
 const CAP = 8;
 
@@ -9,6 +10,7 @@ interface Tools {
   rows: HTMLTableRowElement[];
   sort: HTMLSelectElement | null;
   filter: HTMLInputElement | null;
+  pick: HTMLSelectElement | null;
   more: HTMLButtonElement | null;
   status: HTMLElement | null;
   showAll: boolean;
@@ -38,17 +40,19 @@ export function sortedRows(rows: HTMLTableRowElement[], choice: string): HTMLTab
 function render(t: Tools): void {
   const words = t.filter ? t.filter.value.trim().toLowerCase() : '';
   const ordered = sortedRows(t.rows, t.sort ? t.sort.value : '');
-  const matching = words ? ordered.filter((r) => (r.dataset.text || '').includes(words)) : ordered;
-  const visible = t.showAll || words ? matching : matching.slice(0, t.cap);
+  const kind = t.pick ? t.pick.value : '';
+  const matching = ordered.filter((r) => (!words || (r.dataset.text || '').includes(words)) && (!kind || r.dataset.kind === kind));
+  const narrowed = !!words || !!kind;
+  const visible = t.showAll || narrowed ? matching : matching.slice(0, t.cap);
   const body = t.table.tBodies[0];
   for (const row of ordered) { row.hidden = !visible.includes(row); body.appendChild(row); }
   if (t.more) {
-    t.more.hidden = !!words || t.rows.length <= t.cap;
+    t.more.hidden = narrowed || t.rows.length <= t.cap;
     t.more.textContent = t.showAll ? 'Show the first ' + t.cap + ' only' : 'Show all ' + t.rows.length.toLocaleString('en-US');
     t.more.setAttribute('aria-expanded', String(t.showAll));
   }
   if (t.status) {
-    t.status.textContent = words ? (matching.length ? matching.length + ' match' + (matching.length === 1 ? '' : 'es') : 'Nothing here matches "' + words + '".') : '';
+    t.status.textContent = narrowed ? (matching.length ? matching.length + ' match' + (matching.length === 1 ? '' : 'es') : words ? 'Nothing here matches "' + words + '".' : 'Nothing here matches.') : '';
   }
 }
 
@@ -61,6 +65,7 @@ export function enhanceTables(root: ParentNode): void {
       rows: Array.from(table.tBodies[0].rows),
       sort: box.querySelector('select[data-sort]'),
       filter: box.querySelector('input[data-filter]'),
+      pick: box.querySelector('select[data-pick]'),
       more: box.querySelector('button[data-more]'),
       status: box.querySelector('[data-status]'),
       showAll: false,
@@ -69,6 +74,7 @@ export function enhanceTables(root: ParentNode): void {
     box.querySelectorAll<HTMLElement>('[data-controls]').forEach((el) => { el.hidden = false; });
     t.sort?.addEventListener('change', () => render(t));
     t.filter?.addEventListener('input', () => render(t));
+    t.pick?.addEventListener('change', () => render(t));
     t.more?.addEventListener('click', () => { t.showAll = !t.showAll; render(t); });
     render(t);
   });

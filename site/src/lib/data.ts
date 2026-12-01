@@ -81,3 +81,19 @@ export function headlineOf(uid: number): Headline | null {
   }
   return headlines.get(uid) ?? null;
 }
+
+/** One kind of bonus (Stealth, Max hit %...) and everything that gives it. */
+export interface Bonus {
+  key: string; path: string; label: string; stat: string; combat_stat: string | null;
+  count: number; item_count: number; applies_to: string[]; example: string | null; rows: any[];
+}
+export const bonuses = (): Bonus[] => readJson<{ bonuses: Bonus[] }>('bonuses.json').bonuses;
+let bonusByModifier: Map<number, Bonus> | null = null;
+/** The bonus page that lists a given bonus row, by the row's id. */
+export function bonusOfModifier(id: number): Bonus | null {
+  if (!bonusByModifier) {
+    bonusByModifier = new Map();
+    for (const b of bonuses()) for (const r of b.rows) bonusByModifier.set(r.modifier_id, b);
+  }
+  return bonusByModifier.get(id) ?? null;
+}
