@@ -4,18 +4,18 @@ SKILL = "MelvorBase:Hunting"
 
 OVERVIEW = {
     "receives": [
-        ("[Hunting traps](category:tier-hunting-traps) from [](skill:Crafting), one trap type per animal", [
+        ("[Hunting traps](category:tier-hunting-traps) from [](skill:Crafting)", [
             ("makes", "skill:Crafting", ["Item:BasicSnare", "Item:FortifiedNet", "Item:BasicSpiritBox"]),
             ("states", "category:tier-hunting-traps", "Capabilities.MelvorBase:HuntingTrap.TrapType"),
             ("states", "type:HuntingAnimal", "TrapType"),
         ]),
-        ("[Hunting bait](category:made-hunting-bait) from [](skill:Cooking), as animals' preferred bait", [
+        ("[Hunting bait](category:made-hunting-bait) from [](skill:Cooking)", [
             ("makes", "skill:Cooking", "category:made-hunting-bait"),
             ("says", "HuntingAnimal:WildChicken", "PreferredBait", {"equals": "MelvorBase:SeedBait"}),
             ("used_by", "category:made-hunting-bait", "type:HuntingAnimal", {"role": "reference"}),
         ]),
-        ("[Hunting tools](ShopSubcategory:HuntingTools) in the [](skill:Shop) cost [logs](category:kind-logs), "
-         "[](Item:Bone) and [bars](category:made-bars)", [
+        ("[Logs](category:kind-logs), [](Item:Bone) and [bars](category:made-bars), for "
+         "[hunting tools](ShopSubcategory:HuntingTools) in the [](skill:Shop)", [
             ("used_by", ["Item:YewLog", "Item:Bone", "Item:MithrilBar"], "ShopSubcategory:HuntingTools"),
             ("bonus", "skill:Hunting", {"source": "ShopSubcategory:HuntingTools"}),
         ]),

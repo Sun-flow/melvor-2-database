@@ -7,8 +7,9 @@ OVERVIEW = {
         ("[](skill:Thieving) uses up no items", [
             ("takes_nothing", "skill:Thieving"),
         ]),
-        ("[Distractions](ShopSubcategory:ThievingDistractions) in the [](skill:Shop) cost items such as "
-         "[](Item:ApplePie) from [](skill:Cooking) and [](Item:AirBattlestaff) from [](skill:Runecrafting)", [
+        ("[](Item:ApplePie) from [](skill:Cooking) / [](Item:AirBattlestaff) from [](skill:Runecrafting), for "
+         "[distractions](ShopSubcategory:ThievingDistractions) in the [](skill:Shop)", [
+            ("either", ["Item:ApplePie", "Item:AirBattlestaff"], None, {"by": "ShopSubcategory:ThievingDistractions"}),
             ("used_by", ["Item:ApplePie", "Item:AirBattlestaff"], "ShopSubcategory:ThievingDistractions"),
             ("makes", "skill:Cooking", "Item:ApplePie"),
             ("makes", "skill:Runecrafting", "Item:AirBattlestaff"),
@@ -39,7 +40,7 @@ OVERVIEW = {
             ("gives_to", "skill:Thieving", "skill:Combat", {"items": ["Item:AirRune", "Item:DeathRune"]}),
             ("used_by", ["Item:AirRune", "Item:DeathRune"], "skill:Combat"),
         ]),
-        ("[](Currency:GoldPieces) from every target, to spend in the [](skill:Shop)", [
+        ("[](Currency:GoldPieces) to the [](skill:Shop)", [
             ("states", "skill:Thieving", "CurrencyReward.Currency"),
             ("says", "ThievingRecipe:Citizen", "CurrencyReward.Currency", {"equals": "MelvorBase:GoldPieces"}),
             ("says", "ShopPurchase:UnlockBonfire", "Costs", {"contains": "MelvorBase:GoldPieces"}),

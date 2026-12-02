@@ -5,11 +5,13 @@
 // In Data view, each line with the checks that hold it to the game's data.
 // A skill with nothing written for a section shows nothing.
 import Rich from './Rich.astro';
+import Chips from './Chips.astro';
 import { num, plural } from '../lib/format';
 
 interface Props { overview: any; show: 'overview' | 'loops' }
 const { overview: ov, show } = Astro.props;
 const LOOPS = 'works';
+const FOLD_ON_PHONE = ['unlocks', 'loops'];
 const loops = show === 'loops';
 const parts: any[] = (ov?.parts || []).filter((p: any) => (p.key === LOOPS) === loops);
 const labels = new Set(parts.map((p) => p.label));
@@ -36,11 +38,51 @@ const skillFile = ov?.module ? `m2db/overview_written/${ov.module}.py` : 'm2db/o
             <Fragment>
               <dt>{p.label}</dt>
               <dd class="t-body">
-                {p.lines ? (
+                {p.lines ? (() => {
+                  const list = (
                   <ul class="plain">
-                    {p.lines.map((line: any) => <li><Rich parts={line} /></li>)}
+                    {p.skills?.length ? (
+                      <li class="flow flow-skills">
+                        <span class="chip-words">{p.key === 'receives' ? 'From' : 'To'}</span>
+                        <Chips parts={p.skills} flow />
+                      </li>
+                    ) : null}
+                    {p.lines.map((line: any, n: number) => {
+                      const flow = p.flows?.[n];
+                      return flow ? (
+                        <li class="flow">
+                          {flow.steps.map((step: any, i: number) => (
+                            <Fragment>
+                              {i ? <span class="flow-arrow" aria-hidden="true">→</span> : null}
+                              {Array.isArray(step) ? (
+                                <span class="flow-step">{i ? <span class="sr-only">then </span> : null}<Chips parts={step} flow /></span>
+                              ) : (
+                                <span class:list={['flow-step', step.stack && 'flow-stack']}>
+                                  {i ? <span class="sr-only">then </span> : null}
+                                  {step.terms.map((t: any, k: number) => (
+                                    <Fragment>
+                                      {k && step.join ? <span class="flow-join"><span aria-hidden="true">{step.join}</span><span class="sr-only">{step.join === '+' ? 'and' : 'or'}</span></span> : null}
+                                      <span class="flow-pair"><Chips parts={t.items} flow />{t.by ? <Fragment><span class="sr-only"> {p.key === 'receives' ? 'from' : 'in'} </span><Chips parts={t.by} flow icon /></Fragment> : null}</span>
+                                    </Fragment>
+                                  ))}
+                                </span>
+                              )}
+                            </Fragment>
+                          ))}
+                          {flow.note ? <span class="flow-step flow-note"><Chips parts={flow.note} /></span> : null}
+                        </li>
+                      ) : <li class="flow"><span class="flow-step"><Chips parts={line} /></span></li>;
+                    })}
                   </ul>
-                ) : <Rich parts={p.parts} />}
+                  );
+                  // Unlocks and the loops fold away on a phone, where the block would run long.
+                  return FOLD_ON_PHONE.includes(p.key) ? (
+                    <details class="glance-fold" open data-fold-phone>
+                      <summary class="tap">{plural(p.lines.length, 'line')}</summary>
+                      {list}
+                    </details>
+                  ) : list;
+                })() : <Rich parts={p.parts} />}
               </dd>
             </Fragment>
           ))}
@@ -72,11 +114,48 @@ const skillFile = ov?.module ? `m2db/overview_written/${ov.module}.py` : 'm2db/o
   </section>
 ) : null}
 
-<style>
-  /* One line per row line; on a phone the links sit on a taller line with room between lines,
-     so each is easy to tap. */
-  .glance li { line-height: 1.75; padding: 0.3rem 0; }
-  @media (min-width: 48rem) and (pointer: fine) { .glance li { line-height: 1.6; padding: 0.15rem 0; } }
+<script>
+  // On a phone the Unlocks and loops rows start closed. With scripts off they stay open.
+  if (window.matchMedia('(max-width: 47.99rem)').matches) {
+    document.querySelectorAll<HTMLDetailsElement>('details[data-fold-phone]').forEach((d) => { d.open = false; });
+  }
+</script>
+
+<style is:global>
+  .glance-fold > summary { justify-content: flex-start; cursor: pointer; font-size: 0.875rem; color: var(--link); }
+  @media (min-width: 48rem) { .glance-fold > summary { display: none; } }
+  /* The glance table: each line is a row of pills, with arrows between the steps of a flow.
+     A pill is 1.9rem tall; on a phone the rows sit 2.75rem apart and each pill's touch area
+     reaches into the gap, so every pill is a full-size tap target without tall pills. */
+  .glance li.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 0.4rem; padding: 0.45rem 0; }
+  .glance li.flow + li.flow { border-top: 1px solid color-mix(in srgb, var(--control) 45%, transparent); }
+  .glance .flow-step { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 0.3rem; min-width: 0; }
+  .glance .flow-arrow { color: var(--muted); font-size: 1.1rem; line-height: 1; }
+  .glance .flow-note, .glance .chip-words { font-size: 0.875rem; color: var(--muted); }
+  .glance .flow-note { padding-left: 0.3rem; }
+  .glance .chip { position: relative; display: inline-flex; align-items: center; min-height: 1.9rem; max-width: 100%; white-space: normal; font-size: 0.875rem; padding: 0 0.55rem 0 0.4rem; }
+  .glance .chip::after { content: ""; position: absolute; inset: -0.425rem 0; }
+  .glance .chip-own { border-style: dashed; color: var(--heading); }
+  /* An item with the skill it comes from or goes to: the skill's picture, round, tucked against it. */
+  .glance .flow-pair { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 0.2rem; }
+  .glance .chip-src { justify-content: center; min-width: 2.75rem; padding: 0; border-radius: 999px; background: transparent; }
+  .glance .chip-src .tag-pic { margin: 0; }
+  .glance .flow-or { color: var(--muted); }
+  .glance .flow-join { color: var(--heading); font-weight: 600; padding: 0 0.15rem; }
+  /* One item to several places: a row per place. */
+  .glance .flow-stack { flex-direction: column; align-items: flex-start; gap: 0.85rem; }
+  .glance .flow-stack .flow-join { display: none; }
+  .glance li.flow-skills { padding-bottom: 0.6rem; }
   .glance dd { margin-bottom: 0.6rem; }
-  @media (min-width: 48rem) { .glance dd { margin-bottom: 0; } .glance dt { padding-top: 0.3rem; } }
+  @media (min-width: 48rem) {
+    .glance dd { margin-bottom: 0; } .glance dt { padding-top: 0.75rem; }
+  }
+  @media (min-width: 48rem) and (pointer: fine) {
+    .glance li.flow { gap: 0.3rem 0.4rem; padding: 0.2rem 0; }
+    .glance li.flow + li.flow { border-top: 1px solid color-mix(in srgb, var(--control) 45%, transparent); }
+    .glance .flow-step, .glance .flow-stack { gap: 0.3rem; }
+    .glance .flow-pair { gap: 0.3rem 0.15rem; }
+    .glance .chip::after { content: none; }
+    .glance .chip-src { min-width: 1.9rem; }
+  }
 </style>

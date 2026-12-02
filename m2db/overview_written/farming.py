@@ -12,8 +12,9 @@ OVERVIEW = {
             ("takes_from", "skill:Farming", "skill:Woodcutting", {"items": ["category:use-seeds-trees"]}),
             ("takes_from", "skill:Farming", "skill:Hunting", {"items": ["category:use-seeds-herbs"]}),
         ]),
-        ("[](Item:Charcoal) from [](skill:Firemaking) and [](Item:Coal) from [](skill:Mining), for "
+        ("[](Item:Charcoal) from [](skill:Firemaking) / [](Item:Coal) from [](skill:Mining), for "
          "[compost](category:tier-compost-bins)", [
+            ("either", ["Item:Charcoal", "Item:Coal"], "category:tier-compost-bins", {"by": "skill:Farming"}),
             ("takes_from", "skill:Farming", "skill:Firemaking", {"items": ["Item:Charcoal"]}),
             ("takes_from", "skill:Farming", "skill:Mining", {"items": ["Item:Coal"]}),
             ("used_for", ["Item:Charcoal", "Item:Coal"], "category:tier-compost-bins", {"by": "skill:Farming"}),
@@ -25,8 +26,8 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("[Crops](category:kind-crops) to [](skill:Cooking) for [food](category:use-food), and [](Item:Flour) "
-         "and [](Item:Sugar) for [recipe bases](category:tier-recipe-bases)", [
+        ("[Crops](category:kind-crops), [](Item:Flour) and [](Item:Sugar) to [](skill:Cooking) for "
+         "[food](category:use-food) and [recipe bases](category:tier-recipe-bases)", [
             ("makes", "skill:Farming", ["category:kind-crops", "Item:Flour", "Item:Sugar"]),
             ("gives_to", "skill:Farming", "skill:Cooking", {"items": ["Item:Tomato", "Item:Apple"]}),
             ("used_for", "category:kind-crops", "category:use-food", {"by": "skill:Cooking", "some": True}),
@@ -36,7 +37,7 @@ OVERVIEW = {
             ("makes", "skill:Farming", "category:tier-herbs"),
             ("used_for", "category:tier-herbs", "category:potion-potions", {"by": "skill:Herblore"}),
         ]),
-        ("[](Item:Grain) and crops such as [](Item:Apple) to [](skill:Ranching) as animal feed and treats", [
+        ("[](Item:Grain) and crops such as [](Item:Apple) to [](skill:Ranching) as [animal feed](category:kind-animal-feed) and [treats](category:kind-animal-treats)", [
             ("gives_to", "skill:Farming", "skill:Ranching", {"items": ["Item:Grain", "Item:Apple"]}),
             ("says", "RanchingAnimal:Chicken", "Eats", {"contains": "MelvorBase:Grain"}),
             ("says", "RanchingAnimal:Sheep", "Treats", {"contains": "MelvorBase:Apple"}),

@@ -4,8 +4,9 @@ SKILL = "MelvorBase:Ranching"
 
 OVERVIEW = {
     "receives": [
-        ("[Logs](category:kind-logs) from [](skill:Woodcutting) and [bars](category:made-bars) from "
+        ("[Logs](category:kind-logs) from [](skill:Woodcutting) + [bars](category:made-bars) from "
          "[](skill:Smithing), to build [enclosures](RanchingCategory:Enclosures)", [
+            ("together", ["category:kind-logs", "category:made-bars"], None, {"by": "type:RanchingEnclosure"}),
             ("used_by", ["Item:OakLog", "Item:RedwoodLog"], "type:RanchingEnclosure"),
             ("used_by", ["Item:RuniteBar", "Item:DragoniteBar"], "type:RanchingEnclosure"),
             ("makes", "skill:Woodcutting", ["Item:OakLog", "Item:RedwoodLog"]),
@@ -60,8 +61,8 @@ OVERVIEW = {
             ("used_for", "Item:Wool", "category:tier-basic-magic-gear", {"by": "skill:Runecrafting"}),
             ("used_for", "Item:Silk", "category:tier-intermediate-wizard-gear", {"by": "skill:Runecrafting"}),
         ]),
-        ("[](Item:WolfFur) and [](Item:SmallGreenDragonscale) for [beast gear](category:kind-beast-gear), and "
-         "[](Item:ElkAntler) for [beast consumables](category:tier-beast-consumables), to [](skill:Beastcrafting)", [
+        ("[](Item:WolfFur), [](Item:SmallGreenDragonscale) and [](Item:ElkAntler) to [](skill:Beastcrafting) for "
+         "[beast gear](category:kind-beast-gear) and [beast consumables](category:tier-beast-consumables)", [
             ("gives", "type:RanchingAnimal", "Item:ElkAntler"),
             ("gives", "type:RanchingAnimal", "Item:WolfFur"),
             ("gives", "type:RanchingAnimal", "Item:SmallGreenDragonscale"),

@@ -37,17 +37,19 @@ OVERVIEW = {
             ("used_for", "category:made-lanterns", "category:tier-lanterns", {"by": "skill:Firemaking"}),
         ]),
         ("[Bars](category:made-bars) to [](skill:Crafting) for [rings](RecipeCategory:Rings) and "
-         "[amulets](RecipeCategory:Amulets), and to [](skill:Beastcrafting) for [beast gear](category:kind-beast-gear)", [
+         "[amulets](RecipeCategory:Amulets) / to [](skill:Beastcrafting) for [beast gear](category:kind-beast-gear) / "
+         "to the [](skill:Shop) for skill upgrades such as [](ShopPurchase:IronPickaxeHead)", [
             ("used_by", "Item:GoldBar", "RecipeCategory:Rings"),
             ("used_by", "Item:GoldBar", "RecipeCategory:Amulets"),
             ("gives_to", "skill:Smithing", "skill:Beastcrafting", {"items": ["Item:DragoniteBar"]}),
             ("used_for", "category:made-bars", "category:kind-beast-gear", {"by": "skill:Beastcrafting", "some": True}),
-        ]),
-        ("[Bars](category:made-bars) and [](Item:MoltenGlass) to the [](skill:Shop) for skill upgrades such as "
-         "[](ShopPurchase:IronPickaxeHead) and [](ShopPurchase:IronTelescope)", [
-            ("makes", "skill:Smithing", ["Item:IronBar", "Item:MoltenGlass"]),
             ("used_by", "Item:IronBar", "ShopPurchase:IronPickaxeHead"),
-            ("used_by", ["Item:IronBar", "Item:MoltenGlass"], "ShopPurchase:IronTelescope"),
+        ]),
+        ("[](Item:MoltenGlass) to [](skill:Crafting) for [](Item:EmptyVial) / to the [](skill:Shop) for "
+         "[](ShopPurchase:IronTelescope)", [
+            ("makes", "skill:Smithing", "Item:MoltenGlass"),
+            ("used_for", "Item:MoltenGlass", "Item:EmptyVial", {"by": "skill:Crafting"}),
+            ("used_by", "Item:MoltenGlass", "ShopPurchase:IronTelescope"),
         ]),
     ],
     "loops": [

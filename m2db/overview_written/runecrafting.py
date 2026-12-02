@@ -32,7 +32,12 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("[Runes](category:tier-standard-runes) to [](skill:Combat) for spells such as [](MagicSpell:StarBlast)", [
+        ("[Runes](category:tier-standard-runes) to [](skill:Combat) for spells such as [](MagicSpell:StarBlast) / "
+         "to [](skill:Beastcrafting) for [beast gear](category:kind-beast-gear) / to [](skill:Herblore) for "
+         "[potions](category:potion-potions)", [
+            ("used_for", "category:tier-standard-runes", "category:kind-beast-gear",
+             {"by": "skill:Beastcrafting", "some": True}),
+            ("used_for", "category:tier-standard-runes", "category:potion-potions", {"by": "skill:Herblore", "some": True}),
             ("makes", "skill:Runecrafting", "category:tier-standard-runes"),
             ("used_by", "category:tier-standard-runes", "type:MagicSpell", {"some": True}),
             ("used_by", ["Item:AirRune", "Item:AstralRune"], "MagicSpell:StarBlast"),
@@ -47,12 +52,6 @@ OVERVIEW = {
             ("states", "category:tier-basic-magic-gear", "Capabilities.MelvorBase:Equipment.Stats"),
             ("states", "category:tier-intermediate-wizard-gear", "Capabilities.MelvorBase:Equipment.Stats"),
             ("states", "category:tier-advanced-wizard-gear", "Capabilities.MelvorBase:Equipment.Stats"),
-        ]),
-        ("[Runes](category:tier-standard-runes) to [](skill:Beastcrafting) for [beast gear](category:kind-beast-gear) "
-         "and to [](skill:Herblore) for [potions](category:potion-potions)", [
-            ("used_for", "category:tier-standard-runes", "category:kind-beast-gear",
-             {"by": "skill:Beastcrafting", "some": True}),
-            ("used_for", "category:tier-standard-runes", "category:potion-potions", {"by": "skill:Herblore", "some": True}),
         ]),
     ],
     "unlocks": [

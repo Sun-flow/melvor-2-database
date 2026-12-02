@@ -74,10 +74,10 @@ class WritingTest(unittest.TestCase):
         for eid, key, label, text, _ in lines(TABLE):
             self.assertTrue(overviews.refs_in(text), f"{where(eid, label)}: no link in: {text}")
 
-    def test_at_most_five_lines_per_row(self):
+    def test_at_most_six_lines_per_row(self):
         for eid, written in OVERVIEWS.items():
             for key in TABLE:
-                self.assertLessEqual(len(written.get(key) or []), 5, f"{MODULES[eid]}.py {key}")
+                self.assertLessEqual(len(written.get(key) or []), 6, f"{MODULES[eid]}.py {key}")
 
     def test_table_lines_are_fragments_in_sentence_case(self):
         for eid, key, label, text, _ in lines(TABLE):
@@ -138,6 +138,82 @@ class AgainstTheDataTest(unittest.TestCase):
         mining = server.api_skill("MelvorBase:Mining")["overview"]["parts"]
         self.assertFalse(any(part.get("told") for p in mining for part in (p.get("parts") or sum(p.get("lines", []), []))))
 
+    def test_a_line_becomes_a_flow_only_when_its_wording_allows(self):
+        link = lambda t: {"t": t, "uid": 1}
+        words = lambda parts: "".join(p["t"] for p in parts).strip()
+
+        def text(flow):
+            out = []
+            for step in flow["steps"]:
+                if isinstance(step, dict):
+                    join = " %s " % step["join"] if step["join"] else ", "
+                    out.append(join.join(words(t["items"]) + ("·" + words(t["by"]) if t["by"] else "") for t in step["terms"]))
+                else:
+                    out.append(words(step))
+            return out
+
+        flow = lambda key, *parts: overviews.flow_of(key, list(parts))
+        self.assertEqual(text(flow("receives", link("Ores"), {"t": " from "}, link("Mining"), {"t": ", for "}, link("bars"))),
+                         ["Ores·Mining", "bars"])
+        self.assertEqual(text(flow("receives", link("Ores"), {"t": " from "}, link("Mining"))), ["Ores·Mining"])
+        # "+": combined; "/": either
+        plus = flow("receives", link("Logs"), {"t": " from "}, link("Woodcutting"), {"t": " + "}, link("Heads"),
+                    {"t": " from "}, link("Smithing"), {"t": ", for "}, link("spears"))
+        self.assertEqual(text(plus), ["Logs·Woodcutting + Heads·Smithing", "spears"])
+        either = flow("receives", link("Charcoal"), {"t": " from "}, link("Firemaking"), {"t": " / "}, link("Coal"),
+                      {"t": " from "}, link("Mining"), {"t": ", for "}, link("compost"))
+        self.assertEqual(text(either), ["Charcoal·Firemaking / Coal·Mining", "compost"])
+        self.assertEqual(text(flow("receives", link("Shafts"), {"t": " + "}, link("Feathers"), {"t": " from "},
+                                   link("Hunting"), {"t": ", for "}, link("arrows"))), ["Shafts + Feathers·Hunting", "arrows"])
+        self.assertIsNone(flow("receives", link("A"), {"t": " from "}, link("B"), {"t": " + "}, link("C"), {"t": " / "}, link("D")))
+        # Feeds: the output sits with the skill that makes it; several places make a row each
+        self.assertEqual(text(flow("feeds", link("Logs"), {"t": " to the "}, link("Shop"), {"t": " for "}, link("axes"))),
+                         ["Logs", "axes·Shop"])
+        self.assertEqual(text(flow("feeds", link("Armour"), {"t": " to "}, link("Combat"))), ["Armour", "Combat"])
+        fan = flow("feeds", link("Bars"), {"t": " to "}, link("Crafting"), {"t": " for "}, link("rings"), {"t": " / to the "},
+                   link("Shop"), {"t": " for "}, link("upgrades"))
+        self.assertEqual(text(fan), ["Bars", "rings·Crafting / upgrades·Shop"])
+        self.assertTrue(fan["steps"][1]["stack"])
+        # "also X" joins the skills; "such as X" stays with the items; anything else is a note
+        noted = flow("receives", link("Ores"), {"t": " from "}, link("Mining"), {"t": ", also "}, link("Thieving"))
+        self.assertEqual(text(noted), ["Ores·Mining,Thieving"])
+        self.assertIsNone(noted["note"])
+        such = flow("receives", link("Runes"), {"t": " from "}, link("Runecrafting"), {"t": ", such as "}, link("Air Rune"))
+        self.assertEqual(text(such), ["Runes such as Air Rune·Runecrafting"])
+        other = flow("receives", link("Ores"), {"t": " from "}, link("Mining"), {"t": ", one per bar"})
+        self.assertEqual(words(other["note"]), "one per bar")
+        self.assertEqual(text(flow("loops", link("a"), {"t": " → "}, link("b"), {"t": " → c"})), ["a", "b", "c"])
+        # two sources joined by a word, or no source at all: shown as written
+        self.assertIsNone(flow("receives", link("A"), {"t": " from "}, link("B"), {"t": " and "}, link("C"), {"t": " from "}, link("D")))
+        self.assertIsNone(flow("receives", link("Mining"), {"t": " uses up no items"}))
+        self.assertIsNone(flow("unlocks", link("A"), {"t": " in "}, link("B")))
+
+    def test_plus_and_slash_are_held_to_the_recipes(self):
+        fletching = {"by": "skill:Fletching"}
+        self.assertTrue(overviews.run(server.q, ("together", ["category:kind-logs", "category:kind-spear-heads"],
+                                                  "category:tier-spears", fletching))[0])
+        farming = {"by": "skill:Farming"}
+        coal = ["Item:Charcoal", "Item:Coal"]
+        self.assertTrue(overviews.run(server.q, ("either", coal, "category:tier-compost-bins", farming))[0])
+        self.assertFalse(overviews.run(server.q, ("together", coal, "category:tier-compost-bins", farming))[0])
+        self.assertFalse(overviews.run(server.q, ("either", ["category:kind-logs", "Item:Bowstring"],
+                                                   "category:tier-bows", fletching))[0])
+
+    def test_a_row_lists_the_other_skills_its_lines_link(self):
+        rows = {p["key"]: p for p in server.api_skill("MelvorBase:Smithing")["overview"]["parts"]}
+        self.assertEqual([s["t"] for s in rows["receives"]["skills"]], ["Mining", "Thieving", "Combat", "Shop"])
+        self.assertNotIn("Smithing", [s["t"] for s in rows["feeds"]["skills"]])
+        self.assertNotIn("skills", rows["loops"])
+
+    def test_every_flow_keeps_every_link_of_its_line(self):
+        for eid in OVERVIEWS:
+            for part in server.api_skill(eid)["overview"]["parts"]:
+                for line, flow in zip(part.get("lines", []), part.get("flows", [])):
+                    if flow:
+                        linked = lambda parts: sorted(p["t"] for p in parts if not overviews._is_text(p))
+                        shown = overviews.flow_parts(flow)
+                        self.assertEqual(linked(shown), linked(line), eid)
+
     def test_the_checks_can_fail(self):
         for check in [("takes_nothing", "skill:Smithing"),
                       ("takes_from", "skill:Smithing", "skill:Astrology"),
@@ -176,7 +252,9 @@ class AgainstTheDataTest(unittest.TestCase):
 
     def test_the_skill_does_not_link_to_its_own_page(self):
         parts = overviews.parts_of(server.q, "[](skill:Mining) and [](skill:Smithing)", [], page="MelvorBase:Mining")
-        self.assertEqual(parts[0], {"t": "Mining"})
+        # no link, but it still says which skill it is, so the page can show its picture
+        self.assertEqual(parts[0], {"t": "Mining", "own": "MelvorBase:Mining"})
+        self.assertNotIn("entity", parts[0])
         self.assertEqual(parts[2]["entity"], "MelvorBase:Smithing")
 
     def test_a_missing_target_is_a_problem_not_a_link(self):

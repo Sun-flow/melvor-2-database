@@ -4,35 +4,43 @@ SKILL = "MelvorBase:Fletching"
 
 OVERVIEW = {
     "receives": [
-        ("[Logs](category:kind-logs) from [](skill:Woodcutting), for [bows](category:tier-bows), "
-         "[crossbows](category:tier-crossbows), [boomerangs](category:tier-boomerangs) and [](Item:ArrowShaft)", [
+        ("[Logs](category:kind-logs) from [](skill:Woodcutting) + [](Item:Bowstring) from [](skill:Crafting), for "
+         "[bows](category:tier-bows)", [
             ("takes_from", "skill:Fletching", "skill:Woodcutting", {"items": ["Item:NormalLog", "Item:MagicLog"]}),
-            ("used_for", "category:kind-logs", "category:tier-bows", {"by": "skill:Fletching", "some": True}),
-            ("used_for", "category:kind-logs", "category:tier-crossbows", {"by": "skill:Fletching", "some": True}),
-            ("used_for", "category:kind-logs", "category:tier-boomerangs", {"by": "skill:Fletching", "some": True}),
-            ("used_for", "Item:NormalLog", "Item:ArrowShaft", {"by": "skill:Fletching"}),
-        ]),
-        ("[Arrowtips](category:kind-arrowtips), [javelin heads](category:kind-javelin-heads), "
-         "[spear heads](category:kind-spear-heads), [crossbow heads](category:kind-crossbow-heads) and "
-         "[](Item:HeadlessBolts) from [](skill:Smithing)", [
-            ("takes_from", "skill:Fletching", "skill:Smithing",
-             {"items": ["category:kind-arrowtips", "category:kind-javelin-heads", "category:kind-spear-heads",
-                        "category:kind-crossbow-heads", "Item:HeadlessBolts"]}),
-        ]),
-        ("[](Item:Bowstring) from [](skill:Crafting), for [bows](category:tier-bows) and "
-         "[crossbows](category:tier-crossbows)", [
             ("takes_from", "skill:Fletching", "skill:Crafting", {"items": ["Item:Bowstring"]}),
-            ("used_for", "Item:Bowstring", "category:tier-bows", {"by": "skill:Fletching"}),
-            ("used_for", "Item:Bowstring", "category:tier-crossbows", {"by": "skill:Fletching"}),
+            ("together", ["category:kind-logs", "Item:Bowstring"], "category:tier-bows", {"by": "skill:Fletching"}),
         ]),
-        ("[Cut gems](category:made-gems) from [](skill:Crafting), for [bolts](category:ammo-bolts)", [
-            ("takes_from", "skill:Fletching", "skill:Crafting", {"items": ["category:made-gems"]}),
-            ("used_for", "category:made-gems", "category:ammo-bolts", {"by": "skill:Fletching"}),
+        ("[Logs](category:kind-logs) from [](skill:Woodcutting) + [](Item:Bowstring) from [](skill:Crafting) + "
+         "[crossbow heads](category:kind-crossbow-heads) from [](skill:Smithing), for "
+         "[crossbows](category:tier-crossbows)", [
+            ("takes_from", "skill:Fletching", "skill:Smithing", {"items": ["category:kind-crossbow-heads"]}),
+            ("together", ["category:kind-logs", "Item:Bowstring", "category:kind-crossbow-heads"],
+             "category:tier-crossbows", {"by": "skill:Fletching"}),
         ]),
-        ("[](Item:Feathers) from [](skill:Hunting) and [](skill:Ranching), for [](Item:HeadlessArrows)", [
+        ("[Logs](category:kind-logs) from [](skill:Woodcutting) + [spear heads](category:kind-spear-heads) and "
+         "[javelin heads](category:kind-javelin-heads) from [](skill:Smithing), for [spears](category:tier-spears) and "
+         "[javelins](category:tier-javelins)", [
+            ("takes_from", "skill:Fletching", "skill:Smithing",
+             {"items": ["category:kind-spear-heads", "category:kind-javelin-heads"]}),
+            ("together", ["category:kind-logs", "category:kind-spear-heads"], "category:tier-spears",
+             {"by": "skill:Fletching"}),
+            ("together", ["category:kind-logs", "category:kind-javelin-heads"], "category:tier-javelins",
+             {"by": "skill:Fletching"}),
+        ]),
+        ("[](Item:ArrowShaft) + [](Item:Feathers) from [](skill:Hunting) and [](skill:Ranching) + "
+         "[arrowtips](category:kind-arrowtips) from [](skill:Smithing), for [arrows](category:ammo-arrows)", [
             ("takes_from", "skill:Fletching", "skill:Hunting", {"items": ["Item:Feathers"]}),
             ("takes_from", "skill:Fletching", "skill:Ranching", {"items": ["Item:Feathers"]}),
-            ("used_for", "Item:Feathers", "Item:HeadlessArrows", {"by": "skill:Fletching"}),
+            ("takes_from", "skill:Fletching", "skill:Smithing", {"items": ["category:kind-arrowtips"]}),
+            ("together", ["Item:ArrowShaft", "Item:Feathers"], "Item:HeadlessArrows", {"by": "skill:Fletching"}),
+            ("together", ["Item:HeadlessArrows", "category:kind-arrowtips"], "category:ammo-arrows",
+             {"by": "skill:Fletching"}),
+        ]),
+        ("[Cut gems](category:made-gems) from [](skill:Crafting) + [](Item:HeadlessBolts) from [](skill:Smithing), "
+         "for [bolts](category:ammo-bolts)", [
+            ("takes_from", "skill:Fletching", "skill:Crafting", {"items": ["category:made-gems"]}),
+            ("takes_from", "skill:Fletching", "skill:Smithing", {"items": ["Item:HeadlessBolts"]}),
+            ("together", ["category:made-gems", "Item:HeadlessBolts"], "category:ammo-bolts", {"by": "skill:Fletching"}),
         ]),
     ],
     "feeds": [

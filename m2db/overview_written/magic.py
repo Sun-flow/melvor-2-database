@@ -4,7 +4,7 @@ SKILL = "MelvorBase:Magic"
 
 OVERVIEW = {
     "receives": [
-        ("[Runes](category:tier-standard-runes) from [](skill:Runecrafting), used up by spells such as "
+        ("[Runes](category:tier-standard-runes) from [](skill:Runecrafting), for spells such as "
          "[](MagicSpell:AirStrike)", [
             ("makes", "skill:Runecrafting", "category:tier-standard-runes"),
             ("used_by", "category:tier-standard-runes", "type:MagicSpell", {"some": True}),
