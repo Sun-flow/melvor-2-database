@@ -2,7 +2,7 @@
 
 One definition per group, in TABLES. The skill page shows the table under "Skill unlocks", and
 the group's list page (overviews.TYPE_LISTS) shows the same table, so each figure is worked out
-in one place. Every figure is read from the thing's own page data (server.api_object).
+in one place. item_boosts, at the end, gives each skill the table of items with a bonus to it. Every figure is read from the thing's own page data (server.api_object).
 
 A group belongs to a skill when each of its things needs a level in that skill. The game's
 data files a prayer under Combat; its Prayer level requirement is what ties it to Prayer.
@@ -17,6 +17,9 @@ A column is (key, heading, kind):
     bonuses   the bonuses it gives, a line each
     effects   the effects it applies: the effect, its chance, its trigger and what it sets
 """
+import json
+import re
+
 from . import overviews
 
 TABLES = [
@@ -110,3 +113,61 @@ def without_own(elsewhere, tables):
     """A skill's unlocks elsewhere, less the things its own tables already show."""
     types = {t["type"] for t in tables}
     return [r for r in elsewhere if r["object"]["type"] not in types]
+
+
+# --- Items that boost a skill ------------------------------------------------------------------
+# An item's bonus names the skill or system it applies to (modifiers.target_entity), and sits
+# under one of the item's capabilities: a toolbelt slot, an equipment slot, food, a trap...
+CAPABILITY = re.compile(r"Capabilities\['MelvorBase:(\w+)'\]")
+SLOT_FIELD = {"Toolbelt": "FitsInSlot", "Equipment": "Type"}
+CAPABILITY_WORDS = {"Food": "Food", "HuntingTrap": "Hunting trap", "Compost": "Compost", "FishingBait": "Fishing bait"}
+SOURCE_LINES = 3
+
+
+def used_as(q, summary, raw, capability):
+    """The slot the item goes in, or, with no slot, the kind of use that carries the bonus."""
+    field = SLOT_FIELD.get(capability)
+    ref = ((raw.get("Capabilities") or {}).get("MelvorBase:" + capability) or {}).get(field) if field else None
+    if isinstance(ref, str):
+        slot = q("SELECT uid, name FROM objects WHERE ref=? ORDER BY in_game DESC LIMIT 1", ref)
+        if slot:
+            return {"text": slot[0]["name"], "thing": summary(slot[0]["uid"])}
+    return {"text": CAPABILITY_WORDS.get(capability) or re.sub(r"(?<=[a-z])(?=[A-Z])", " ", capability).capitalize()}
+
+
+def source_lines(guide):
+    """How the item is got, a line per way; "Unknown" when the game's data names no way."""
+    if not guide or guide.get("unknown"):
+        return [[{"t": "Unknown"}]]
+    lines = [h.get("parts") or [{"t": h["text"]}] for h in guide["headline"]]
+    more = len(lines) - SOURCE_LINES
+    return lines[:SOURCE_LINES] + ([[{"t": "and %d more" % more}]] if more > 0 else [])
+
+
+def item_boosts(q, summary, entity_name, item_guide):
+    """For each skill or system, the table of items with a bonus that applies to it."""
+    found = {}
+    for m in q("""SELECT m.object_uid AS uid, m.target_entity AS entity, m.description, m.description_parts, m.json_path,
+                         o.name, o.json
+                  FROM modifiers m JOIN objects o ON o.uid=m.object_uid
+                  WHERE o.type='Item' AND o.in_game=1 AND m.target_entity IS NOT NULL
+                  ORDER BY o.name, m.id"""):
+        row = found.setdefault(m["entity"], {}).setdefault(m["uid"], {"raw": m["json"], "path": m["json_path"], "lines": []})
+        row["lines"].append(json.loads(m["description_parts"]) if m["description_parts"] else [{"t": m["description"]}])
+    out = {}
+    for eid, items in found.items():
+        rows = []
+        for uid, r in items.items():
+            capability = CAPABILITY.search(r["path"])
+            cells = {"slot": used_as(q, summary, json.loads(r["raw"]), capability.group(1) if capability else ""),
+                     "bonuses": {"lines": r["lines"]}, "sources": {"lines": source_lines(item_guide(uid))}}
+            rows.append({"thing": summary(uid), "cells": cells})
+        rows.sort(key=lambda r: (r["cells"]["slot"]["text"], r["thing"]["name"]))
+        name = entity_name(eid)
+        out[eid] = {"key": "items", "title": "Items that boost " + name, "noun": "Item", "type": "Item", "owner": eid,
+                    "owner_name": name, "count": len(rows),
+                    "columns": [{"key": "slot", "label": "Used as", "kind": "fact", "num": False},
+                                {"key": "bonuses", "label": "Bonuses to " + name, "kind": "bonuses", "num": False},
+                                {"key": "sources", "label": "Sources", "kind": "sources", "num": False}],
+                    "rows": rows}
+    return out

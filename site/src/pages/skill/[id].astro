@@ -1,8 +1,8 @@
 ---
 // One page per skill or system: the explorer's overview where one is written, how it is
 // unlocked, its skill unlocks (the things inside the skill: its own tables, then what each
-// level unlocks), its global unlocks (things outside it that need a level in it), and how it
-// connects to the rest of the game.
+// level unlocks), its global unlocks (things outside it that need a level in it), the items that
+// boost it, and how it connects to the rest of the game.
 import Layout from '../../layouts/Layout.astro';
 import Section from '../../components/Section.astro';
 import Obj from '../../components/Obj.astro';
@@ -27,6 +27,7 @@ const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, reqs: u.req
 const here: any[] = d.progression?.here || [];
 const elsewhere: any[] = d.progression?.elsewhere || [];
 const tables: any[] = d.tables || [];
+const boosts: any = d.boosts || null;
 const inside = here.length + tables.reduce((n, t) => n + t.rows.length, 0);
 const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
 
@@ -37,6 +38,7 @@ const toc = [
   unlock.length ? { id: 'unlock', label: 'Unlock' } : null,
   inside ? { id: 'skill-unlocks', label: 'Skill unlocks', count: num(inside) } : null,
   elsewhere.length ? { id: 'global-unlocks', label: 'Global unlocks', count: num(elsewhere.length) } : null,
+  boosts ? { id: 'items', label: 'Items that boost ' + e.name, count: num(boosts.rows.length) } : null,
   ...skillGuildToc(d.guild),
   (d.enables || []).length || (d.enabled_by || []).length ? { id: 'connections', label: 'Connections' } : null,
 ].filter(Boolean) as { id: string; label: string; count?: string }[];
@@ -126,6 +128,13 @@ const toc = [
         </table>
         <button type="button" class="btn tap" data-more data-controls hidden></button>
       </div>
+    </Section>
+  ) : null}
+
+  {boosts ? (
+    <Section id="items" title={boosts.title} count={plural(boosts.rows.length, 'item')}>
+      <p class="t-label mb-3">Items with a bonus that applies to {e.name}, by where each is used. Only the bonuses to {e.name} are listed.</p>
+      <GroupTable table={boosts} page={20} />
     </Section>
   ) : null}
 
