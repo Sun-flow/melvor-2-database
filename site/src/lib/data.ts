@@ -14,7 +14,8 @@ export interface Picture { src: string; w: number; h: number; thumb?: string; tw
 export interface IndexRow extends Summary {
   description: string | null; name_is_id: number; activity: string | null; path: string; image: Picture | null;
 }
-export interface Part { t: string; uid?: number; entity?: string }
+/** A piece of a sentence: plain text, or a link to a thing (uid), a skill (entity) or another page (path). */
+export interface Part { t: string; uid?: number; entity?: string; path?: string; told?: string }
 export interface SkillRow { id: string; name: string; is_skill: number; object_count: number; path: string; image: Picture | null }
 
 const cache = new Map<string, unknown>();

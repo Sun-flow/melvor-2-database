@@ -21,9 +21,11 @@ from . import details
 from . import categories
 from . import areas
 from . import reverse
+from . import shop
 from . import guild
 from . import skilling
 from . import derived
+from . import overviews
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 # `registered` in API summaries means "in the game": named by a list, or referred to by
@@ -493,6 +495,7 @@ def api_skill(eid):
     out["self_links"] = {r["kind"]: r["n"] for r in
                          q("SELECT kind, count(*) AS n FROM skill_links WHERE from_entity=? AND to_entity=? GROUP BY 1", eid, eid)}
     out["guild"] = guild.skill_guild(eid)
+    out["overview"] = overviews.for_skill(q, eid)
     return out
 
 
@@ -629,6 +632,11 @@ def api_bonuses(_):
 def api_categories(_):
     """Groups of items, each with its items."""
     return categories.build(q)
+
+
+def api_shop(_):
+    """Every shop purchase under its subcategory and category, in the game's order."""
+    return shop.catalogue()
 
 
 def api_labels(_):
@@ -864,6 +872,7 @@ ROUTES = [
     (re.compile(r"^/api/quality$"), lambda m, p: api_quality(p)),
     (re.compile(r"^/api/bonuses$"), lambda m, p: api_bonuses(p)),
     (re.compile(r"^/api/categories$"), lambda m, p: api_categories(p)),
+    (re.compile(r"^/api/shop$"), lambda m, p: api_shop(p)),
 ]
 
 
