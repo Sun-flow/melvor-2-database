@@ -2,10 +2,11 @@
 // One comparison: a row per thing, a column per figure the group states. Sort, filter, pick
 // lists and a column picker sit above it. On a phone each row is a card whose figures sit two
 // to a line; the column picker decides which figures a card shows. From 768px it is a table
-// under a two-row header (the game's stat categories over their stats), in a box that scrolls
+// under a two-row header (the game's stat categories over their stats, or a kind of bonus over
+// its conditions), in a box that scrolls
 // sideways when more columns are switched on than fit.
 import Obj from './Obj.astro';
-import { hrefSkill } from '../lib/data';
+import { bonusOfKey, href, hrefSkill } from '../lib/data';
 import { headerCells, sortChoices, type CompareGroup } from '../lib/compare';
 import { num } from '../lib/format';
 
@@ -20,6 +21,17 @@ const at = new Map(group.columns.map((c, i) => [c.key, offset + i]));
 const wide = (kind: string) => kind === 'text';
 const grouped = header.flatMap((h) => (h.kind === 'group' ? h.columns : []));
 const span = grouped.length ? '2' : undefined;
+// A bonus column's heading links to its kind of bonus on the Bonuses pages.
+const bonusHref = (key?: string) => { const b = key ? bonusOfKey(key) : null; return b ? href(b.path) : null; };
+// The column picker: a fieldset per stat category or kind of bonus, and one "Other" for the
+// columns between them that stand alone.
+const pickSections: { label: string; alone: boolean; columns: typeof group.columns }[] = [];
+for (const h of header) {
+  const last = pickSections[pickSections.length - 1];
+  if (h.kind === 'group') pickSections.push({ label: h.label, alone: false, columns: [...h.columns] });
+  else if (last && last.alone) last.columns.push(h.column);
+  else pickSections.push({ label: 'Other', alone: true, columns: [h.column] });
+}
 const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kind === 'text').map((c) => r.cells[c.key]?.t || ''))]
   .join(' ').toLowerCase();
 ---
@@ -55,13 +67,12 @@ const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kin
         <button type="button" class="btn tap" data-cols="default">Show the usual ones</button>
         <button type="button" class="btn tap" data-cols="all">Show all {num(group.columns.length)}</button>
       </div>
-      {header.map((h) => {
-        const columns = h.kind === 'group' ? h.columns : [h.column];
+      {pickSections.map((s) => {
         return (
           <fieldset class="mt-3">
-            <legend class="t-label">{h.kind === 'group' ? h.label : 'Other'}</legend>
+            <legend class="t-label">{s.label}</legend>
             <div class="pickgrid">
-              {columns.map((c) => (
+              {s.columns.map((c) => (
                 <label class="tap pick">
                   <input type="checkbox" data-col={c.key} data-i={String(at.get(c.key))} data-default={c.default ? '1' : '0'} checked />
                   <span>{c.label}<span class="t-label"> · stated by {num(c.count)}</span><code class="t-label" data-view="data"> {c.ref}</code></span>
@@ -82,9 +93,13 @@ const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kin
         <tr>
           <th scope="col" rowspan={span} data-col="name">{noun === 'monster' ? 'Monster' : 'Item'}</th>
           {withNeeds ? <th scope="col" rowspan={span} data-col="needs">Needs</th> : null}
-          {header.map((h) => h.kind === 'group'
-            ? <th scope="colgroup" colspan={String(h.columns.length)} data-group={h.key} data-group-cols={h.columns.map((c) => c.key).join(' ')} class="grp">{h.label}</th>
-            : <th scope="col" rowspan={span} data-col={h.column.key} class:list={[!wide(h.column.kind) && 'num']}>{h.column.label}</th>)}
+          {header.map((h) => {
+            const to = bonusHref(h.kind === 'group' ? h.bonus : h.column.bonus);
+            const label = h.kind === 'group' ? h.label : h.column.label;
+            return h.kind === 'group'
+              ? <th scope="colgroup" colspan={String(h.columns.length)} data-group={h.key} data-group-cols={h.columns.map((c) => c.key).join(' ')} class="grp">{to ? <a href={to}>{label}</a> : label}</th>
+              : <th scope="col" rowspan={span} data-col={h.column.key} class:list={[!wide(h.column.kind) && 'num']}>{to ? <a href={to}>{label}</a> : label}</th>;
+          })}
         </tr>
         {grouped.length ? (
           <tr>

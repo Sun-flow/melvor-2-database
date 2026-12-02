@@ -2,7 +2,7 @@
 
 The game's data has no single list of item categories, so each family here is read from
 something the data does say about an item: its bank tags, the slot it is worn in, its
-weapon type, the recipe that makes it, or what it can do. The grouping is the explorer's;
+weapon type, the recipe that makes it, what it can do, or the skill its bonus names. The grouping is the explorer's;
 every membership comes from a field of the item or of a recipe, and `basis` on each
 category says which. An item can be in any number of categories.
 
@@ -13,12 +13,13 @@ from __future__ import annotations
 import json
 import re
 
-from . import combat, kinds
+from . import boosts, combat, kinds
 
 # The families, in page order: key, label, what the family is.
 FAMILIES = [
     ("found", "Found in", "Items the game tags as a product of a skill or system. These are the game's own bank tags."),
     ("used", "Used in", "Items the game tags as an ingredient for a skill or system. These are the game's own bank tags."),
+    ("boosts", "Boosts", "Items with a bonus that names a skill or system, grouped by that skill or system."),
     ("slot", "Equipment by slot", "Equipment, grouped by the slot it is worn in."),
     ("set", "Equipment sets", "The game's equipment sets: items that give a bonus when enough of them are worn together."),
     ("weapon", "Weapons by type", "Weapons, grouped by the game's weapon types."),
@@ -48,8 +49,8 @@ USES = {
 CAPABILITY_USE = {"MelvorBase:Food": "food", "MelvorBase:Openable": "containers", "MelvorBase:HuntingTrap": "hunting-traps",
                   "MelvorBase:Bury": "buriable", "MelvorBase:Compost": "compost", "MelvorBase:FishingBait": "fishing-bait"}
 # When two categories hold exactly the same items, an item shows one tag for them. This is
-# which family's category is kept, first to last. Found in and Used in are a separate row of
-# tags and are never merged with the rest.
+# which family's category is kept, first to last. Found in, Used in and Boosts are separate
+# rows of tags and are never merged with the rest.
 KEEP_ORDER = ("set", "slot", "weapon", "element", "ammo", "use", "potion", "toolbelt", "tier", "made", "kind", "name")
 NAME_GROUP_MIN_ITEMS = 3   # a name group needs this many items...
 NAME_GROUP_MIN_SLOTS = 2   # ...across this many equipment slots, so one-slot look-alikes do not form a group
@@ -218,6 +219,16 @@ def build(q):
                 label=f"Hunting traps: {kind['name']}", base_label=f"Hunting traps: {kind['name']}",
                 description=f"Hunting traps of the {kind['name']} type.", thing=kind if kind.get("uid") else None)
 
+    # Boosts: the items with a bonus that names a skill or system. The same rows as the skill
+    # page's "Items that boost" table (boosts.by_entity).
+    for eid, boosting in boosts.by_entity(q).items():
+        name = skill_names.get(eid) or eid.split(":")[-1]
+        cat = g.add("boosts", eid.split(":")[-1], name, f"Items with a bonus to {name}.",
+                    "the item has a bonus that names this skill or system", skill=eid, skill_name=name)
+        for uid in boosting:
+            if uid in by_uid:
+                cat["items"][uid] = by_uid[uid]
+
     # Seeds: what a Farming recipe takes to plant, leaving out the recipes that make compost
     # (compost bins are Farming recipes too, and take ordinary items such as Coal).
     label, sentence, basis = USES["seeds"]
@@ -341,7 +352,7 @@ def of_items(result):
             found.setdefault(it["uid"], []).append(
                 {"key": c["key"], "path": c["path"], "label": c["label"], "family": c["family"],
                  "family_label": c["family_label"], "parent": (c.get("parent") or {}).get("key"),
-                 "thing_uid": (c.get("thing") or {}).get("uid")})
+                 "thing_uid": (c.get("thing") or {}).get("uid"), "skill": c.get("skill")})
     # An item in a subgroup is listed under the subgroup only, not also under its parent.
     for uid, groups in found.items():
         parents = {x["parent"] for x in groups if x["parent"]}

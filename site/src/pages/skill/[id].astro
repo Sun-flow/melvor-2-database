@@ -11,7 +11,8 @@ import Rich from '../../components/Rich.astro';
 import Guild from '../../components/Guild.astro';
 import Overview from '../../components/Overview.astro';
 import GroupTable from '../../components/GroupTable.astro';
-import { readJson, skills } from '../../lib/data';
+import { boostsCategoryOf, categoryTitle, href, readJson, skills } from '../../lib/data';
+import { compareOfBoosts } from '../../lib/compare';
 import { num, plural, secs } from '../../lib/format';
 import { skillGuildToc } from '../../lib/guild';
 
@@ -28,6 +29,9 @@ const here: any[] = d.progression?.here || [];
 const elsewhere: any[] = d.progression?.elsewhere || [];
 const tables: any[] = d.tables || [];
 const boosts: any = d.boosts || null;
+// The same items as an item category (Boosts <skill>) and as a comparison, one column per kind of bonus.
+const boostsCategory = boosts ? boostsCategoryOf(e.id) : null;
+const boostsCompare = boosts ? compareOfBoosts(e.id) : null;
 const inside = here.length + tables.reduce((n, t) => n + t.rows.length, 0);
 const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
 
@@ -134,6 +138,12 @@ const toc = [
   {boosts ? (
     <Section id="items" title={boosts.title} count={plural(boosts.rows.length, 'item')}>
       <p class="t-label mb-3">Items with a bonus that applies to {e.name}, by where each is used. Only the bonuses to {e.name} are listed.</p>
+      {boostsCompare ? (
+        <p class="mb-1"><a href={href(boostsCompare.path)}>Compare every item here by bonus</a><span class="t-label"> {plural(boostsCompare.count, 'item')}, {plural(boostsCompare.columns.length, 'column')}</span></p>
+      ) : null}
+      {boostsCategory ? (
+        <p class="mb-3">Item category: <a href={href(boostsCategory.path)}>{categoryTitle(boostsCategory)}</a></p>
+      ) : null}
       <GroupTable table={boosts} page={20} />
     </Section>
   ) : null}

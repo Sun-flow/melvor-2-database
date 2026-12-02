@@ -20,7 +20,7 @@ A column is (key, heading, kind):
 import json
 import re
 
-from . import overviews
+from . import boosts, overviews
 
 TABLES = [
     {"type": "Prayer", "owner": "MelvorBase:Prayer",
@@ -118,6 +118,7 @@ def without_own(elsewhere, tables):
 # --- Items that boost a skill ------------------------------------------------------------------
 # An item's bonus names the skill or system it applies to (modifiers.target_entity), and sits
 # under one of the item's capabilities: a toolbelt slot, an equipment slot, food, a trap...
+# Which items those are is boosts.by_entity, shared with the Boosts categories and comparisons.
 CAPABILITY = re.compile(r"Capabilities\['MelvorBase:(\w+)'\]")
 SLOT_FIELD = {"Toolbelt": "FitsInSlot", "Equipment": "Type"}
 CAPABILITY_WORDS = {"Food": "Food", "HuntingTrap": "Hunting trap", "Compost": "Compost", "FishingBait": "Fishing bait"}
@@ -144,23 +145,22 @@ def source_lines(guide):
     return lines[:SOURCE_LINES] + ([[{"t": "and %d more" % more}]] if more > 0 else [])
 
 
+def slot_cell(q, summary, item):
+    """The "Used as" cell of an item from boosts.by_entity: read from where its first bonus sits."""
+    capability = CAPABILITY.search(item["rows"][0]["json_path"])
+    return used_as(q, summary, json.loads(item["raw"]), capability.group(1) if capability else "")
+
+
 def item_boosts(q, summary, entity_name, item_guide):
     """For each skill or system, the table of items with a bonus that applies to it."""
-    found = {}
-    for m in q("""SELECT m.object_uid AS uid, m.target_entity AS entity, m.description, m.description_parts, m.json_path,
-                         o.name, o.json
-                  FROM modifiers m JOIN objects o ON o.uid=m.object_uid
-                  WHERE o.type='Item' AND o.in_game=1 AND m.target_entity IS NOT NULL
-                  ORDER BY o.name, m.id"""):
-        row = found.setdefault(m["entity"], {}).setdefault(m["uid"], {"raw": m["json"], "path": m["json_path"], "lines": []})
-        row["lines"].append(json.loads(m["description_parts"]) if m["description_parts"] else [{"t": m["description"]}])
     out = {}
-    for eid, items in found.items():
+    for eid, items in boosts.by_entity(q).items():
         rows = []
-        for uid, r in items.items():
-            capability = CAPABILITY.search(r["path"])
-            cells = {"slot": used_as(q, summary, json.loads(r["raw"]), capability.group(1) if capability else ""),
-                     "bonuses": {"lines": r["lines"]}, "sources": {"lines": source_lines(item_guide(uid))}}
+        for uid, item in items.items():
+            lines = [json.loads(m["description_parts"]) if m["description_parts"] else [{"t": m["description"]}]
+                     for m in item["rows"]]
+            cells = {"slot": slot_cell(q, summary, item),
+                     "bonuses": {"lines": lines}, "sources": {"lines": source_lines(item_guide(uid))}}
             rows.append({"thing": summary(uid), "cells": cells})
         rows.sort(key=lambda r: (r["cells"]["slot"]["text"], r["thing"]["name"]))
         name = entity_name(eid)

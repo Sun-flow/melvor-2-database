@@ -1,11 +1,12 @@
 ---
-// One comparison: every piece of equipment of a slot or weapon type, every monster, or every
-// food, side by side with the figures its data states.
+// One comparison: every piece of equipment of a slot or weapon type, every monster, every
+// food, or the items that boost a skill, side by side with the figures its data states.
 import Layout from '../../layouts/Layout.astro';
 import Obj from '../../components/Obj.astro';
+import Skill from '../../components/Skill.astro';
 import Pic from '../../components/Pic.astro';
 import CompareTable from '../../components/CompareTable.astro';
-import { href, imageOf, itemCategories } from '../../lib/data';
+import { categoryTitle, href, imageOf, itemCategories } from '../../lib/data';
 import { compareData, compareGroups } from '../../lib/compare';
 import { plural } from '../../lib/format';
 
@@ -28,9 +29,10 @@ const title = g.key === 'slot-weapon' ? 'Weapon (every weapon)' : g.label;
   </div>
   <p class="mt-2">{g.description} Sort by any figure, or pick the columns to show.</p>
   <p class="t-label mt-1">
-    {compareData().note}
+    {g.note ?? compareData().note}
     {g.thing ? <Fragment>{' '}Named after the game's <Obj of={g.thing} kind />.</Fragment> : null}
-    {category ? <Fragment>{' '}The same items as the item category <a href={href(category.path)}>{category.label}</a>.</Fragment> : null}
+    {g.skill ? <Fragment>{' '}Skill: <Skill id={g.skill} name={g.skill_name} />.</Fragment> : null}
+    {category ? <Fragment>{' '}The same items as the item category <a href={href(category.path)}>{categoryTitle(category)}</a>.</Fragment> : null}
     <span data-view="data"> A row is here when {g.basis}.</span>
   </p>
   <CompareTable group={g} noun={noun} />
