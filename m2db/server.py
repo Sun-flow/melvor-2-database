@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import labels
+from . import boosts
 from . import combat
 from . import details
 from . import categories
@@ -604,17 +605,15 @@ def api_bonuses(_):
     rows = q(f"""SELECT {SUMMARY}, m.id AS modifier_id, m.stat_name, m.stats_type, m.scope, m.value,
                         m.description AS text, m.description_parts, m.target_entity, m.context, m.json_path
                  FROM modifiers m JOIN objects o ON o.uid = m.object_uid ORDER BY m.id""")
-    combat_stats = {r["ref"]: r["name"] for r in q("SELECT ref, name FROM objects WHERE type='CombatStat'")}
+    combat_stats = boosts.combat_stats(q)
     groups = {}
     for r in rows:
-        context = json.loads(r.pop("context") or "{}")
-        stat_ref = context.get("CombatStat") if isinstance(context, dict) else None
+        key, label, stat_ref = boosts.kind(r["stat_name"], boosts.context_of(r), combat_stats)
+        r.pop("context")
         r["parts"] = json.loads(r.pop("description_parts")) if r["description_parts"] else None
         r["target_entity_name"] = entity_name(r["target_entity"]) if r["target_entity"] else None
-        key = r["stat_name"] + ("." + stat_ref.split(":")[-1] if stat_ref in combat_stats else "")
         g = groups.setdefault(key, {
-            "key": key, "stat": r["stat_name"], "combat_stat": stat_ref if stat_ref in combat_stats else None,
-            "label": labels.bonus_label(r["stat_name"], combat_stats.get(stat_ref)), "rows": []})
+            "key": key, "stat": r["stat_name"], "combat_stat": stat_ref, "label": label, "rows": []})
         g["rows"].append(r)
     out = []
     for g in groups.values():

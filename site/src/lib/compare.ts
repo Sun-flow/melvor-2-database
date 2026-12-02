@@ -5,16 +5,21 @@ export interface CompareThing { uid: number | null; name: string; type?: string;
 /** One figure: `v` to sort by, `t` as the stat block shows it, and the things a descriptive cell names. */
 export interface CompareCell { v: number | string; t: string; things?: CompareThing[] }
 export interface CompareColumn {
-  key: string; kind: 'stat' | 'rating' | 'level' | 'text' | 'number'; ref?: string; label: string; short: string;
+  key: string; kind: 'stat' | 'rating' | 'level' | 'text' | 'number' | 'bonus'; ref?: string; label: string; short: string;
   group: string | null; side?: string | null; format?: string | null; thing?: CompareThing | null; count: number; default: boolean;
+  /** A bonus column: the key of its kind of bonus, as the Bonuses pages group it. */
+  bonus?: string;
 }
+export interface CompareColumnGroup { key: string; label: string; bonus?: string }
 export interface CompareNeed { key: string; entity: string; name: string; level: number; or: boolean }
 export interface CompareRow { thing: CompareThing; needs: CompareNeed[]; cells: Record<string, CompareCell>; picks: Record<string, string[]> }
 export interface ComparePick { key: string; label: string; options: { value: string; label: string; count: number }[] }
 export interface CompareGroup {
   key: string; path: string; family: string; family_label: string; label: string; description: string; basis: string;
-  thing: CompareThing | null; category_key: string | null; count: number; columns: CompareColumn[]; column_groups: { key: string; label: string }[];
+  thing: CompareThing | null; category_key: string | null; count: number; columns: CompareColumn[]; column_groups: CompareColumnGroup[];
   picks: ComparePick[]; needs: { key: string; entity: string; name: string }[]; rows: CompareRow[];
+  /** The skill or system a Boosts comparison is about, and the note that replaces the general one. */
+  skill?: string; skill_name?: string; note?: string;
 }
 export interface CompareData { families: { key: string; label: string; blurb: string }[]; groups: CompareGroup[]; note: string }
 
@@ -54,20 +59,25 @@ export function compareByColumnThing(uid: number): { group: CompareGroup; column
 export const sortQuery = (column: CompareColumn): string =>
   '?sort=' + encodeURIComponent(column.key + (column.kind === 'text' ? ':asc' : ':desc'));
 
-/** Header cells, left to right: a column on its own, or a game stat category over its columns. */
-export type HeaderCell = { kind: 'single'; column: CompareColumn } | { kind: 'group'; key: string; label: string; columns: CompareColumn[] };
+/** Header cells, left to right: a column on its own, or a game stat category (or a kind of bonus) over its columns. */
+export type HeaderCell = { kind: 'single'; column: CompareColumn } | { kind: 'group'; key: string; label: string; bonus?: string; columns: CompareColumn[] };
 export function headerCells(group: CompareGroup): HeaderCell[] {
-  const labels = new Map(group.column_groups.map((g) => [g.key, g.label]));
+  const groups = new Map(group.column_groups.map((g) => [g.key, g]));
   const out: HeaderCell[] = [];
   for (const column of group.columns) {
     const last = out[out.length - 1];
-    if (column.group && labels.has(column.group)) {
-      if (last && last.kind === 'group' && last.key === column.group) last.columns.push(column);
-      else out.push({ kind: 'group', key: column.group, label: labels.get(column.group)!, columns: [column] });
+    const g = column.group ? groups.get(column.group) : undefined;
+    if (g) {
+      if (last && last.kind === 'group' && last.key === g.key) last.columns.push(column);
+      else out.push({ kind: 'group', key: g.key, label: g.label, bonus: g.bonus, columns: [column] });
     } else out.push({ kind: 'single', column });
   }
   return out;
 }
+
+/** The comparison of the items that boost a skill or system. */
+export const compareOfBoosts = (entity: string): CompareGroup | null =>
+  compareGroups().find((g) => g.family === 'boosts' && g.skill === entity) ?? null;
 
 /** Sort choices, in the select's groups: the levels a thing needs, then each column. */
 export function sortChoices(group: CompareGroup): { label: string; options: { value: string; label: string }[] }[] {

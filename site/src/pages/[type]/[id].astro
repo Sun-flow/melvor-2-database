@@ -26,7 +26,7 @@ import GuildPart from '../../components/GuildPart.astro';
 import { guildToc } from '../../lib/guild';
 import { combatMoreToc } from '../../lib/combat';
 import { skillingToc } from '../../lib/skilling';
-import { bonusOfModifier, href, hrefSkill, imageOf, index, readObject, skillOf, typeLabel, wanted } from '../../lib/data';
+import { bonusOfModifier, href, hrefSkill, imageOf, index, readObject, skillImage, skillOf, typeLabel, wanted } from '../../lib/data';
 import { num, plural, qtyRange, splitWords } from '../../lib/format';
 
 export function getStaticPaths() {
@@ -106,10 +106,12 @@ const questline = isQuest ? (d.facts || []).find((f: any) => f.key === 'Category
 const details: any[] = (d.facts || []).filter((f: any) => f !== questline);
 const quest = d.quest && d.quest.steps.length ? d.quest : null;
 const itemGroups: any[] = d.categories || [];
-// Tags under the title: the game's own Found in and Used in tags first, then every other group.
+// Tags under the title: the game's own Found in and Used in tags first, then the skills its
+// bonuses name (Boosts), then every other group.
 /** One tag: where it goes, its picture, its words, and an optional figure after them. */
 interface Tag { to: string | null; image: any; label: string; figure?: string; note?: string; source?: string }
-const groupTag = (g: any): Tag => ({ to: href(g.path), image: g.thing_uid ? imageOf(g.thing_uid) : null, label: g.label });
+const groupTag = (g: any): Tag => ({ to: href(g.path), image: g.thing_uid ? imageOf(g.thing_uid) : g.skill ? skillImage(g.skill) : null, label: g.label });
+const OWN_ROWS = ['found', 'used', 'boosts'];
 // Skill levels this thing needs. Each comes from a Level requirement in its own data: the
 // skill is the requirement's Entity and the figure is its Level.
 // An item can state the same level twice (to wear it, and to use it in the toolbelt); that is one tag.
@@ -126,8 +128,9 @@ for (const r of gating.filter((x: any) => x.type === 'Level' && x.entity && x.le
 const tagRows: { label: string; tags: Tag[] }[] = [
   { label: 'Found in', tags: itemGroups.filter((g) => g.family === 'found').map(groupTag) },
   { label: 'Used in', tags: itemGroups.filter((g) => g.family === 'used').map(groupTag) },
+  { label: 'Boosts', tags: itemGroups.filter((g) => g.family === 'boosts').map(groupTag) },
   { label: 'Requirements', tags: levelTags },
-  { label: 'Categories', tags: itemGroups.filter((g) => g.family !== 'found' && g.family !== 'used').map(groupTag) },
+  { label: 'Categories', tags: itemGroups.filter((g) => !OWN_ROWS.includes(g.family)).map(groupTag) },
 ].filter((r) => r.tags.length);
 const picture = imageOf(o.uid);
 const pictureSize = picture ? Math.min(d.monster ? 192 : 96, Math.max(picture.w, picture.h)) : 0;

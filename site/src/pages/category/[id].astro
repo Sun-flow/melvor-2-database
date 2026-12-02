@@ -5,7 +5,7 @@ import Obj from '../../components/Obj.astro';
 import Skill from '../../components/Skill.astro';
 import Pic from '../../components/Pic.astro';
 import CompareLinks from '../../components/CompareLinks.astro';
-import { href, imageOf, itemCategories, rowOfUid } from '../../lib/data';
+import { categoryTitle, href, imageOf, itemCategories, rowOfUid } from '../../lib/data';
 import { num, plural } from '../../lib/format';
 
 export function getStaticPaths() {
@@ -16,8 +16,7 @@ const { key } = Astro.props;
 const c = itemCategories().categories.find((x) => x.key === key)!;
 const rows = c.items.map((it: any) => ({ ...it, description: rowOfUid(it.uid)?.description ?? null }));
 const anyDescription = rows.some((r: any) => r.description);
-// "Smithing" is both a Found in and a Used in tag, so those two families carry their name in the title.
-const title = c.family === 'found' || c.family === 'used' ? c.family_label + ' ' + c.label : c.label;
+const title = categoryTitle(c);
 const picture = c.thing ? imageOf(c.thing.uid) : null;
 const FILTER_FROM = 15;
 const CAP = 60;

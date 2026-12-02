@@ -6,6 +6,9 @@ group states. A cell holds the figure exactly as the thing's own stat block show
 the thing does not state is left out of its row, never filled with 0. Derived ratings
 (accuracy, max hit, chance to hit) are game code, not data, and are not here.
 
+The items that boost one skill are a group too: their columns are the kinds of bonus they give
+that skill, each figure as the item's bonus sentence writes it (boost_groups).
+
 `build(q, item_tags)` takes the database helper from m2db.server and, optionally, the item
 categories from categories.of_items (for the recipe-category pick list).
 """
@@ -13,8 +16,9 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 
-from . import combat
+from . import boosts, combat, labels, tables
 from .categories import USES, kebab
 
 # A group's columns shown before the reader picks others: those at least half its rows state,
@@ -344,11 +348,137 @@ def food_group(q, look, item_tags):
     return g.finish(columns, [], text, defaults=lambda c: True)
 
 
+# --- Items by the skill they boost ------------------------------------------------------------
+# The items of boosts.by_entity, the same as the skill page's "Items that boost" table. A column
+# is one kind of bonus, named as the Bonuses pages name it. Where a skill's items give one kind
+# of bonus under different conditions (Rock Break chance for Ore Vein, for Gem Vein, or with no
+# condition), each condition is its own column under the kind's name, so no figure hides another.
+BOOST_NOTE = ("Every figure is the one in the game's data, as the item's bonus sentence shows it. "
+              "A blank cell is a bonus the item does not give.")
+ANY = "Any"
+VALUE_TOKEN = re.compile(r"[+-]?\d[\d,]*(?:\.\d+)?[%s]?")
+CARRIER = re.compile(r"Capabilities\['[^']+'\]\.(\w+)")
+PLACEHOLDER = "Placeholder:Placeholder"
+
+
+def bonus_text(value, sentence):
+    """The figure as the bonus sentence writes it ("+5%", "-0.1s", "+20"): the first number in
+    the sentence that is the value, in percent, in seconds or as it is. None if there is none."""
+    if value is None:
+        return None
+    for token in VALUE_TOKEN.findall(sentence or ""):
+        shown = float(token.rstrip("%s").replace(",", ""))
+        stated = value * 100 if token.endswith("%") else value / 1000 if token.endswith("s") else value
+        if abs(shown - stated) <= 0.0051:
+            return token
+    return None
+
+
+class ContextNames:
+    """The words for a bonus's condition: the name its sentence gives the thing, else the thing's own name."""
+
+    def __init__(self, q):
+        self.q, self.refs = q, {}
+
+    def ref_of(self, uid):
+        if uid not in self.refs:
+            row = self.q("SELECT ref FROM objects WHERE uid=?", uid)
+            self.refs[uid] = row[0]["ref"] if row else None
+        return self.refs[uid]
+
+    def __call__(self, field, value, parts):
+        if value == PLACEHOLDER:
+            # The game fills it in from whatever holds the bonus; the bonus sentences say "its plot".
+            return "its " + labels.split_words(field).lower()
+        said = next((p["t"] for p in parts if p.get("uid") and self.ref_of(p["uid"]) == value), None)
+        if said:
+            return said
+        thing = combat.named(self.q, value) if isinstance(value, str) else None
+        return thing["name"] if thing else str(value)
+
+
+def boost_groups(q):
+    """One comparison per skill or system that items boost: a row per item, a column per kind of bonus."""
+    stats = boosts.combat_stats(q)
+    names = {r["id"]: r["name"] for r in q("SELECT id, name FROM entities")}
+    words = ContextNames(q)
+    summary = lambda uid: q(f"SELECT {combat.SUMMARY} FROM objects o WHERE o.uid=?", uid)[0]
+    used_col = {"key": "used-as", "kind": "text", "label": "Used as", "short": "Used as", "group": None}
+    out = []
+    for eid, items in boosts.by_entity(q).items():
+        name = names.get(eid) or eid.split(":")[-1]
+        key = "boosts-" + kebab(name)
+        g = Group(key, "boosts", "Boosts by skill", "Items that boost " + name,
+                  f"Items with a bonus to {name}, one column per kind of bonus they give it.",
+                  "the item has a bonus that names this skill or system", category_key=key)
+        g.data.update(skill=eid, skill_name=name, note=BOOST_NOTE)
+        # Each bonus row's column: its kind, its condition and the list it sits in.
+        found = []   # (item uid, row, column id)
+        kinds, carriers = {}, {}
+        for uid, item in items.items():
+            for m in item["rows"]:
+                context = boosts.context_of(m)
+                kind_key, label, stat_ref = boosts.kind(m["stat_name"], context, stats)
+                parts = json.loads(m["description_parts"]) if m["description_parts"] else []
+                condition = tuple((f, words(f, v, parts)) for f, v in sorted(context.items())
+                                  if f != "Component" and not (f == "CombatStat" and v == stat_ref))
+                carrier = CARRIER.search(m["json_path"] or "")
+                carrier = carrier.group(1) if carrier else ""
+                kinds.setdefault(kind_key, {"label": label, "rows": set(), "columns": {}})["rows"].add(uid)
+                carriers.setdefault((kind_key, condition), set()).add(carrier)
+                found.append((uid, m, (kind_key, condition, carrier)))
+        # Name the columns. The list a bonus sits in (a trap's TrapBonuses or FailBonuses) is
+        # named only where one kind and condition comes from more than one list.
+        columns, header = {"used-as": used_col}, []
+        col_of, taken = {}, set()
+        for kind_key, k in sorted(kinds.items(), key=lambda x: (-len(x[1]["rows"]), x[1]["label"].lower())):
+            ids = sorted({cid for _, _, cid in found if cid[0] == kind_key},
+                         key=lambda c: (bool(c[1]), [n for _, n in c[1]], c[2] != "Bonuses", c[2]))
+            grouped = len(ids) > 1
+            group_key = "bonus-" + kebab(kind_key)
+            if grouped:
+                header.append({"key": group_key, "label": k["label"], "side": None, "bonus": kind_key})
+            for cid in ids:
+                qualifier = [n for _, n in cid[1]]
+                if len(carriers[(cid[0], cid[1])]) > 1 and cid[2] != "Bonuses":
+                    qualifier.append(labels.split_words(cid[2]).capitalize())
+                short = ", ".join(qualifier) or ANY
+                ckey = "-".join([group_key] + [kebab(f + "-" + n) for f, n in cid[1]]
+                                + ([kebab(cid[2])] if len(carriers[(cid[0], cid[1])]) > 1 else []))
+                while ckey in taken:
+                    ckey += "-2"
+                taken.add(ckey)
+                col_of[cid] = ckey
+                columns[ckey] = {"key": ckey, "kind": "bonus", "ref": kind_key,
+                                 "label": k["label"] + (": " + short if grouped or qualifier else ""),
+                                 "short": short if grouped else k["label"] + (": " + short if qualifier else ""),
+                                 "group": group_key if grouped else None, "side": None, "format": None,
+                                 "thing": None, "bonus": kind_key}
+        rows = {}
+        for uid, item in items.items():
+            slot = tables.slot_cell(q, summary, item)
+            thing = slim(slot.get("thing"))
+            rows[uid] = {"thing": slim(summary(uid)), "needs": [],
+                         "cells": {"used-as": things_cell([thing]) if thing else {"v": slot["text"].lower(), "t": slot["text"]}},
+                         "picks": {"used-as": [kebab(slot["text"])]}, "pick_labels": {"used-as": [slot["text"]]}}
+        for uid, m, cid in found:
+            text = bonus_text(m["value"], m["description"])
+            cell = {"v": m["value"], "t": text if text is not None else number_text(m["value"])}
+            have = rows[uid]["cells"].get(col_of[cid])
+            if have:   # the same bonus twice: the cell lists both, and sorts by the larger
+                cell = {"v": max(have["v"], cell["v"]), "t": have["t"] + ", " + cell["t"]}
+            rows[uid]["cells"][col_of[cid]] = cell
+        g.rows = list(rows.values())
+        out.append(g.finish(columns, header, [], picks=(("used-as", "Used as", None),)))
+    return sorted(out, key=lambda g: g["skill_name"].lower())
+
+
 FAMILIES = [
     ("slot", "Equipment by slot", "Every piece of equipment worn in one slot. The Weapon slot holds every weapon."),
     ("weapon", "Weapons by type", "The weapons of one weapon type."),
     ("monster", "Monsters", "Every monster, with its levels and stats."),
     ("food", "Food", "Every food, with what it heals."),
+    ("boosts", "Boosts by skill", "The items with a bonus to one skill or system, one column per kind of bonus they give it."),
 ]
 
 
@@ -356,5 +486,6 @@ def build(q, item_tags=None):
     """{"families": [...], "groups": [...], "note": ...}. Each group: columns, pick lists and rows."""
     look = Lookup(q)
     groups = equipment_groups(q, look, item_tags) + [monster_group(q, look), food_group(q, look, item_tags)]
+    groups += boost_groups(q)
     return {"families": [{"key": k, "label": label, "blurb": blurb} for k, label, blurb in FAMILIES],
             "groups": groups, "note": NOTE}

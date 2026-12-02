@@ -4,7 +4,7 @@ import json
 import os
 import unittest
 
-from m2db import categories, combat, compare, server
+from m2db import categories, combat, compare, server, tables
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "data", "melvor2.db")
@@ -133,6 +133,7 @@ class CompareTest(unittest.TestCase):
         stats = {r["uid"] for r in server.q("SELECT uid FROM objects WHERE type='CombatStat'")}
         damage = {r["uid"] for r in server.q("SELECT uid FROM objects WHERE type='DamageType'")}
         level_keys = {x["Key"].split(":")[-1] for raw in self.raw.values() for x in raw.get("Levels") or []}
+        bonus_kinds = {b["key"] for b in server.api_bonuses({})["bonuses"]}
         for g in self.data["groups"]:
             for c in g["columns"]:
                 if c["kind"] == "stat":
@@ -141,6 +142,8 @@ class CompareTest(unittest.TestCase):
                     self.assertIn(c["thing"]["uid"], damage)
                 elif c["kind"] == "level":
                     self.assertIn(c["ref"], level_keys)
+                elif c["kind"] == "bonus":
+                    self.assertIn(c["bonus"], bonus_kinds)
                 else:
                     self.assertIn(c["kind"], ("text", "number"), (g["key"], c["key"]))
 
@@ -171,6 +174,58 @@ class CompareTest(unittest.TestCase):
         for r in rows:
             food = self.raw[r["thing"]["uid"]]["Capabilities"]["MelvorBase:Food"]
             self.assertEqual(r["cells"]["heals"]["v"], food["BaseHealing"])
+
+    # --- Items by the skill they boost ---
+
+    def boost_rows(self, eid, uid):
+        return server.q("SELECT stat_name, value, context, description FROM modifiers WHERE object_uid=? AND target_entity=? ORDER BY id",
+                        uid, eid)
+
+    def test_a_skills_comparison_has_a_row_per_item_that_boosts_it(self):
+        found = tables.item_boosts(server.q, server.summary, server.entity_name, server.api_item_guide)
+        groups = [g for g in self.data["groups"] if g["family"] == "boosts"]
+        self.assertEqual({g["skill"] for g in groups}, set(found))
+        for g in groups:
+            uids = [r["thing"]["uid"] for r in g["rows"]]
+            self.assertEqual(len(uids), len(set(uids)), g["key"])
+            self.assertEqual(set(uids), {r["thing"]["uid"] for r in found[g["skill"]]["rows"]}, g["key"])
+        mining = self.by_key["boosts-mining"]
+        self.assertEqual(mining["count"], 30)
+        self.assertEqual(mining["category_key"], "boosts-mining")
+        self.assertEqual(mining["columns"][0]["label"], "Used as")
+
+    def test_a_bonus_column_holds_the_figure_of_the_items_own_bonus(self):
+        mining = self.by_key["boosts-mining"]
+        cols = {c["label"]: c["key"] for c in mining["columns"]}
+        body = self.row("boosts-mining", "Elite Mining Body")
+        ore = cols["Increase rock break chance %: Ore Vein"]
+        gem = cols["Increase rock break chance %: Gem Vein"]
+        rows = self.boost_rows("MelvorBase:Mining", body["thing"]["uid"])
+        by_category = {json.loads(r["context"]).get("Category"): r for r in rows if r["stat_name"] == "PercentIncreaseRockBreakChance"}
+        self.assertEqual(body["cells"][ore], {"v": by_category["MelvorBase:Ore"]["value"], "t": "8%"})
+        self.assertEqual(body["cells"][gem], {"v": by_category["MelvorBase:Gem"]["value"], "t": "6%"})
+        self.assertEqual(self.row("boosts-mining", "Ancient Stone Splint")["cells"][cols["Interval"]]["t"], "-0.1s")
+        self.assertEqual(self.row("boosts-mining", "Essence Imbued Pickaxe")["cells"][cols["Essence item chance"]]["t"], "+5%")
+
+    def test_no_two_bonuses_of_an_item_share_a_cell(self):
+        # Every bonus row is its own cell, and each cell's figure is written as its sentence writes it.
+        for g in self.data["groups"]:
+            if g["family"] != "boosts":
+                continue
+            bonus_cols = {c["key"] for c in g["columns"] if c["kind"] == "bonus"}
+            for r in g["rows"]:
+                rows = self.boost_rows(g["skill"], r["thing"]["uid"])
+                cells = [c for k, c in r["cells"].items() if k in bonus_cols]
+                self.assertEqual(len(cells), len(rows), (g["key"], r["thing"]["name"]))
+                self.assertEqual(sorted(c["v"] for c in cells), sorted(x["value"] for x in rows), (g["key"], r["thing"]["name"]))
+                for c in cells:
+                    self.assertTrue(any(x["description"].startswith(c["t"]) or (" " + c["t"]) in x["description"] for x in rows),
+                                    (g["key"], r["thing"]["name"], c["t"]))
+        # A hunting trap's bonus on a failed trap is kept apart from the same bonus on a trap.
+        cols = {c["key"]: c["label"] for c in self.by_key["boosts-hunting"]["columns"]}
+        box = {cols[k]: c["t"] for k, c in self.row("boosts-hunting", "Black Spirit Box")["cells"].items()}
+        self.assertEqual(box["Trapping success chance: Trap bonuses"], "+8%")
+        self.assertEqual(box["Trapping success chance: Fail bonuses"], "+3%")
 
 
 if __name__ == "__main__":

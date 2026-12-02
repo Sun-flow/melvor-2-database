@@ -12,12 +12,19 @@ these.
 Done: each skill page has an "Items that boost" table (`m2db/tables.py`, `item_boosts`): the
 item, the slot or use that carries the bonus, its bonuses to the skill and its sources.
 
+Done: an item carries three rows of skill tags. Found in (source) and Used in (usage) are the
+game's own bank tags. Boosts (benefit) is a category family with one category per skill or
+system, holding the same items as its "Items that boost" table (`m2db/boosts.py`, `by_entity`).
+Item pages, the categories index and search show the Boosts tags.
+
+Done: the compare tool has a "Boosts by skill" family, one comparison per skill or system
+(`m2db/compare.py`, `boost_groups`): a row per item, the slot or use, then a column per kind
+of bonus, named as the Bonuses pages name it. The skill page and the Boosts category link to it.
+
 Still to do:
 
-- **A tagging system for how a thing relates to a skill.** Start with three relations:
-  source (the skill makes or gives it), benefit (it gives a bonus to the skill) and usage (the
-  skill uses it up).
-- **The compare tool can filter by tag**, so it can show everything tagged Herblore, or Mining.
+- **Compare by the other two relations.** The compare tool covers Boosts only. Found in and
+  Used in have no comparison: they hold items of every kind, with no figure in common.
 
 Sourcing: each tag comes from the game's own data. A bonus names the skill it applies to, a
 recipe names the skill that makes its product, and a recipe's costs name what the skill uses up.

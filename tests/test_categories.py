@@ -3,7 +3,7 @@ import collections
 import os
 import unittest
 
-from m2db import categories, server
+from m2db import categories, server, tables
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "data", "melvor2.db")
@@ -130,6 +130,24 @@ class ItemCategoriesTest(unittest.TestCase):
                 self.assertGreaterEqual(c["count"], categories.NAME_GROUP_MIN_ITEMS)
                 self.assertEqual([i["name"] for i in c["items"] if i["uid"] in tied], [])
                 self.assertTrue(all(i["name"].startswith(c["label"] + " ") for i in c["items"]))
+
+    def test_boosts_holds_the_items_of_the_skill_pages_items_that_boost_table(self):
+        found = tables.item_boosts(server.q, server.summary, server.entity_name, server.api_item_guide)
+        cats = {c["skill"]: c for c in self.data["categories"] if c["family"] == "boosts"}
+        self.assertEqual(set(cats), set(found))
+        for eid, table in found.items():
+            self.assertEqual({i["uid"] for i in cats[eid]["items"]}, {r["thing"]["uid"] for r in table["rows"]}, eid)
+            self.assertEqual(cats[eid]["label"], table["owner_name"])
+        mining = self.by_key["boosts-mining"]
+        self.assertEqual(mining["count"], 30)
+        self.assertEqual(sorted(self.names("boosts-mining")), sorted(r["thing"]["name"] for r in found["MelvorBase:Mining"]["rows"]))
+        self.assertEqual(mining["basis"], "the item has a bonus that names this skill or system")
+
+    def test_an_item_is_tagged_with_the_skills_it_boosts(self):
+        got = self.tags("Mortar and Pestle")
+        self.assertIn(("boosts", "Herblore"), got)
+        self.assertIn("Mortar and Pestle", self.names("boosts-herblore"))
+        self.assertNotIn("Mortar and Pestle", self.names("boosts-mining"))
 
     def test_made_groups_come_from_the_recipe_that_makes_the_item(self):
         self.assertIn("Steel Bar", self.names("made-bars"))

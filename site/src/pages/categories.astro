@@ -19,7 +19,8 @@ const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count:
   <p class="t-label mt-1">{data.note}</p>
 
   {families.map((f) => {
-    const withSkill = f.rows.some((c) => c.skill_name);
+    // A Boosts category is named after its skill, so a Skill column would repeat the name.
+    const withSkill = f.key !== 'boosts' && f.rows.some((c) => c.skill_name);
     return (
       <Section id={'family-' + f.key} title={f.label} count={num(f.rows.length)}>
         <p class="t-label mb-2">{f.blurb}</p>

@@ -109,6 +109,12 @@ export function bonusOfModifier(id: number): Bonus | null {
   }
   return bonusByModifier.get(id) ?? null;
 }
+let bonusByKind: Map<string, Bonus> | null = null;
+/** The bonus page of a kind of bonus, by its key ("FlatStealth", "FlatCombatStatValue.Lifesteal"). */
+export function bonusOfKey(key: string): Bonus | null {
+  if (!bonusByKind) bonusByKind = new Map(bonuses().map((b) => [b.key, b]));
+  return bonusByKind.get(key) ?? null;
+}
 
 /** The picture of a thing, if the game has one. */
 export function imageOf(uid: number): Picture | null {
@@ -137,3 +143,10 @@ export interface ItemCategories {
   families: { key: string; label: string; blurb: string }[]; categories: ItemCategory[]; note: string;
 }
 export const itemCategories = (): ItemCategories => readJson<ItemCategories>('categories.json');
+/** A category's title. "Smithing" is a Found in, a Used in and a Boosts tag, so those three
+ *  families carry their name in it: "Boosts Smithing". */
+export const categoryTitle = (c: { family: string; family_label: string; label: string }): string =>
+  ['found', 'used', 'boosts'].includes(c.family) ? c.family_label + ' ' + c.label : c.label;
+/** A skill's Boosts category: the items with a bonus that names it. */
+export const boostsCategoryOf = (entity: string): ItemCategory | null =>
+  itemCategories().categories.find((c) => c.family === 'boosts' && c.skill === entity) ?? null;
