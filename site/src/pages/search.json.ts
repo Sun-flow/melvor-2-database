@@ -1,6 +1,15 @@
-// The list of names the search box looks through: skills and systems, kinds of bonus, then every thing.
+// The list of names the search box looks through: skills and systems, the menu and list pages,
+// comparisons, kinds of bonus, item categories, then every thing. Every page must be in it:
+// the build stops when one is not (astro.config.mjs).
 import type { APIRoute } from 'astro';
-import { bonuses, index, itemCategories, skills, typeLabel } from '../lib/data';
+import { bonuses, index, itemCategories, readJson, skills, typeLabel } from '../lib/data';
+import { compareGroups } from '../lib/compare';
+
+// The pages that are not a thing, a skill, a bonus or a category: path and title.
+const PAGES = [
+  ['skills', 'Skills'], ['categories', 'Item categories'], ['compare', 'Compare'], ['shop', 'Shop'],
+  ['bonuses', 'Bonuses'], ['graph', 'Skill graph'], ['glossary', 'Glossary'], ['data-quality', 'Data quality'],
+];
 
 export const GET: APIRoute = () => {
   const things = index().map((r) => {
@@ -11,5 +20,12 @@ export const GET: APIRoute = () => {
   const places = skills().map((s) => ({ n: s.name, k: s.is_skill ? 'Skill' : 'System', p: s.path, f: 1 }));
   const boosts = bonuses().map((b) => ({ n: b.label, k: 'Bonus', p: b.path, f: 1 }));
   const groups = itemCategories().categories.map((c) => ({ n: c.family === 'found' || c.family === 'used' ? c.family_label + ' ' + c.label : c.label, k: 'Item category', p: c.path, ...(c.skill_name ? { e: c.skill_name } : {}), f: 1 }));
-  return new Response(JSON.stringify([...places, ...boosts, ...groups, ...things]), { headers: { 'Content-Type': 'application/json' } });
+  const pages = PAGES.map(([p, n]) => ({ n, k: 'Page', p, f: 1 }));
+  // The list pages, so that "prayers", "spells" or "techniques" finds the whole list.
+  const lists = [
+    { key: 'items', title: 'Items' }, { key: 'monsters', title: 'Monsters' },
+    ...readJson<{ key: string; title: string }[]>('lists.json'),
+  ].map((l) => ({ n: l.title, k: 'List', p: l.key, f: 1 }));
+  const compares = compareGroups().map((g) => ({ n: g.label + ' comparison', k: 'Comparison', p: g.path, e: g.family_label }));
+  return new Response(JSON.stringify([...places, ...pages, ...lists, ...compares, ...boosts, ...groups, ...things]), { headers: { 'Content-Type': 'application/json' } });
 };
