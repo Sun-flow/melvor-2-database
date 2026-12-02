@@ -11,7 +11,7 @@ import Rich from '../../components/Rich.astro';
 import Guild from '../../components/Guild.astro';
 import Overview from '../../components/Overview.astro';
 import GroupTable from '../../components/GroupTable.astro';
-import { boostsCategoryOf, categoryTitle, href, readJson, skills } from '../../lib/data';
+import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skills } from '../../lib/data';
 import { compareOfBoosts } from '../../lib/compare';
 import { num, plural, secs } from '../../lib/format';
 import { skillGuildToc } from '../../lib/guild';
@@ -28,6 +28,8 @@ const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, reqs: u.req
 const here: any[] = d.progression?.here || [];
 const elsewhere: any[] = d.progression?.elsewhere || [];
 const tables: any[] = d.tables || [];
+// A row names its first products; the rest are counted, with a link to the thing's own page.
+const GIVES = 6;
 const boosts: any = d.boosts || null;
 // The same items as an item category (Boosts <skill>) and as a comparison, one column per kind of bonus.
 const boostsCategory = boosts ? boostsCategoryOf(e.id) : null;
@@ -96,13 +98,23 @@ const toc = [
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
                 <td data-label="Level" class="md:text-right md:tabular-nums">{r.level != null ? num(r.level) : '—'}</td>
                 <td data-label="Gives" class:list={[!r.products.length && 'blank']}>
-                  {r.products.map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}
+                  {r.products.slice(0, GIVES).map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}
+                  {r.products.length > GIVES ? (
+                    <Fragment>, and {hrefUid(r.object.uid)
+                      ? <a href={hrefUid(r.object.uid)}>{num(r.products.length - GIVES)} more</a>
+                      : <span>{num(r.products.length - GIVES)} more</span>}</Fragment>
+                  ) : null}
                 </td>
                 <td data-label="Uses" class:list={[!r.inputs.length && 'blank']}>
                   {r.inputs.map((x: any, i: number) => <Fragment>{i ? ', ' : ''}{num(x.quantity)} ×{' '}<Obj of={x.item} /></Fragment>)}
                 </td>
                 <td data-label="XP" class:list={['md:text-right md:tabular-nums', r.experience == null && 'blank']}>{r.experience != null ? num(r.experience) : ''}</td>
-                <td data-label="Time" class:list={['md:text-right md:tabular-nums', r.interval == null && 'blank']}>{r.interval != null ? secs(r.interval) : ''}</td>
+                <td data-label="Time" class:list={['md:text-right md:tabular-nums', r.interval == null && !r.phases && 'blank']}>
+                  {r.phases ? r.phases.map((p: any, i: number) => <Fragment>{i ? ', ' : ''}{(i ? p.label.toLowerCase() : p.label) + ' ' + secs(p.ms)}</Fragment>)
+                    : r.interval == null ? ''
+                    : r.interval_max != null ? secs(r.interval) + ' to ' + secs(r.interval_max)
+                    : secs(r.interval)}
+                </td>
               </tr>
             ))}
           </tbody>

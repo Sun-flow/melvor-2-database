@@ -825,22 +825,58 @@ def api_item_uses(uid):
     return {"item": summary(uid), "total": len(rows), "groups": groups}
 
 
+def _number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+# A Herblore recipe states one time per phase and no total; the phases keep their own times,
+# named as the thing's own page names them (details.FACTS).
+PHASES = ("BasePreparingInterval", "BaseHeatingInterval", "BaseStirringInterval", "BaseBottlingInterval")
+
+
+def _action_time(interval, raw):
+    """What one action takes, as the thing's data states it: one time (`interval`), a shortest and
+    longest time (`interval` and `interval_max`), or a time per phase (`phases`)."""
+    out = {"interval": interval, "interval_max": None, "phases": None}
+    if interval is not None:
+        return out
+    if _number(raw.get("BaseInterval")):
+        out["interval"] = raw["BaseInterval"]
+    elif _number(raw.get("BaseMinInterval")) and _number(raw.get("BaseMaxInterval")):
+        out["interval"], out["interval_max"] = raw["BaseMinInterval"], raw["BaseMaxInterval"]
+    elif any(_number(raw.get(k)) for k in PHASES):
+        out["phases"] = [{"label": details.FACTS[k][0].removesuffix(" time"), "ms": raw[k]}
+                         for k in PHASES if _number(raw.get(k))]
+    return out
+
+
 def api_skill_progression(eid):
     e = q1("SELECT id, name FROM entities WHERE id=?", eid)
     if not e:
         return None
     gate = "('Requirements','UnlockRequirements','AccessRequirements')"
-    rows = q(f"""SELECT o.uid, max(r.level) AS level, rec.base_experience, rec.base_interval
-                 FROM objects o JOIN requirements r ON r.object_uid=o.uid AND r.type='Level'
-                      AND r.entity=o.entity AND r.field IN {gate}
+    level_req = f"""requirements r ON r.object_uid=o.uid AND r.type='Level'
+                    AND r.entity=o.entity AND r.field IN {gate}"""
+    # The skill's things with a level requirement in it, and the things of the same kinds with
+    # none (a skill's first plots, a rune pack gated by guild rank only); those have no level and
+    # sort first. Things not in the game are left out.
+    rows = q(f"""SELECT o.uid, max(r.level) AS level, rec.base_experience, rec.base_interval, o.json
+                 FROM objects o LEFT JOIN {level_req}
                  LEFT JOIN recipes rec ON rec.object_uid=o.uid
-                 WHERE o.entity=? GROUP BY o.uid ORDER BY level, o.name""", eid)
+                 WHERE o.entity=? AND o.in_game=1
+                   AND o.type IN (SELECT DISTINCT o.type FROM objects o JOIN {level_req} WHERE o.entity=?)
+                 GROUP BY o.uid ORDER BY level IS NOT NULL, level, o.name""", eid, eid)
     here = []
     for r in rows:
-        prods = q(f"""SELECT DISTINCT {SUMMARY} FROM item_sources s JOIN objects o ON o.uid=s.item_uid
-                      WHERE s.source_uid=? LIMIT 6""", r["uid"])
-        here.append({"level": r["level"], "object": summary(r["uid"]), "experience": r["base_experience"],
-                     "interval": r["base_interval"], "products": prods, "inputs": inputs_of(r["uid"])})
+        prods = q(f"""SELECT {SUMMARY} FROM item_sources s JOIN objects o ON o.uid=s.item_uid
+                      WHERE s.source_uid=? GROUP BY o.uid ORDER BY min(s.id)""", r["uid"])
+        raw = json.loads(r["json"]) if r["json"] else {}
+        row = {"level": r["level"], "object": summary(r["uid"]),
+               "experience": r["base_experience"], "products": prods, "inputs": inputs_of(r["uid"])}
+        if row["experience"] is None and _number(raw.get("BaseExperience")):
+            row["experience"] = raw["BaseExperience"]
+        row.update(_action_time(r["base_interval"], raw))
+        here.append(row)
     rows = q("""SELECT r.object_uid, r.level, r.field, r.json_path,
                        coalesce(o.about_entity, o.entity) AS belongs
                 FROM requirements r JOIN objects o ON o.uid=r.object_uid
