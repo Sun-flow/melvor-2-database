@@ -1,0 +1,114 @@
+---
+// One shop subcategory as a fold: its name and number of purchases in the summary, its
+// purchases in a table inside. Each row runs from what the purchase needs to what it costs.
+// A long subcategory (the bank slot upgrades, the tool parts) gets tighter cards on a phone.
+import Obj from './Obj.astro';
+import Pic from './Pic.astro';
+import Skill from './Skill.astro';
+import Rich from './Rich.astro';
+import { imageOf } from '../lib/data';
+import { num } from '../lib/format';
+import { groupId, type ShopSubcategory } from '../lib/shop';
+
+interface Props { sub: ShopSubcategory; category: string; open?: boolean }
+const { sub, category, open = false } = Astro.props;
+const SERIES_FROM = 20;
+
+const rows = sub.purchases;
+// Where the data says which tool each purchase upgrades, one fold per tool; otherwise one table.
+const sections = sub.groups
+  ? sub.groups.map((tool) => ({ tool, rows: rows.filter((r) => r.group === tool.uid) }))
+  : [{ tool: null as any, rows }];
+const tight = rows.length >= SERIES_FROM;
+const hasReq = rows.some((r) => r.needs.length || r.requires.length);
+const hasCost = rows.some((r) => r.cost.length);
+const limits = new Set(rows.map((r) => r.buy_limit));
+// One limit shared by every purchase is said once above the table instead of on every row.
+const sharedLimit = limits.size === 1 ? rows[0].buy_limit : null;
+const limitColumn = limits.size > 1;
+const textOf = (r: any) => [r.name, sub.name, category, ...r.needs.map((n: any) => n.name + ' ' + n.level),
+  ...r.requires.map((x: any) => x.text), ...r.cost.map((c: any) => c.amount + c.name)].join(' ').toLowerCase();
+// Tighter cards below 768px: the name on one line, then requirements and cost side by side where they fit.
+const tr = tight ? 'max-md:mb-1 max-md:px-2 max-md:py-1' : '';
+const lead = tight ? 'max-md:mb-0 max-md:border-0 max-md:pb-0' : '';
+const cell = tight ? 'max-md:mr-4 max-md:inline-flex max-md:gap-2 max-md:py-0 max-md:align-top' : '';
+---
+<details class="fold group/sub md:scroll-mt-24" id={groupId(sub)} data-group open={open}>
+  <summary class="tap">
+    <span aria-hidden="true" class="text-muted transition-transform group-open/sub:rotate-90">▸</span>
+    <span class="min-w-0 py-1"><Pic image={imageOf(sub.uid)} size={24} class="pic-inline" />{sub.name}</span>
+    <span class="t-label tabular-nums whitespace-nowrap"><span data-count data-total={sub.count}>{num(sub.count)}</span><span class="sr-only"> purchases</span></span>
+  </summary>
+  <div class="body max-md:px-2">
+    <p class="t-label mb-2" data-view="data">
+      Shop subcategory <Obj of={sub} /> <code class="break-all">{sub.id}</code>
+      {sub.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
+    </p>
+    {sharedLimit ? <p class="t-label mb-2">Buy limit: {num(sharedLimit)} each.</p> : null}
+    {sections.map((sec) => {
+      const table = (
+    <table class="dt">
+      <caption class="sr-only">{sec.tool ? sec.tool.name + ': ' : ''}{sub.name}: {category}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Purchase</th>
+          {hasReq ? <th scope="col">Requirements</th> : null}
+          {hasCost ? <th scope="col">Cost</th> : null}
+          {limitColumn ? <th scope="col" class="num">Buy limit</th> : null}
+        </tr>
+      </thead>
+      <tbody>
+        {sec.rows.map((r) => {
+          const anyReq = r.needs.length > 0 || r.requires.length > 0;
+          return (
+            <tr data-text={textOf(r)} class={tr || undefined}>
+              <td class:list={['lead', lead]} data-label="Purchase">
+                <Obj of={r} icon />
+                {r.registered ? null : <span class="flag ml-2" data-view="data">not reachable in the game</span>}
+                {r.group_basis && !r.group_basis.startsWith('the tool') ? <span class="t-label ml-2" data-view="data">{r.group_basis}</span> : null}
+              </td>
+              {hasReq ? (
+                <td data-label="Requirements" class:list={[anyReq ? cell : 'blank']}>
+                  {anyReq ? (
+                    <ul class="plain">
+                      {r.needs.map((n) => <li><Skill id={n.entity} name={n.name} />{' ' + num(n.level)}</li>)}
+                      {r.requires.map((x) => <li>{x.is_or ? 'or ' : ''}<Rich parts={x.parts} text={x.text} /></li>)}
+                      {r.requires_more ? <li class="t-label">and {num(r.requires_more)} more</li> : null}
+                    </ul>
+                  ) : null}
+                </td>
+              ) : null}
+              {hasCost ? (
+                <td data-label="Cost" class:list={[r.cost.length ? cell : 'blank']}>
+                  {r.cost.length ? (
+                    <ul class="plain">
+                      {r.cost.map((c) => <li><span class="whitespace-nowrap">{c.amount}</span><Obj of={c} /></li>)}
+                      {r.cost_more ? <li class="t-label">and {num(r.cost_more)} more</li> : null}
+                    </ul>
+                  ) : null}
+                </td>
+              ) : null}
+              {limitColumn ? (
+                <td data-label="Buy limit" class:list={['md:text-right md:tabular-nums', r.buy_limit ? cell : 'blank']}>{r.buy_limit ? num(r.buy_limit) : ''}</td>
+              ) : null}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>      );
+      return sec.tool ? (
+        <details class="fold group/tool md:scroll-mt-24" id={'tool-' + sec.tool.id.toLowerCase()} data-group>
+          <summary class="tap">
+            <span aria-hidden="true" class="text-muted transition-transform group-open/tool:rotate-90">▸</span>
+            <span class="min-w-0 py-1"><Pic image={imageOf(sec.tool.uid)} size={24} class="pic-inline" />{sec.tool.name}</span>
+            <span class="t-label tabular-nums whitespace-nowrap"><span data-count data-total={sec.rows.length}>{num(sec.rows.length)}</span><span class="sr-only"> purchases</span></span>
+          </summary>
+          <div class="body max-md:px-2">
+            <p class="t-label mb-2" data-view="data">Grouped by the tool each purchase's bonus names: <Obj of={sec.tool} kind /></p>
+            {table}
+          </div>
+        </details>
+      ) : table;
+    })}
+  </div>
+</details>
