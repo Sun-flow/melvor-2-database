@@ -58,6 +58,15 @@ export function hrefUid(uid: number): string | null {
   const row = rowOfUid(uid);
   return row ? href(row.path) : null;
 }
+/** A skill's or system's picture. A system with none of its own (Combat, Shop, Quests) uses
+ *  the picture of the game's bank tag of the same id, as the Found in and Used in tags do. */
+let tagPics: Map<string, Picture | null> | null = null;
+export function skillImage(entity: string): Picture | null {
+  const own = skillOf(entity)?.image;
+  if (own) return own;
+  if (!tagPics) tagPics = new Map(index().filter((r) => r.type === 'BankTagCategory').map((r) => [r.id, r.image ?? null]));
+  return tagPics.get(entity.split(':').pop() || '') ?? null;
+}
 export function hrefSkill(entity: string): string | null {
   const s = skillOf(entity);
   return s ? href(s.path) : null;

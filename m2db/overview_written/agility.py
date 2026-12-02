@@ -5,19 +5,22 @@ SKILL = "MelvorBase:Agility"
 OVERVIEW = {
     "receives": [
         ("[Arena Entry Tickets](Item:ArenaEntryTicket) from the [](skill:Shop) and reward boxes such as the "
-         "[](Item:NightClimbRewardBox), spent on [arena](AgilityLocation:Arenas) courses", [
+         "[](Item:NightClimbRewardBox), for [arena](AgilityLocation:Arenas) courses", [
             ("gives", "skill:Shop", "Item:ArenaEntryTicket"),
             ("gives", "Item:NightClimbRewardBox", "Item:ArenaEntryTicket"),
             ("used_by", "Item:ArenaEntryTicket", "AgilityCourse:Arena1"),
             ("used_by", "Item:ArenaEntryTicket", "skill:Agility", {"count": 4}),
         ]),
-        ("[](Item:MapToAshenLands) and [](Item:MapToDenseCave) from [](skill:Combat) and [](Item:MapToToragGrounds) "
-         "from [](skill:Thieving), to open the [](AgilityLocation:UniqueTrails)", [
+        ("[](Item:MapToAshenLands) and [](Item:MapToDenseCave) from [](skill:Combat), to open "
+         "[](AgilityCourse:AshenLandsTrail) and [](AgilityCourse:DenseCaveTrail)", [
             ("gives", "Enemy:WillowTreant", "Item:MapToAshenLands"),
             ("gives", "Enemy:BlackstoneGolem", "Item:MapToDenseCave"),
-            ("gives", "skill:Thieving", "Item:MapToToragGrounds"),
             ("requires", "AgilityCourse:AshenLandsTrail", "Item:MapToAshenLands"),
             ("requires", "AgilityCourse:DenseCaveTrail", "Item:MapToDenseCave"),
+        ]),
+        ("[](Item:MapToToragGrounds) from [](skill:Thieving), to open [](AgilityCourse:ToragGroundsTrail) in the "
+         "[](AgilityLocation:UniqueTrails)", [
+            ("gives", "skill:Thieving", "Item:MapToToragGrounds"),
             ("requires", "AgilityCourse:ToragGroundsTrail", "Item:MapToToragGrounds"),
             ("says", "AgilityCourse:AshenLandsTrail", "Location", {"equals": "MelvorBase:UniqueTrails"}),
         ]),

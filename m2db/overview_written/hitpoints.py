@@ -13,7 +13,7 @@ OVERVIEW = {
             ("makes", "skill:Crafting", ["Item:GoldRubyRing", "Item:GoldTopazAmulet"]),
             ("level_gated", ["Item:GoldRubyRing", "Item:GoldTopazAmulet"], "skill:Hitpoints"),
         ]),
-        ("[Capes](category:slot-cape) from [](skill:Beastcrafting) and from monster drops in [](skill:Combat)", [
+        ("[Capes](category:slot-cape) from [](skill:Beastcrafting) and [](skill:Combat)", [
             ("level_gated", "category:slot-cape", "skill:Hitpoints", {"some": True, "count": 8}),
             ("makes", "skill:Beastcrafting", "Item:SnakeskinCape"),
             ("level_gated", "Item:SnakeskinCape", "skill:Hitpoints"),

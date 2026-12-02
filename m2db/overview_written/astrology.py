@@ -7,8 +7,9 @@ OVERVIEW = {
         ("[](skill:Astrology) uses up no items", [
             ("takes_nothing", "skill:Astrology"),
         ]),
-        ("[Telescopes](ShopCategory:AstrologyUpgrades) in the [](skill:Shop) cost [bars](category:made-bars) and "
-         "[](Item:MoltenGlass) from [](skill:Smithing)", [
+        ("[Bars](category:made-bars) + [](Item:MoltenGlass) from [](skill:Smithing), for "
+         "[telescopes](ShopCategory:AstrologyUpgrades) in the [](skill:Shop)", [
+            ("together", ["category:made-bars", "Item:MoltenGlass"], None, {"by": "ShopCategory:AstrologyUpgrades"}),
             ("used_by", ["Item:IronBar", "Item:MoltenGlass"], "ShopCategory:AstrologyUpgrades"),
             ("makes", "skill:Smithing", ["Item:IronBar", "Item:MoltenGlass"]),
         ]),

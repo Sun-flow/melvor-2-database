@@ -1,0 +1,51 @@
+---
+// A run of an overview line: each link as a pill with the thing's picture, plain words kept
+// small between them. Used for the steps of a flow and for a line shown as written.
+// `flow`: inside a flow step the joining words (commas, "and") are dropped, since the pills
+// sit side by side.
+import Pic from './Pic.astro';
+import { href, hrefUid, hrefSkill, imageOf, skillImage, itemCategories, type Part, type Picture } from '../lib/data';
+
+// `icon`: a skill with a picture shows as the picture alone, its name kept for screen readers
+// and as the tooltip. Used for the skill an item comes from or goes to.
+interface Props { parts: (Part & { own?: string })[]; flow?: boolean; icon?: boolean }
+const { parts, flow = false, icon = false } = Astro.props;
+
+let groupPics: Map<string, Picture | null> | null = null;
+// A group of items has no picture of its own: it borrows the first of its items that has one.
+function groupPic(path: string): Picture | null {
+  if (!groupPics) {
+    groupPics = new Map(itemCategories().categories.map((c) => {
+      const first = c.items.find((i) => i.uid != null && imageOf(i.uid));
+      return [c.path, first ? imageOf(first.uid) : null];
+    }));
+  }
+  return groupPics.get(path) ?? null;
+}
+const JOINERS = new Set([',', 'and', ', and']);
+const shown = parts.filter((p) => !p.told).map((p) => {
+  const skill = p.entity || p.own;
+  if (p.uid != null) return { t: p.t, to: hrefUid(p.uid), image: imageOf(p.uid), pill: true };
+  if (skill) return { t: p.t, to: p.entity ? hrefSkill(p.entity) : null, image: skillImage(skill), pill: true };
+  if (p.path) return { t: p.t, to: href(p.path), image: groupPic(p.path), pill: true };
+  const words = flow ? p.t.trim().replace(/^,\s*/, '').replace(/\s*,$/, '') : p.t.trim();
+  return { t: flow && JOINERS.has(p.t.trim()) ? '' : words, pill: false };
+}).filter((p) => p.t);
+---
+{icon
+  // the skills an item comes from or goes to: pictures alone, a slash between them
+  ? shown.filter((p) => p.pill).map((p, i) => (
+    <Fragment>
+      {i ? <span class="flow-or"><span aria-hidden="true">/</span><span class="sr-only"> or </span></span> : null}
+      {p.to && p.image
+        ? <a href={p.to} class="tag chip chip-src" title={p.t}><Pic image={p.image} size={20} class="tag-pic" /><span class="sr-only">{p.t}</span></a>
+        : p.to
+          ? <a href={p.to} class="tag chip">{p.t}</a>
+          : <span class="tag chip chip-own"><Pic image={p.image} size={20} class="tag-pic" />{p.t}</span>}
+    </Fragment>
+  ))
+  : shown.map((p) => p.pill
+    ? (p.to
+      ? <a href={p.to} class="tag chip"><Pic image={p.image} size={20} class="tag-pic" />{p.t}</a>
+      : <span class="tag chip chip-own"><Pic image={p.image} size={20} class="tag-pic" />{p.t}</span>)
+    : <span class="chip-words">{p.t}</span>)}

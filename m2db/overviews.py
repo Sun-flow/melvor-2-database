@@ -289,6 +289,52 @@ def check_used_for(q, what, products, by=None, some=False):
     return (bool(used) if some else bool(items) and not missing), finding
 
 
+def _users(q, what, products, by):
+    """The in-game things that use up an item of `what` and, where `products` is given, give an
+    item of it."""
+    im, iargs = _in(_items(q, what))
+    sql = f"""SELECT DISTINCT u.object_uid FROM item_uses u
+              JOIN objects o ON o.uid=u.object_uid AND o.in_game=1
+              WHERE u.role='consume' AND u.item_uid IN ({im})"""
+    args = iargs
+    if products:
+        pm, pargs = _in(_items(q, products))
+        sql += f" AND u.object_uid IN (SELECT source_uid FROM item_sources WHERE item_uid IN ({pm}))"
+        args += pargs
+    if by:
+        bm, bargs = _in(_things(q, by))
+        sql += f" AND u.object_uid IN ({bm})"
+        args += bargs
+    return {r["object_uid"] for r in q(sql, *args)}
+
+
+def _group_names(q, groups, joiner):
+    return joiner.join(_name(q, g) if isinstance(g, str) else _names(q, _items(q, g)) for g in groups)
+
+
+def check_together(q, groups, products, by=None):
+    """One in-game thing uses up an item of every group and gives an item of `products`.
+    For "A + B → C": the inputs are combined."""
+    sets = [_users(q, g, products, by) for g in groups]
+    both = set.intersection(*sets) if sets else set()
+    return bool(both), (f"{len(both):,} things" + (f" of {_name(q, by)}" if by else "")
+                        + f" use up {_group_names(q, groups, ' + ')} together"
+                        + (f": {_names(q, both)}" if both else ""))
+
+
+def check_either(q, groups, products, by=None):
+    """Each group is used up by a thing that gives an item of `products`, and no one thing uses
+    two of the groups. For "A / B → C": the inputs are alternatives."""
+    sets = [_users(q, g, products, by) for g in groups]
+    shared = set()
+    for i, a in enumerate(sets):
+        for b in sets[i + 1:]:
+            shared |= a & b
+    finding = f"{_group_names(q, groups, ' / ')}: used up by {', '.join(f'{len(x):,}' for x in sets)} things"
+    finding += f"; {len(shared):,} use more than one: {_names(q, shared)}" if shared else "; none uses more than one"
+    return all(sets) and not shared, finding
+
+
 def check_gives(q, source, item, chance=None, count=None):
     """`source` gives `item`; with `chance`, at that stated chance; with `count`, from that many sources."""
     givers = _things(q, source)
@@ -515,7 +561,7 @@ def parts_of(q, text, problems, page=None):
             problems.append(f"{ref} names nothing in the game's data")
             out.append({"t": words or ref})
         elif found["kind"] == "skill":
-            out.append({"t": words or found["name"]} if found["entity"] == page
+            out.append({"t": words or found["name"], "own": found["entity"]} if found["entity"] == page
                        else {"t": words or found["name"], "entity": found["entity"]})
         elif found["kind"] == "category":
             out.append({"t": words or found["name"], "path": found["path"]})
@@ -527,6 +573,183 @@ def parts_of(q, text, problems, page=None):
         at = m.end()
     if at < len(text):
         out.append({"t": text[at:]})
+    return out
+
+
+# --- A table line as a flow: steps with arrows between them --------------------------------
+# The page draws a line as "source → items → output" where the line's wording allows it:
+#   Receives   "<items> from <skill>[, for <output>]"            ->  items·skill [→ output]
+#              "<a> from <x> + <b> from <y>, for <output>"       ->  a·x + b·y → output   (combined)
+#              "<a> from <x> / <b> from <y>, for <output>"       ->  a·x / b·y → output   (either)
+#   Feeds      "<items> to <skill>[ for <output>]"               ->  items → output·skill
+#              "<items> to <x> for <a> / to <y> for <b>"         ->  items → a·x / b·y, one a row
+#   loops      "a → b → c"                               ->  a → b → c
+# Anything after another comma is kept as a note beside the flow. A line worded any other way
+# has no flow, and the page shows it as written. Only the order on screen changes: the words
+# and links are the line's own, so the checks still cover what is shown.
+_TAIL = re.compile(r",\s+(for|to)\s+")
+_NOTE = re.compile(r",\s+(?!(and|or)\b)(?=\w)")
+_LEAD = re.compile(r"^\s*(the|a|an)\s+")
+
+
+def _is_text(part):
+    return not any(k in part for k in ("uid", "entity", "path", "own", "told"))
+
+
+def _cut(parts, at, start, end):
+    """Split parts in two inside text part `at`, dropping its characters start..end."""
+    text = parts[at]["t"]
+    before = parts[:at] + ([{"t": text[:start]}] if text[:start].strip() else [])
+    after = ([{"t": text[end:]}] if text[end:].strip() else []) + parts[at + 1:]
+    return before, after
+
+
+def _split_once(parts, token):
+    """(before, after) when the token is in the line's plain text exactly once, else None."""
+    hits = [(i, p["t"].find(token)) for i, p in enumerate(parts) if _is_text(p) and token in p["t"]]
+    if len(hits) != 1 or parts[hits[0][0]]["t"].count(token) != 1:
+        return None
+    i, start = hits[0]
+    return _cut(parts, i, start, start + len(token))
+
+
+def _split_first(parts, pattern):
+    """(before, after, match) at the first place the pattern is found in plain text, else None."""
+    for i, p in enumerate(parts):
+        m = pattern.search(p["t"]) if _is_text(p) else None
+        if m:
+            return _cut(parts, i, m.start(), m.end()) + (m,)
+    return None
+
+
+def _step(parts):
+    """A step without a leading "the" or "a"; None when nothing is left."""
+    parts = [dict(p) for p in parts]
+    if parts and _is_text(parts[0]):
+        parts[0]["t"] = _LEAD.sub("", parts[0]["t"])
+    parts = [p for p in parts if not _is_text(p) or p["t"].strip()]
+    return parts or None
+
+
+_JOIN = re.compile(r"\s+([+/])\s+")
+_FOR = re.compile(r",?\s+for\s+")
+_TO = re.compile(r"\s+to\s+")
+
+
+def _split_all(parts, pattern):
+    """(segments, the joiners between them) at every place the pattern is found in plain text."""
+    segments, joiners, rest = [], [], parts
+    while True:
+        cut = _split_first(rest, pattern)
+        if not cut:
+            return segments + [rest], joiners
+        segments.append(cut[0])
+        joiners.append(cut[2].group(1) if cut[2].groups() else cut[2].group(0))
+        rest = cut[1]
+
+
+def _aside(items, other, has_tail):
+    """Fold a trailing aside into the term: "also X" joins the skills, "such as X" stays with
+    the items. Any other aside is the line's note, when nothing follows it."""
+    aside = _split_first(other, _NOTE)
+    if not aside or not _is_text(aside[1][0]):
+        return items, other, None
+    first = aside[1][0]["t"].lstrip()
+    if first.startswith("also "):
+        return items, aside[0] + [{"t": ","}, {"t": first[len("also "):]}] + aside[1][1:], None
+    if first.startswith("such as"):
+        return items + [{"t": " " + first}] + aside[1][1:], aside[0], None
+    return (items, other, None) if has_tail else (items, aside[0], aside[1])
+
+
+def _terms(pairs, join=None, stack=False):
+    """A step of terms: each a run of items with the skill they come from or go to."""
+    terms = [{"items": _step(items), "by": _step(by) if by else None} for items, by in pairs]
+    return {"join": join, "stack": stack, "terms": terms} if all(t["items"] for t in terms) else None
+
+
+def flow_of(key, parts):
+    """A table line as a flow, or None when its wording does not allow one.
+    {"steps": [step, ...], "note": parts or None}; a step is a run of parts, or
+    {"join": "+" | "/" | None, "stack": bool, "terms": [{"items": parts, "by": parts or None}]}."""
+    parts = [p for p in parts if "told" not in p]
+    note = None
+    if key == "loops":
+        steps = _split_all(parts, re.compile(r"\s+→\s+"))[0]
+    elif key == "receives":
+        tail = _split_first(parts, _TAIL)
+        head, output = (tail[0], tail[1]) if tail else (parts, None)
+        segments, joiners = _split_all(head, _JOIN)
+        if len(set(joiners)) > 1:
+            return None
+        pairs = []
+        for segment in segments:
+            cut = _split_once(segment, " from ")
+            if not cut and len(segments) == 1 and not tail:
+                return None
+            items, source = cut if cut else (segment, None)
+            if source:
+                items, source, aside = _aside(items, source, bool(tail) or len(segments) > 1)
+                note = note or aside
+            pairs.append((items, source))
+        steps = [_terms(pairs, joiners[0] if joiners else None)] + ([output] if output else [])
+    elif key == "feeds":
+        segments, joiners = _split_all(parts, _JOIN)
+        if len(segments) > 1:
+            # "<items> to A for x / to B for y": one item, a branch per destination
+            first = _split_first(segments[0], _TO)
+            if not first or set(joiners) != {"/"}:
+                return None
+            branches = [first[1]]
+            for segment in segments[1:]:
+                lead = segment[0]["t"] if segment and _is_text(segment[0]) else ""
+                if not re.match(r"\s*to\s+", lead):
+                    return None
+                branches.append([{"t": re.sub(r"^\s*to\s+", "", lead)}] + segment[1:])
+            pairs = []
+            for branch in branches:
+                cut = _split_first(branch, _FOR)
+                pairs.append((cut[1], cut[0]) if cut else (branch, None))
+            steps = [first[0], _terms(pairs, "/", stack=True)]
+        else:
+            cut = _split_once(parts, " to ")
+            if not cut:
+                return None
+            items, rest = cut
+            tail = _split_first(rest, _TAIL) or _split_first(rest, _FOR)
+            if tail:
+                steps = [items, _terms([(tail[1], tail[0])])]
+            else:
+                items, other, note = _aside(items, rest, False)
+                steps = [items, other]
+    else:
+        return None
+    steps = [s if isinstance(s, dict) else _step(s) for s in steps]
+    if not all(steps) or len(steps) < (1 if key == "receives" else 2):
+        return None
+    return {"steps": steps, "note": _step(note) if note else None}
+
+
+def flow_parts(flow):
+    """Every part a flow shows, in order."""
+    out = []
+    for step in flow["steps"]:
+        if isinstance(step, dict):
+            for term in step["terms"]:
+                out += term["items"] + (term["by"] or [])
+        else:
+            out += step
+    return out + (flow["note"] or [])
+
+
+def _skills_in(lines, page):
+    """The other skills a row's lines link to, each once, in the order met."""
+    seen, out = set(), []
+    for line in lines:
+        for p in line:
+            if p.get("entity") and p["entity"] != page and p["entity"] not in seen:
+                seen.add(p["entity"])
+                out.append({"t": p["t"], "entity": p["entity"]})
     return out
 
 
@@ -552,7 +775,11 @@ def for_skill(q, eid):
             continue
         if key in TABLE:
             # a table row: one line per row line
-            parts.append({"key": key, "label": label, "lines": lines})
+            row = {"key": key, "label": label, "lines": lines, "flows": [flow_of(key, line) for line in lines]}
+            if key in ("receives", "feeds"):
+                # the row's skills at a glance, before its lines
+                row["skills"] = _skills_in(lines, eid)
+            parts.append(row)
         else:
             # a paragraph: the sentences joined
             joined = []

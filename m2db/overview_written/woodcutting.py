@@ -7,29 +7,28 @@ OVERVIEW = {
         ("[](skill:Woodcutting) uses up no items", [
             ("takes_nothing", "skill:Woodcutting"),
         ]),
-        ("[Woodcutting tools](ShopSubcategory:WoodcuttingTools) in the [](skill:Shop) cost "
-         "[bars](category:made-bars) from [](skill:Smithing) and [logs](category:kind-logs)", [
+        ("[Bars](category:made-bars) from [](skill:Smithing) / [logs](category:kind-logs), for "
+         "[Woodcutting tools](ShopSubcategory:WoodcuttingTools) in the [](skill:Shop)", [
+            ("either", ["category:made-bars", "category:kind-logs"], None, {"by": "ShopSubcategory:WoodcuttingTools"}),
             ("used_by", ["Item:IronBar", "Item:OakLog"], "ShopSubcategory:WoodcuttingTools"),
             ("makes", "skill:Smithing", "Item:IronBar"),
             ("bonus", "skill:Woodcutting", {"source": "ShopSubcategory:WoodcuttingTools"}),
         ]),
     ],
     "feeds": [
-        ("[Logs](category:kind-logs) to [](skill:Firemaking) for [](Item:Ash) and [](Item:Charcoal)", [
+        ("[Logs](category:kind-logs) to [](skill:Firemaking) for [](Item:Ash) and [](Item:Charcoal) / to "
+         "[](skill:Fletching) for [bows](category:tier-bows), [crossbows](category:tier-crossbows) and "
+         "[javelins](category:tier-javelins) / to [](skill:Ranching) for [enclosures](RanchingCategory:Enclosures)", [
             ("gives_to", "skill:Woodcutting", "skill:Firemaking", {"items": ["category:kind-logs"]}),
             ("used_for", "category:kind-logs", "Item:Ash", {"by": "skill:Firemaking"}),
             ("used_for", "category:kind-logs", "Item:Charcoal", {"by": "skill:Firemaking"}),
-        ]),
-        ("[Logs](category:kind-logs) to [](skill:Fletching) for [bows](category:tier-bows), "
-         "[crossbows](category:tier-crossbows) and [javelins](category:tier-javelins)", [
+            ("used_by", ["Item:OakLog", "Item:YewLog"], "type:RanchingEnclosure"),
             ("gives_to", "skill:Woodcutting", "skill:Fletching", {"items": ["Item:OakLog", "Item:YewLog"]}),
             ("used_for", "category:kind-logs", "category:tier-bows", {"by": "skill:Fletching", "some": True}),
             ("used_for", "Item:OakLog", "category:tier-crossbows", {"by": "skill:Fletching"}),
             ("used_for", "Item:OakLog", "category:tier-javelins", {"by": "skill:Fletching"}),
         ]),
-        ("[Logs](category:kind-logs) for [enclosures](RanchingCategory:Enclosures), and leaves such as "
-         "[](Item:AmbervineLeaf) as animal feed, to [](skill:Ranching)", [
-            ("used_by", ["Item:OakLog", "Item:YewLog"], "type:RanchingEnclosure"),
+        ("Leaves such as [](Item:AmbervineLeaf) to [](skill:Ranching) as [animal feed](category:kind-animal-feed)", [
             ("used_by", "Item:AmbervineLeaf", "type:RanchingAnimal"),
             ("says", "RanchingAnimal:Bee", "Eats", {"contains": "MelvorBase:AmbervineLeaf"}),
         ]),
@@ -39,7 +38,7 @@ OVERVIEW = {
             ("used_for", "Item:Stick", "category:tier-hunting-traps", {"by": "skill:Crafting"}),
             ("used_for", "Item:Flax", "category:made-string-fibres", {"by": "skill:Crafting"}),
         ]),
-        ("[Tree seeds](category:use-seeds-trees), and seeds from [nests](category:kind-nests), to [](skill:Farming)", [
+        ("[Tree seeds](category:use-seeds-trees) and seeds from [nests](category:kind-nests) to [](skill:Farming)", [
             ("makes", "skill:Woodcutting", ["category:use-seeds-trees", "category:kind-nests"]),
             ("used_by", "category:use-seeds-trees", "skill:Farming"),
             ("gives", "Item:BirdNest", "Item:PotatoSeed"),

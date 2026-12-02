@@ -4,28 +4,32 @@ SKILL = "MelvorBase:Herblore"
 
 OVERVIEW = {
     "receives": [
-        ("[](Item:EmptyVial) from [](skill:Crafting) and the [](skill:Shop), for every potion", [
+        ("[](Item:EmptyVial) from [](skill:Crafting) and the [](skill:Shop) + [herbs](category:tier-herbs) from "
+         "[](skill:Farming), for every [potion](category:potion-potions)", [
             ("takes_from", "skill:Herblore", "skill:Crafting", {"items": ["Item:EmptyVial"]}),
             ("takes_from", "skill:Herblore", "skill:Shop", {"items": ["Item:EmptyVial"]}),
+            ("takes_from", "skill:Herblore", "skill:Farming", {"items": ["category:tier-herbs"]}),
             ("count", "skill:Herblore", 155),
             ("used_by", "Item:EmptyVial", "skill:Herblore", {"count": 155}),
-        ]),
-        ("[Herbs](category:tier-herbs) from [](skill:Farming), for every potion", [
-            ("takes_from", "skill:Herblore", "skill:Farming", {"items": ["category:tier-herbs"]}),
             ("used_by", "category:tier-herbs", "skill:Herblore", {"count": 155}),
+            ("together", ["Item:EmptyVial", "category:tier-herbs"], "category:potion-potions", {"by": "skill:Herblore"}),
         ]),
-        ("[](Item:AttunedEssence) from [](skill:Mining) and [](Item:GlowSpore) from [](skill:Fishing), for P2 "
-         "[skilling](category:tier-skilling-potions) and [super skilling potions](category:tier-super-skilling-potions)", [
+        ("[](Item:AttunedEssence) from [](skill:Mining), for P2 [skilling potions](category:tier-skilling-potions)", [
             ("takes_from", "skill:Herblore", "skill:Mining", {"items": ["Item:AttunedEssence"]}),
-            ("takes_from", "skill:Herblore", "skill:Fishing", {"items": ["Item:GlowSpore"]}),
             ("used_for", "Item:AttunedEssence", "category:tier-skilling-potions", {"by": "skill:Herblore"}),
+        ]),
+        ("[](Item:GlowSpore) from [](skill:Fishing), for P2 "
+         "[super skilling potions](category:tier-super-skilling-potions)", [
+            ("takes_from", "skill:Herblore", "skill:Fishing", {"items": ["Item:GlowSpore"]}),
             ("used_for", "Item:GlowSpore", "category:tier-super-skilling-potions", {"by": "skill:Herblore"}),
         ]),
-        ("[](Item:CrushedBone) from [](skill:Beastcrafting) and [](Item:BloodEssence) from the [](skill:Shop), for P2 "
-         "[combat](category:tier-combat-potions) and [super combat potions](category:tier-super-combat-potions)", [
+        ("[](Item:CrushedBone) from [](skill:Beastcrafting), for P2 [combat potions](category:tier-combat-potions)", [
             ("takes_from", "skill:Herblore", "skill:Beastcrafting", {"items": ["Item:CrushedBone"]}),
-            ("takes_from", "skill:Herblore", "skill:Shop", {"items": ["Item:BloodEssence"]}),
             ("used_for", "Item:CrushedBone", "category:tier-combat-potions", {"by": "skill:Herblore"}),
+        ]),
+        ("[](Item:BloodEssence) from the [](skill:Shop), for P2 "
+         "[super combat potions](category:tier-super-combat-potions)", [
+            ("takes_from", "skill:Herblore", "skill:Shop", {"items": ["Item:BloodEssence"]}),
             ("used_for", "Item:BloodEssence", "category:tier-super-combat-potions", {"by": "skill:Herblore"}),
         ]),
     ],

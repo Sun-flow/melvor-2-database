@@ -15,7 +15,7 @@ OVERVIEW = {
             ("currency", "skill:Firemaking", "Currency:PrayerPoints", {"role": "produce", "some": True, "count": 3}),
         ]),
         ("[Prayer](category:made-prayer-potion) and [Super Prayer potions](category:made-super-prayer-potion) "
-         "from [](skill:Herblore), lowering Prayer Point cost", [
+         "from [](skill:Herblore)", [
             ("makes", "skill:Herblore", ["category:made-prayer-potion", "category:made-super-prayer-potion"]),
             ("states", "category:made-prayer-potion", "Capabilities.MelvorBase:Toolbelt.Bonuses",
              {"contains": "FlatPrayerCost"}),

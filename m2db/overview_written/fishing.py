@@ -4,12 +4,14 @@ SKILL = "MelvorBase:Fishing"
 
 OVERVIEW = {
     "receives": [
-        ("[Fishing bait](category:use-fishing-bait) from [](skill:Cooking), adding to the fish chance", [
+        ("[Fishing bait](category:use-fishing-bait) from [](skill:Cooking)", [
             ("makes", "skill:Cooking", "category:use-fishing-bait"),
             ("bonus", "skill:Fishing", {"stat": "FlatFishChance", "source": "category:use-fishing-bait"}),
         ]),
-        ("[Fishing tools](ShopSubcategory:FishingTools) in the [](skill:Shop) cost [bars](category:made-bars) "
-         "from [](skill:Smithing) and [logs](category:kind-logs)", [
+        ("[Bars](category:made-bars) from [](skill:Smithing) / [logs](category:kind-logs) from "
+         "[](skill:Woodcutting), for [fishing tools](ShopSubcategory:FishingTools) in the [](skill:Shop)", [
+            ("either", ["category:made-bars", "category:kind-logs"], None, {"by": "ShopSubcategory:FishingTools"}),
+            ("makes", "skill:Woodcutting", "Item:OakLog"),
             ("used_by", ["Item:IronBar", "Item:OakLog"], "ShopSubcategory:FishingTools"),
             ("makes", "skill:Smithing", "Item:IronBar"),
             ("bonus", "skill:Fishing", {"source": "ShopSubcategory:FishingTools"}),

@@ -4,7 +4,7 @@ SKILL = "MelvorBase:Crafting"
 
 OVERVIEW = {
     "receives": [
-        ("[Hides](category:kind-hides) from [](skill:Ranching), [](skill:Hunting) and [](skill:Combat), tanned into "
+        ("[Hides](category:kind-hides) from [](skill:Ranching), [](skill:Hunting) and [](skill:Combat), for "
          "[leather](category:tier-leather-tanning)", [
             ("takes_from", "skill:Crafting", "skill:Ranching", {"items": ["Item:Cowhide", "Item:GreenDragonhide"]}),
             ("takes_from", "skill:Crafting", "skill:Hunting", {"items": ["Item:Cowhide", "Item:ToragHide"]}),
@@ -60,10 +60,11 @@ OVERVIEW = {
             ("used_for", "Item:Bowstring", "category:tier-bows", {"by": "skill:Fletching"}),
             ("used_for", "Item:Bowstring", "category:tier-crossbows", {"by": "skill:Fletching"}),
         ]),
-        ("[](Item:EmptyVial) to [](skill:Herblore) for [potions](category:potion-potions), "
-         "[](Item:UnpoweredOrb) to [](skill:Runecrafting) for [staves and wands](category:tier-staves-wands)", [
+        ("[](Item:EmptyVial) to [](skill:Herblore) for [potions](category:potion-potions)", [
             ("gives_to", "skill:Crafting", "skill:Herblore", {"items": ["Item:EmptyVial"]}),
             ("used_for", "Item:EmptyVial", "category:potion-potions", {"by": "skill:Herblore"}),
+        ]),
+        ("[](Item:UnpoweredOrb) to [](skill:Runecrafting) for [staves and wands](category:tier-staves-wands)", [
             ("gives_to", "skill:Crafting", "skill:Runecrafting", {"items": ["Item:UnpoweredOrb"]}),
             ("used_for", "Item:UnpoweredOrb", "category:tier-staves-wands", {"by": "skill:Runecrafting"}),
         ]),

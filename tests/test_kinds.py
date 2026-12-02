@@ -67,6 +67,8 @@ class KindsTest(unittest.TestCase):
         self.check("kind-meat", ["Raw Beef", "Raw Chicken"], ["Milk", "Egg", "Raw Shrimp"])
         self.check("kind-animal-products", ["Milk", "Egg", "Honey"], ["Raw Beef", "Wool", "Raw Shrimp"])
         self.check("kind-hides", ["Cowhide", "Elk Hide"], ["Leather", "Wool"])
+        self.check("kind-animal-feed", ["Grain", "Raw Meat", "Geode Dust"], ["Apple", "Corn", "Milk"])
+        self.check("kind-animal-treats", ["Apple", "Corn", "Mealworm"], ["Grain", "Milk"])
 
     def test_smithing_components(self):
         self.check("kind-arrowtips", ["Copper Arrowtips", "Dragon Arrowtips"], ["Copper Javelin Heads", "Arrow Shaft"])

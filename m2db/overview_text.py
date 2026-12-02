@@ -43,7 +43,10 @@ ending with a full stop, joined into one paragraph.
 
 Rules for the table lines
 -------------------------
-- At most five lines per row. Only the few flows that matter most; nothing extraneous.
+- Signs the page draws: in Receives, "A from X + B from Y, for C" when one recipe takes both
+  (check: together) and "A from X / B from Y, for C" when either does the job (check: either).
+  In Feeds, "A to X for b / to Y for c" gives one item a row per place it goes.
+- At most six lines per row. Only the few flows that matter most; nothing extraneous.
 - Fragments: sentence case, no full stop at the end.
 - No hedging words (about, roughly, essentially, basically, approximately, vital, crucial).
 - Every loops line contains " → ".
