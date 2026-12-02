@@ -1,12 +1,13 @@
 ---
-// A sentence the explorer wrote, as parts: plain text, links to things, links to skills.
-import { hrefUid, hrefSkill, type Part } from '../lib/data';
+// A sentence the explorer wrote, as parts: plain text, links to things, skills or other pages.
+import { href, hrefUid, hrefSkill, type Part } from '../lib/data';
 
 interface Props { parts?: Part[] | null; text?: string | null }
 const { parts, text } = Astro.props;
 const linked = (parts || []).map((p) => ({
   t: p.t,
-  to: p.uid != null ? hrefUid(p.uid) : p.entity ? hrefSkill(p.entity) : null,
+  told: p.told,
+  to: p.uid != null ? hrefUid(p.uid) : p.entity ? hrefSkill(p.entity) : p.path ? href(p.path) : null,
 }));
 ---
-{linked.length ? linked.map((p) => (p.to ? <a href={p.to}>{p.t}</a> : <Fragment>{p.t}</Fragment>)) : text}
+{linked.length ? linked.map((p) => (p.told ? <sup class="t-label" title={p.told}>†<span class="sr-only"> {p.told}</span></sup> : p.to ? <a href={p.to}>{p.t}</a> : <Fragment>{p.t}</Fragment>)) : text}

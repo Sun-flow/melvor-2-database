@@ -1,0 +1,82 @@
+---
+// The explorer's writing on a skill page (m2db/overview_written/, one module per skill), in two sections:
+//   show="overview": a glance table: Receives, Feeds, Unlocks, Core resource loops, one line per row line
+//   show="loops":    how the skill works, as its own section, "Core gameplay loops"
+// In Data view, each line with the checks that hold it to the game's data.
+// A skill with nothing written for a section shows nothing.
+import Rich from './Rich.astro';
+import { num, plural } from '../lib/format';
+
+interface Props { overview: any; show: 'overview' | 'loops' }
+const { overview: ov, show } = Astro.props;
+const LOOPS = 'works';
+const loops = show === 'loops';
+const parts: any[] = (ov?.parts || []).filter((p: any) => (p.key === LOOPS) === loops);
+const labels = new Set(parts.map((p) => p.label));
+const evidence: any[] = (ov?.evidence || []).filter((e: any) => labels.has(e.part));
+const checks = evidence.reduce((n, e) => n + e.checks.length, 0);
+const failing = evidence.reduce((n, e) => n + e.checks.filter((c: any) => !c.holds).length, 0);
+const told = [...new Set(parts.flatMap((p: any) => (p.lines ? p.lines.flat() : p.parts)).filter((x: any) => x.told).map((x: any) => x.told as string))];
+const id = loops ? 'loops' : 'overview';
+const skillFile = ov?.module ? `m2db/overview_written/${ov.module}.py` : 'm2db/overview_written/';
+---
+{parts.length ? (
+  <section aria-labelledby={id} class={loops ? 'mt-8' : 'mt-4'}>
+    {loops ? (
+      <Fragment>
+        <h2 id={id} tabindex="-1" class="t-section mb-1">Core gameplay loops</h2>
+        <p class="t-label mb-3">Written by the explorer from the game's data.</p>
+        {parts.map((p) => <p class="t-body"><Rich parts={p.parts} /></p>)}
+      </Fragment>
+    ) : (
+      <Fragment>
+        <h2 id={id} tabindex="-1" class="t-label">Overview, written by the explorer from the game's data</h2>
+        <dl class="kv card answer glance mt-2 md:grid-cols-[10rem_minmax(0,1fr)]">
+          {parts.map((p) => (
+            <Fragment>
+              <dt>{p.label}</dt>
+              <dd class="t-body">
+                {p.lines ? (
+                  <ul class="plain">
+                    {p.lines.map((line: any) => <li><Rich parts={line} /></li>)}
+                  </ul>
+                ) : <Rich parts={p.parts} />}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
+      </Fragment>
+    )}
+    {told.map((t) => <p class="t-label mt-2">† {t}</p>)}
+    <details class="fold mt-2" data-view="data">
+      <summary class="tap">Evidence<span class="t-label">{plural(checks, 'check')}{failing ? ', ' + num(failing) + ' not holding' : ''}</span></summary>
+      <div class="body">
+        <p class="t-label">{ov.note} The text and its checks are in <code>{skillFile}</code>.</p>
+        <ol class="plain">
+          {evidence.map((e) => (
+            <li class="mt-3">
+              <p><span class="t-label">{e.part}: </span>{e.text}</p>
+              <ul class="plain mt-1">
+                {e.checks.map((c: any) => (
+                  <li class="t-label py-1">
+                    {c.holds ? null : <span class="flag mr-1">does not hold</span>}{c.finding}
+                    <code class="break-all"> {c.check}</code>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </details>
+  </section>
+) : null}
+
+<style>
+  /* One line per row line; on a phone the links sit on a taller line with room between lines,
+     so each is easy to tap. */
+  .glance li { line-height: 1.75; padding: 0.3rem 0; }
+  @media (min-width: 48rem) and (pointer: fine) { .glance li { line-height: 1.6; padding: 0.15rem 0; } }
+  .glance dd { margin-bottom: 0.6rem; }
+  @media (min-width: 48rem) { .glance dd { margin-bottom: 0; } .glance dt { padding-top: 0.3rem; } }
+</style>

@@ -1,5 +1,6 @@
 ---
-// A list of every thing of one kind, by name, with a filter: items, monsters, shop purchases.
+// A list of every thing of one kind, by name, with a filter: items, monsters.
+// The shop has its own page (shop.astro), grouped by category.
 import Layout from '../layouts/Layout.astro';
 import Pic from '../components/Pic.astro';
 import { href, index } from '../lib/data';
@@ -9,7 +10,6 @@ export function getStaticPaths() {
   const LISTS = [
     { key: 'items', title: 'Items', type: 'Item', column: 'Item' },
     { key: 'monsters', title: 'Monsters', type: 'Enemy', column: 'Monster' },
-    { key: 'shop', title: 'Shop', type: 'ShopPurchase', column: 'Purchase' },
   ];
   return LISTS.map((l) => ({ params: { list: l.key }, props: l }));
 }

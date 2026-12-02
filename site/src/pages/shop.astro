@@ -1,0 +1,61 @@
+---
+// The shop: every purchase, grouped the way the game groups them (category, then
+// subcategory), each group a fold that opens to its purchases. The groups are closed on
+// arrival so the page starts as a short list of categories; the contents list, the filter
+// and "Open all" lead to any purchase.
+import Layout from '../layouts/Layout.astro';
+import Obj from '../components/Obj.astro';
+import Pic from '../components/Pic.astro';
+import ShopGroup from '../components/ShopGroup.astro';
+import { imageOf } from '../lib/data';
+import { num, plural } from '../lib/format';
+import { groupId, shop, shopToc } from '../lib/shop';
+
+const s = shop();
+const subcategories = s.categories.reduce((n, c) => n + c.subcategories.length, 0);
+const intro = `${plural(s.total, 'purchase')} in ${plural(s.categories.length, 'category', 'categories')} and ${plural(subcategories, 'subcategory', 'subcategories')}.`;
+---
+<Layout title="Shop" current="shop" toc={shopToc(s)}>
+  <h1 class="t-title">Shop<span class="t-label ml-2">{num(s.total)}</span></h1>
+  <p class="mt-2">{intro} Open a category to see its subcategories, and a subcategory to see its purchases.</p>
+  <p class="t-label mt-1" data-view="data">{s.order}</p>
+
+  <div data-shop class="mt-4">
+    <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+      <label class="t-label flex flex-col gap-1">Filter these {num(s.total)}
+        <input type="search" data-shop-filter class="field tap justify-start" />
+      </label>
+      <button type="button" class="btn tap" data-shop-open="1">Open all</button>
+      <button type="button" class="btn tap" data-shop-open="0">Close all</button>
+      <p class="t-label" role="status" aria-live="polite" data-shop-status></p>
+    </div>
+
+    {s.categories.map((c) => (
+      <details class="fold group/cat md:scroll-mt-24" id={groupId(c)} data-group>
+        <summary class="tap">
+          <span aria-hidden="true" class="text-muted transition-transform group-open/cat:rotate-90">▸</span>
+          <span class="min-w-0 py-1 font-semibold"><Pic image={imageOf(c.uid)} size={24} class="pic-inline" />{c.name}</span>
+          <span class="t-label tabular-nums whitespace-nowrap"><span data-count data-total={c.count}>{num(c.count)}</span><span class="sr-only"> purchases</span></span>
+        </summary>
+        <div class="body max-md:px-2">
+          <p class="t-label mb-2" data-view="data">
+            Shop category <Obj of={c} /> <code class="break-all">{c.id}</code>
+            {c.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
+          </p>
+          {c.subcategories.map((sub) => <ShopGroup sub={sub} category={c.name} open={c.subcategories.length === 1} />)}
+        </div>
+      </details>
+    ))}
+  </div>
+
+  {s.empty.length ? (
+    <p class="t-label mt-4" data-view="data">
+      With no purchases, so not listed above:{' '}
+      {s.empty.map((e, i) => <Fragment>{i ? ', ' : ''}<Obj of={e} />{e.category ? ' (' + e.category + ')' : ' (category)'}</Fragment>)}.
+    </p>
+  ) : null}
+
+  <script>
+    import '../scripts/shop-groups.ts';
+  </script>
+</Layout>

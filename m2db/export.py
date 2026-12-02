@@ -124,6 +124,7 @@ def main(argv=None):
     write(args.out, "labels.json", server.api_labels({}))
     write(args.out, "quality.json", server.api_quality({}))
     write(args.out, "graph-skills.json", server.api_graph_skills({}))
+    write(args.out, "shop.json", server.api_shop({}))
     bonuses = server.api_bonuses({})
     for b in bonuses["bonuses"]:
         b["path"] = "bonus/" + kebab(b["label"].replace("%", "percent"))
