@@ -4,7 +4,7 @@ SKILL = "MelvorBase:Magic"
 
 OVERVIEW = {
     "receives": [
-        ("[Runes](category:tier-standard-runes) from [](skill:Runecrafting), for spells such as "
+        ("[Runes](category:tier-standard-runes) from [](skill:Runecrafting), for [spells](type:MagicSpell) such as "
          "[](MagicSpell:AirStrike)", [
             ("makes", "skill:Runecrafting", "category:tier-standard-runes"),
             ("used_by", "category:tier-standard-runes", "type:MagicSpell", {"some": True}),
@@ -22,12 +22,12 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("Accuracy, max hit and evasion for [](CombatStyle:Magic) in [](skill:Combat)", [
+        ("Accuracy, max hit and evasion to [](skill:Combat) for [](CombatStyle:Magic)", [
             ("says", "CombatStyle:Magic", "AccuracyRatingLevels", {"contains": "MelvorBase:Magic"}),
             ("says", "CombatStyle:Magic", "MaxHitFormula", {"contains": "MelvorBase:Magic"}),
             ("says", "CombatStyle:Magic", "EvasionLevels", {"contains": "MelvorBase:Magic"}),
         ]),
-        ("[](CombatStyle:Magic) combat level, with [](skill:Defence)", [
+        ("Combat level with [](skill:Defence) to [](skill:Combat) for [](CombatStyle:Magic)", [
             ("says", "CombatStyle:Magic", "CombatLevelRatios", {"contains": "MelvorBase:Magic"}),
             ("says", "CombatStyle:Magic", "CombatLevelRatios", {"contains": "MelvorBase:Defence"}),
         ]),
@@ -61,7 +61,7 @@ OVERVIEW = {
             ("says", "AttackStance:Defensive", "ExperienceGain", {"contains": "MelvorBase:Defence"}),
             ("says", "AttackStance:Defensive", "DisplayName", {"equals": "Focused"}),
         ]),
-        ("Magic attacks cast spells: 48 spells in 3 spell books, such as [](SpellBook:StandardSpells), each using "
+        ("Magic attacks cast spells: 48 [spells](type:MagicSpell) in 3 [spell books](type:SpellBook), such as [](SpellBook:StandardSpells), each using "
          "up runes.", [
             ("says", "CombatStyle:Magic", "UsesSpells", {"equals": True}),
             ("count", "type:MagicSpell", 48),

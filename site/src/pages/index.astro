@@ -1,7 +1,7 @@
 ---
 // Home: what the explorer is, and the ways in.
 import Layout from '../layouts/Layout.astro';
-import { bonuses, href, index, itemCategories, skills } from '../lib/data';
+import { bonuses, href, index, itemCategories, readJson, skills } from '../lib/data';
 import { num } from '../lib/format';
 
 const rows = index();
@@ -17,6 +17,7 @@ const entries = [
   { to: href('shop'), title: 'Browse the shop', n: count('ShopPurchase'), what: 'What can be bought, and what each purchase needs.' },
   { to: href('bonuses'), title: 'Browse bonuses', n: bonuses().length, what: 'Pick a bonus, such as Stealth, and see everything that gives it.' },
 ];
+const lists = readJson<{ key: string; title: string; count: number }[]>('lists.json');
 ---
 <Layout current="home">
   <div class="mx-auto max-w-[54rem]">
@@ -33,6 +34,13 @@ const entries = [
         </li>
       ))}
     </ul>
+
+    <section aria-labelledby="home-lists" class="mt-8">
+      <h2 id="home-lists" class="t-section mb-3">More lists</h2>
+      <ul class="plain grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
+        {lists.map((l) => <li><a href={href(l.key)} class="entry tap justify-between">{l.title}<span class="t-label tabular-nums">{num(l.count)}</span></a></li>)}
+      </ul>
+    </section>
 
     <section aria-labelledby="home-skills" class="mt-8">
       <h2 id="home-skills" class="t-section mb-3">Skills<span class="t-label ml-2">{num(trainable.length)}</span></h2>

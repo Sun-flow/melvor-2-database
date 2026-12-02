@@ -11,7 +11,6 @@ import { num, plural } from '../lib/format';
 interface Props { overview: any; show: 'overview' | 'loops' }
 const { overview: ov, show } = Astro.props;
 const LOOPS = 'works';
-const FOLD_ON_PHONE = ['unlocks', 'loops'];
 const loops = show === 'loops';
 const parts: any[] = (ov?.parts || []).filter((p: any) => (p.key === LOOPS) === loops);
 const labels = new Set(parts.map((p) => p.label));
@@ -39,14 +38,15 @@ const skillFile = ov?.module ? `m2db/overview_written/${ov.module}.py` : 'm2db/o
               <dt>{p.label}</dt>
               <dd class="t-body">
                 {p.lines ? (() => {
+                  // Receives and Feeds open with the skills involved, which stay in view on a phone.
+                  const strip = p.skills?.length ? (
+                    <p class="flow-skills">
+                      <span class="chip-words">{p.key === 'receives' ? 'From' : 'To'}</span>
+                      <Chips parts={p.skills} flow />
+                    </p>
+                  ) : null;
                   const list = (
                   <ul class="plain">
-                    {p.skills?.length ? (
-                      <li class="flow flow-skills">
-                        <span class="chip-words">{p.key === 'receives' ? 'From' : 'To'}</span>
-                        <Chips parts={p.skills} flow />
-                      </li>
-                    ) : null}
                     {p.lines.map((line: any, n: number) => {
                       const flow = p.flows?.[n];
                       return flow ? (
@@ -75,13 +75,16 @@ const skillFile = ov?.module ? `m2db/overview_written/${ov.module}.py` : 'm2db/o
                     })}
                   </ul>
                   );
-                  // Unlocks and the loops fold away on a phone, where the block would run long.
-                  return FOLD_ON_PHONE.includes(p.key) ? (
-                    <details class="glance-fold" open data-fold-phone>
-                      <summary class="tap">{plural(p.lines.length, 'line')}</summary>
-                      {list}
-                    </details>
-                  ) : list;
+                  // On a phone the lines fold away, where the block would run long.
+                  return (
+                    <Fragment>
+                      {strip}
+                      <details class="glance-fold" open data-fold-phone>
+                        <summary class="tap">{plural(p.lines.length, 'line')}</summary>
+                        {list}
+                      </details>
+                    </Fragment>
+                  );
                 })() : <Rich parts={p.parts} />}
               </dd>
             </Fragment>
@@ -115,7 +118,7 @@ const skillFile = ov?.module ? `m2db/overview_written/${ov.module}.py` : 'm2db/o
 ) : null}
 
 <script>
-  // On a phone the Unlocks and loops rows start closed. With scripts off they stay open.
+  // On a phone each row's lines start closed. With scripts off they stay open.
   if (window.matchMedia('(max-width: 47.99rem)').matches) {
     document.querySelectorAll<HTMLDetailsElement>('details[data-fold-phone]').forEach((d) => { d.open = false; });
   }
@@ -145,7 +148,8 @@ const skillFile = ov?.module ? `m2db/overview_written/${ov.module}.py` : 'm2db/o
   /* One item to several places: a row per place. */
   .glance .flow-stack { flex-direction: column; align-items: flex-start; gap: 0.85rem; }
   .glance .flow-stack .flow-join { display: none; }
-  .glance li.flow-skills { padding-bottom: 0.6rem; }
+  .glance .flow-skills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 0.4rem; padding: 0.45rem 0; }
+  @media (min-width: 48rem) and (pointer: fine) { .glance .flow-skills { gap: 0.3rem 0.4rem; padding: 0.2rem 0 0.45rem; } }
   .glance dd { margin-bottom: 0.6rem; }
   @media (min-width: 48rem) {
     .glance dd { margin-bottom: 0; } .glance dt { padding-top: 0.75rem; }

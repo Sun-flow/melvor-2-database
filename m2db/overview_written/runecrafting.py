@@ -11,14 +11,22 @@ OVERVIEW = {
             ("used_for", ["Item:RuneEssence", "Item:PureEssence", "Item:Stardust"], "category:tier-standard-runes",
              {"by": "skill:Runecrafting"}),
         ]),
-        ("[](Item:UnpoweredOrb) and [](Item:NightreedBraid) from [](skill:Crafting), for "
-         "[staves and wands](category:tier-staves-wands) and [Nightreed gear](category:tier-nightreed-wizard-gear)", [
-            ("takes_from", "skill:Runecrafting", "skill:Crafting", {"items": ["Item:UnpoweredOrb", "Item:NightreedBraid"]}),
-            ("used_for", "Item:UnpoweredOrb", "category:tier-staves-wands", {"by": "skill:Runecrafting"}),
+        ("[](Item:UnpoweredOrb) from [](skill:Crafting) + [runes](category:tier-standard-runes), for "
+         "[staves and wands](category:tier-staves-wands)", [
+            ("takes_from", "skill:Runecrafting", "skill:Crafting", {"items": ["Item:UnpoweredOrb"]}),
+            ("together", ["Item:UnpoweredOrb", "category:tier-standard-runes"], "category:tier-staves-wands",
+             {"by": "skill:Runecrafting"}),
+        ]),
+        ("[](Item:NightreedBraid) from [](skill:Crafting), for [Nightreed gear](category:tier-nightreed-wizard-gear)", [
+            ("takes_from", "skill:Runecrafting", "skill:Crafting", {"items": ["Item:NightreedBraid"]}),
             ("used_for", "Item:NightreedBraid", "category:tier-nightreed-wizard-gear", {"by": "skill:Runecrafting"}),
         ]),
-        ("[](Item:Wool) and [](Item:Silk) from [](skill:Ranching), for [basic](category:tier-basic-magic-gear) and "
-         "[intermediate wizard gear](category:tier-intermediate-wizard-gear)", [
+        ("[](Item:Wool) and [](Item:Silk) from [](skill:Ranching) + [runes](category:tier-standard-runes), for "
+         "[basic](category:tier-basic-magic-gear) and [intermediate wizard gear](category:tier-intermediate-wizard-gear)", [
+            ("together", ["Item:Wool", "category:tier-standard-runes"], "category:tier-basic-magic-gear",
+             {"by": "skill:Runecrafting"}),
+            ("together", ["Item:Silk", "category:tier-standard-runes"], "category:tier-intermediate-wizard-gear",
+             {"by": "skill:Runecrafting"}),
             ("takes_from", "skill:Runecrafting", "skill:Ranching", {"items": ["Item:Wool", "Item:Silk"]}),
             ("used_for", "Item:Wool", "category:tier-basic-magic-gear", {"by": "skill:Runecrafting"}),
             ("used_for", "Item:Silk", "category:tier-intermediate-wizard-gear", {"by": "skill:Runecrafting"}),
@@ -32,7 +40,7 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("[Runes](category:tier-standard-runes) to [](skill:Combat) for spells such as [](MagicSpell:StarBlast) / "
+        ("[Runes](category:tier-standard-runes) to [](skill:Combat) for [spells](type:MagicSpell) such as [](MagicSpell:StarBlast) / "
          "to [](skill:Beastcrafting) for [beast gear](category:kind-beast-gear) / to [](skill:Herblore) for "
          "[potions](category:potion-potions)", [
             ("used_for", "category:tier-standard-runes", "category:kind-beast-gear",

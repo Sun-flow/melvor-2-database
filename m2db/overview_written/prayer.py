@@ -24,7 +24,7 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("[](Prayer:Guard) and 40 other prayers with bonuses for [](skill:Combat)", [
+        ("[](Prayer:Guard) and 40 other [prayers](type:Prayer) to [](skill:Combat)", [
             ("count", "type:Prayer", 41),
             ("bonus", "skill:Combat", {"source": "type:Prayer", "count": 41}),
         ]),
@@ -50,7 +50,7 @@ OVERVIEW = {
         ]),
     ],
     "works": [
-        ("Each of the 41 prayers costs [](Currency:PrayerPoints) on attack turns.", [
+        ("Each of the 41 [prayers](type:Prayer) costs [](Currency:PrayerPoints) on attack turns.", [
             ("currency", "type:Prayer", "Currency:PrayerPoints", {"count": 41}),
             ("states", "type:Prayer", "ConsumesOn.Type", {"equals": "MelvorBase:AttackTurn"}),
         ]),

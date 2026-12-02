@@ -112,7 +112,11 @@ class AgainstTheDataTest(unittest.TestCase):
                 with self.subTest(module=MODULES[eid], ref=ref):
                     found = overviews.resolve(server.q, ref)
                     self.assertIsNotNone(found, f"{ref} in: {text}")
-                    self.assertIn(found["kind"], ("skill", "category", "thing"))
+                    if found["kind"] == "type":
+                        # only a type with a list page can be linked
+                        self.assertIn(found["type"], overviews.TYPE_LISTS)
+                    else:
+                        self.assertIn(found["kind"], ("skill", "category", "thing"))
 
     def test_every_reference_in_a_check_names_something(self):
         for eid, key, label, text, checks in lines():
@@ -198,6 +202,17 @@ class AgainstTheDataTest(unittest.TestCase):
         self.assertFalse(overviews.run(server.q, ("together", coal, "category:tier-compost-bins", farming))[0])
         self.assertFalse(overviews.run(server.q, ("either", ["category:kind-logs", "Item:Bowstring"],
                                                    "category:tier-bows", fletching))[0])
+
+    def test_a_kind_with_a_list_page_can_be_linked(self):
+        lists = overviews.type_lists(server.q)
+        self.assertEqual({l["type"] for l in lists}, set(overviews.TYPE_LISTS))
+        for l in lists:
+            self.assertGreater(l["count"], 0, l["type"])
+        self.assertEqual(len({l["key"] for l in lists}), len(lists))
+        problems = []
+        parts = overviews.parts_of(server.q, "41 [prayers](type:Prayer) and [](type:Enemy)", problems)
+        self.assertEqual(parts[1], {"t": "prayers", "path": "prayers"})
+        self.assertEqual(problems, ["type:Enemy cannot be a link"])
 
     def test_a_row_lists_the_other_skills_its_lines_link(self):
         rows = {p["key"]: p for p in server.api_skill("MelvorBase:Smithing")["overview"]["parts"]}

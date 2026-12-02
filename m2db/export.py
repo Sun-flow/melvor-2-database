@@ -15,7 +15,7 @@ import shutil
 import sys
 import time
 
-from . import categories, compare, images, server
+from . import categories, compare, images, server, overviews
 
 TREE_DEPTH = 2
 IMAGE_DIR = os.path.join("site", "public", "img")
@@ -125,6 +125,7 @@ def main(argv=None):
     write(args.out, "quality.json", server.api_quality({}))
     write(args.out, "graph-skills.json", server.api_graph_skills({}))
     write(args.out, "shop.json", server.api_shop({}))
+    write(args.out, "lists.json", overviews.type_lists(server.q))
     bonuses = server.api_bonuses({})
     for b in bonuses["bonuses"]:
         b["path"] = "bonus/" + kebab(b["label"].replace("%", "percent"))

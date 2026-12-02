@@ -22,11 +22,11 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("Evasion for [](CombatStyle:Melee), [](CombatStyle:Ranged) and [](CombatStyle:Magic) in [](skill:Combat)", [
+        ("Evasion to [](skill:Combat) for [](CombatStyle:Melee), [](CombatStyle:Ranged) and [](CombatStyle:Magic)", [
             ("count", "type:CombatStyle", 3),
             ("states", "type:CombatStyle", "EvasionLevels", {"contains": "MelvorBase:Defence"}),
         ]),
-        ("Combat level for [](CombatStyle:Melee), [](CombatStyle:Ranged) and [](CombatStyle:Magic)", [
+        ("Combat level to [](skill:Combat) for [](CombatStyle:Melee), [](CombatStyle:Ranged) and [](CombatStyle:Magic)", [
             ("count", "type:CombatStyle", 3),
             ("states", "type:CombatStyle", "CombatLevelRatios", {"contains": "MelvorBase:Defence"}),
         ]),

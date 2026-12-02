@@ -4,26 +4,34 @@ SKILL = "MelvorBase:Beastcrafting"
 
 OVERVIEW = {
     "receives": [
-        ("[Hunting products](category:kind-hunting-products) such as [](Item:BlackFang) and [](Item:WildebeastHorn) "
-         "from [](skill:Hunting)", [
+        ("[Hunting products](category:kind-hunting-products) from [](skill:Hunting) + "
+         "[string](category:made-string-fibres) from [](skill:Crafting), for [beast gear](category:kind-beast-gear)", [
+            ("together", ["category:kind-hunting-products", "category:made-string-fibres"], "category:kind-beast-gear",
+             {"by": "skill:Beastcrafting"}),
             ("takes_from", "skill:Beastcrafting", "skill:Hunting",
              {"items": ["Item:BlackFang", "Item:WildebeastHorn", "Item:SpectreEctoplasm"]}),
             ("used_by", "category:kind-hunting-products", "skill:Beastcrafting", {"some": True}),
             ("used_for", "category:kind-hunting-products", "category:kind-beast-gear",
              {"by": "skill:Beastcrafting", "some": True}),
         ]),
-        ("[String](category:made-string-fibres) and [leather](category:tier-leather-tanning) from [](skill:Crafting)", [
+        ("[Leather](category:tier-leather-tanning) from [](skill:Crafting)", [
             ("takes_from", "skill:Beastcrafting", "skill:Crafting",
              {"items": ["Item:ReinforcedString", "Item:FortifiedString", "Item:Leather"]}),
             ("used_by", "category:made-string-fibres", "skill:Beastcrafting", {"some": True}),
             ("used_by", "category:tier-leather-tanning", "skill:Beastcrafting", {"some": True}),
         ]),
-        ("[Bars](category:made-bars) such as [](Item:SilverBar) and [](Item:DragoniteBar) from [](skill:Smithing)", [
+        ("[Hunting products](category:kind-hunting-products) from [](skill:Hunting) + [bars](category:made-bars) from "
+         "[](skill:Smithing), for [beast weapons](RecipeCategory:BeastWeapons)", [
+            ("together", ["category:kind-hunting-products", "category:made-bars"], None,
+             {"by": "RecipeCategory:BeastWeapons"}),
             ("takes_from", "skill:Beastcrafting", "skill:Smithing", {"items": ["Item:SilverBar", "Item:DragoniteBar"]}),
             ("used_by", "category:made-bars", "skill:Beastcrafting", {"some": True}),
         ]),
-        ("[Runes](category:tier-standard-runes) from [](skill:Runecrafting), for [beast gear](category:kind-beast-gear) such as the "
-         "[](Item:BlackDragonStaff)", [
+        ("[Hunting products](category:kind-hunting-products) from [](skill:Hunting) + "
+         "[runes](category:tier-standard-runes) from [](skill:Runecrafting), for [beast gear](category:kind-beast-gear) "
+         "such as the [](Item:BlackDragonStaff)", [
+            ("together", ["category:kind-hunting-products", "category:tier-standard-runes"], "category:kind-beast-gear",
+             {"by": "skill:Beastcrafting"}),
             ("takes_from", "skill:Beastcrafting", "skill:Runecrafting", {"items": ["Item:EarthRune", "Item:BloodRune"]}),
             ("used_for", "category:tier-standard-runes", "Item:BlackDragonStaff", {"by": "skill:Beastcrafting", "some": True}),
         ]),

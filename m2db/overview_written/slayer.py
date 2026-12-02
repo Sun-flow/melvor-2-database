@@ -15,7 +15,7 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("[](Currency:SlayerCoins) from the tasks of 10 Slayer masters, such as [](SlayerMaster:Kuren)", [
+        ("[](Currency:SlayerCoins) from the tasks of 10 [Slayer masters](type:SlayerMaster), such as [](SlayerMaster:Kuren)", [
             ("count", "type:SlayerMaster", 10),
             ("states", "type:SlayerMaster", "RewardCurrency", {"equals": "MelvorBase:SlayerCoins"}),
         ]),
@@ -58,7 +58,7 @@ OVERVIEW = {
         ]),
     ],
     "works": [
-        ("Each of the 10 Slayer masters sets tasks in its own combat areas and pays [](Currency:SlayerCoins) as "
+        ("Each of the 10 [Slayer masters](type:SlayerMaster) sets tasks in its own combat areas and pays [](Currency:SlayerCoins) as "
          "the reward.", [
             ("count", "type:SlayerMaster", 10),
             ("states", "type:SlayerMaster", "Areas"),
