@@ -18,16 +18,16 @@ OVERVIEW = {
             ("level_gated", ["category:made-black-fang-weapons", "category:made-wildebeast-weapons"],
              "skill:Attack", {"count": 6}),
         ]),
-        ("Monster drops in [](skill:Combat), such as [](Item:CopperDagger)", [
+        ("Drops such as [](Item:CopperDagger) from [](skill:Combat)", [
             ("gives", "type:Enemy", "Item:CopperDagger"),
             ("level_gated", "Item:CopperDagger", "skill:Attack"),
         ]),
     ],
     "feeds": [
-        ("Accuracy for [](CombatStyle:Melee) in [](skill:Combat)", [
+        ("Accuracy to [](skill:Combat) for [](CombatStyle:Melee)", [
             ("says", "CombatStyle:Melee", "AccuracyRatingLevels", {"contains": "MelvorBase:Attack"}),
         ]),
-        ("[](CombatStyle:Melee) combat level, with [](skill:Strength) and [](skill:Defence)", [
+        ("Combat level with [](skill:Strength) and [](skill:Defence) to [](skill:Combat) for [](CombatStyle:Melee)", [
             ("says", "CombatStyle:Melee", "CombatLevelRatios", {"contains": "MelvorBase:Attack"}),
             ("says", "CombatStyle:Melee", "CombatLevelRatios", {"contains": "MelvorBase:Strength"}),
             ("says", "CombatStyle:Melee", "CombatLevelRatios", {"contains": "MelvorBase:Defence"}),
@@ -49,7 +49,7 @@ OVERVIEW = {
         ]),
     ],
     "works": [
-        ("Attack XP comes from damage dealt with the [](AttackStance:Stab) and [](AttackStance:Slash) stances; "
+        ("Attack XP comes from damage dealt with the [](AttackStance:Stab) and [](AttackStance:Slash) [stances](type:AttackStance); "
          "Slash also gives Strength XP.", [
             ("says", "AttackStance:Stab", "ExperienceGain", {"contains": "MelvorBase:Attack"}),
             ("says", "AttackStance:Slash", "ExperienceGain", {"contains": "MelvorBase:Attack"}),

@@ -16,7 +16,8 @@ A reference is one of:
     skill:Mining              a skill or system (entity MelvorBase:Mining)
     category:made-bars        a group of items, by the key of its page (m2db.categories)
     Item:Coal                 a thing, by its type and its id in the game's data
-    type:Enemy                every thing of a type (in checks only)
+    type:Enemy                every thing of a type (in checks; in the text only for a type with
+                              a list page, TYPE_LISTS, such as type:Prayer)
 
 In text, a link is written [words](reference). With no words, [](reference), the link
 shows the thing's own name, so it follows the game if the name changes.
@@ -42,6 +43,28 @@ def _category_index(q):
     if "categories" not in _cache:
         _cache["categories"] = {c["key"]: c for c in categories.build(q)["categories"]}
     return _cache["categories"]
+
+
+# The kinds of thing, other than items and monsters, that have a list page of their own:
+# type -> (page, title, column heading). A link to "type:Prayer" in the text goes to that page.
+TYPE_LISTS = {
+    "Prayer": ("prayers", "Prayers", "Prayer"),
+    "MagicSpell": ("spells", "Spells", "Spell"),
+    "SpellBook": ("spell-books", "Spell books", "Spell book"),
+    "SlayerMaster": ("slayer-masters", "Slayer masters", "Slayer master"),
+    "AgilityTechnique": ("agility-techniques", "Agility techniques", "Technique"),
+    "CombatStyle": ("combat-styles", "Combat styles", "Combat style"),
+    "AttackStance": ("attack-stances", "Attack stances", "Stance"),
+}
+
+
+def type_lists(q):
+    """The list pages for TYPE_LISTS, each with how many in-game things it holds."""
+    out = []
+    for type_, (key, title, column) in TYPE_LISTS.items():
+        n = q("SELECT count(*) AS n FROM objects WHERE type=? AND in_game=1", type_)[0]["n"]
+        out.append({"key": key, "title": title, "type": type_, "column": column, "count": n})
+    return out
 
 
 def entity_id(name):
@@ -539,7 +562,10 @@ def describe(check):
     """A check as one line of plain text, for Data view."""
     name, *args = check
     opts = args.pop() if args and isinstance(args[-1], dict) else {}
-    words = [", ".join(a) if isinstance(a, (list, tuple)) else str(a) for a in args]
+    def word(a):
+        # a list of references, which may hold groups of references
+        return ", ".join(" or ".join(x) if isinstance(x, (list, tuple)) else str(x) for x in a)             if isinstance(a, (list, tuple)) else str(a)
+    words = [word(a) for a in args]
     words += [f"{k}={', '.join(v) if isinstance(v, (list, tuple)) else v}" for k, v in opts.items()]
     return f"{name}({'; '.join(words)})"
 
@@ -567,6 +593,9 @@ def parts_of(q, text, problems, page=None):
             out.append({"t": words or found["name"], "path": found["path"]})
         elif found["kind"] == "thing":
             out.append({"t": words or found["name"], "uid": found["uid"]})
+        elif found["kind"] == "type" and found["type"] in TYPE_LISTS:
+            key, title, _ = TYPE_LISTS[found["type"]]
+            out.append({"t": words or title.lower(), "path": key})
         else:
             problems.append(f"{ref} cannot be a link")
             out.append({"t": words or ref})

@@ -24,8 +24,8 @@ OVERVIEW = {
             ("requires", "AgilityCourse:ToragGroundsTrail", "Item:MapToToragGrounds"),
             ("says", "AgilityCourse:AshenLandsTrail", "Location", {"equals": "MelvorBase:UniqueTrails"}),
         ]),
-        ("[](AgilityLocation:NightSprints) courses, opened by a [](AstrologyConstellation:Ko) major node in "
-         "[](skill:Astrology)", [
+        ("A [](AstrologyConstellation:Ko) major node from [](skill:Astrology), to open "
+         "[](AgilityLocation:NightSprints) courses", [
             ("requires", "AgilityLocation:NightSprints", "AstrologyNode:KoMajor4"),
         ]),
     ],
@@ -104,7 +104,7 @@ OVERVIEW = {
             ("states", "type:AgilityCoursePath", "Obstacles"),
             ("count", "skill:Agility", 0),
         ]),
-        ("Obstacles state a difficulty and damage, and each one that is not a trap trains one of 5 techniques, such "
+        ("Obstacles state a difficulty and damage, and each one that is not a trap trains one of 5 [techniques](type:AgilityTechnique), such "
          "as [](AgilityTechnique:Climbing).", [
             ("states", "type:AgilityObstacle", "Difficulty"),
             ("states", "type:AgilityObstacle", "Damage"),

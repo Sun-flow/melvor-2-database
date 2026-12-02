@@ -23,11 +23,11 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("Accuracy and max hit for [](CombatStyle:Ranged) in [](skill:Combat)", [
+        ("Accuracy and max hit to [](skill:Combat) for [](CombatStyle:Ranged)", [
             ("says", "CombatStyle:Ranged", "AccuracyRatingLevels", {"contains": "MelvorBase:Ranged"}),
             ("says", "CombatStyle:Ranged", "MaxHitFormula", {"contains": "MelvorBase:Ranged"}),
         ]),
-        ("[](CombatStyle:Ranged) combat level, with [](skill:Defence)", [
+        ("Combat level with [](skill:Defence) to [](skill:Combat) for [](CombatStyle:Ranged)", [
             ("says", "CombatStyle:Ranged", "CombatLevelRatios", {"contains": "MelvorBase:Ranged"}),
             ("says", "CombatStyle:Ranged", "CombatLevelRatios", {"contains": "MelvorBase:Defence"}),
         ]),
@@ -55,7 +55,7 @@ OVERVIEW = {
     ],
     "works": [
         ("Ranged XP comes from damage dealt with the [](AttackStance:Accurate), [](AttackStance:Powerful) and "
-         "[](AttackStance:LongRange) stances; Powerful also gives Strength XP and Long-Range Defence XP.", [
+         "[](AttackStance:LongRange) [stances](type:AttackStance); Powerful also gives Strength XP and Long-Range Defence XP.", [
             ("says", "AttackStance:Accurate", "ExperienceGain", {"contains": "MelvorBase:Ranged"}),
             ("says", "AttackStance:Powerful", "ExperienceGain", {"contains": "MelvorBase:Ranged"}),
             ("says", "AttackStance:LongRange", "ExperienceGain", {"contains": "MelvorBase:Ranged"}),

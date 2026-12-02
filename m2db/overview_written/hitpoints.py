@@ -22,8 +22,8 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("Maximum hitpoints for [](CombatStyle:Melee), [](CombatStyle:Ranged) and [](CombatStyle:Magic) in "
-         "[](skill:Combat)", [
+        ("Maximum hitpoints to [](skill:Combat) for [](CombatStyle:Melee), [](CombatStyle:Ranged) and "
+         "[](CombatStyle:Magic)", [
             ("count", "type:CombatStyle", 3),
             ("states", "type:CombatStyle", "MaxHitpointsLevel", {"equals": "MelvorBase:Hitpoints"}),
         ]),

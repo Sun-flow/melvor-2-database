@@ -40,7 +40,7 @@ OVERVIEW = {
             ("used_by", "Item:Cinder", "ShopPurchase:BolsteredAxeBinding"),
         ]),
         ("[Lit lanterns](category:tier-lanterns) and [](Currency:PrayerPoints) to [](skill:Combat), for Light in "
-         "[](CombatAreaCategory:DarkAreas) and for prayers such as [](Prayer:Guard)", [
+         "[](CombatAreaCategory:DarkAreas) and for [prayers](type:Prayer) such as [](Prayer:Guard)", [
             ("makes", "skill:Firemaking", "category:tier-lanterns"),
             ("bonus", "skill:Combat", {"stat": "FlatLight", "source": "category:tier-lanterns"}),
             ("says", "Item:SteelLanternLit", "Capabilities", {"contains": "MelvorBase:DarkAreas"}),

@@ -10,11 +10,14 @@ OVERVIEW = {
             ("takes_from", "skill:Smithing", "skill:Thieving", {"items": ["Item:Coal", "Item:IronOre"]}),
             ("takes_from", "skill:Smithing", "skill:Combat", {"items": ["Item:Coal", "Item:AdamantiteOre"]}),
         ]),
-        ("[](Item:BucketofSand) and [](Item:EmptyLantern) from the [](skill:Shop), for [](Item:MoltenGlass) and "
+        ("[](Item:EmptyLantern) from the [](skill:Shop) + [bars](category:made-bars), for "
          "[lanterns](category:made-lanterns)", [
-            ("takes_from", "skill:Smithing", "skill:Shop", {"items": ["Item:BucketofSand", "Item:EmptyLantern"]}),
+            ("takes_from", "skill:Smithing", "skill:Shop", {"items": ["Item:EmptyLantern"]}),
+            ("together", ["Item:EmptyLantern", "category:made-bars"], "category:made-lanterns", {"by": "skill:Smithing"}),
+        ]),
+        ("[](Item:BucketofSand) from the [](skill:Shop), for [](Item:MoltenGlass)", [
+            ("takes_from", "skill:Smithing", "skill:Shop", {"items": ["Item:BucketofSand"]}),
             ("used_for", "Item:BucketofSand", "Item:MoltenGlass", {"by": "skill:Smithing"}),
-            ("used_for", "Item:EmptyLantern", "category:made-lanterns", {"by": "skill:Smithing"}),
         ]),
     ],
     "feeds": [

@@ -15,7 +15,7 @@ OVERVIEW = {
             ("makes", "skill:Runecrafting", "Item:AirBattlestaff"),
             ("bonus", "skill:Thieving", {"source": "type:ThievingDistraction"}),
         ]),
-        ("Fewer heist stages from [](skill:Agility) levels and techniques, through heist bonuses such as "
+        ("Fewer heist stages from [](skill:Agility) levels and [techniques](type:AgilityTechnique), through heist bonuses such as "
          "[](ThievingHeistBonus:ForbiddenLibrary2)", [
             ("bonus", "skill:Thieving", {"stat": "FlatStages", "source": "type:ThievingHeistBonus"}),
             ("says", "ThievingHeistBonus:ForbiddenLibrary1", "Requirements", {"contains": '"Entity": "MelvorBase:Agility"'}),

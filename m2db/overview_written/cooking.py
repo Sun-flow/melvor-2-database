@@ -7,7 +7,11 @@ OVERVIEW = {
         ("[Raw fish](category:kind-raw-fish) from [](skill:Fishing)", [
             ("takes_from", "skill:Cooking", "skill:Fishing", {"items": ["category:kind-raw-fish"]}),
         ]),
-        ("[Crops](category:kind-crops) from [](skill:Farming)", [
+        ("[Crops](category:kind-crops) from [](skill:Farming) + [recipe bases](category:tier-recipe-bases) from the "
+         "[](skill:Shop), for dishes such as [](Item:ApplePie)", [
+            ("together", ["category:kind-crops", "category:tier-recipe-bases"], "Item:ApplePie", {"by": "skill:Cooking"}),
+            ("takes_from", "skill:Cooking", "skill:Shop", {"items": ["Item:Bread", "Item:Cheese"]}),
+            ("used_by", "category:tier-recipe-bases", "skill:Cooking"),
             ("takes_from", "skill:Cooking", "skill:Farming", {"items": ["Item:Tomato"]}),
         ]),
         ("[](Item:Milk), [](Item:Egg), [](Item:Honey) and [meat](category:kind-meat) from [](skill:Ranching)", [
@@ -17,9 +21,8 @@ OVERVIEW = {
         ("[Meat](category:kind-meat) from [](skill:Hunting)", [
             ("takes_from", "skill:Cooking", "skill:Hunting", {"items": ["category:kind-meat"]}),
         ]),
-        ("[Recipe bases](category:tier-recipe-bases) and [](Item:BucketofWater) from the [](skill:Shop)", [
-            ("takes_from", "skill:Cooking", "skill:Shop", {"items": ["Item:Bread", "Item:Cheese", "Item:BucketofWater"]}),
-            ("used_by", "category:tier-recipe-bases", "skill:Cooking"),
+        ("[](Item:BucketofWater) from the [](skill:Shop)", [
+            ("takes_from", "skill:Cooking", "skill:Shop", {"items": ["Item:BucketofWater"]}),
         ]),
     ],
     "feeds": [

@@ -11,19 +11,27 @@ OVERVIEW = {
             ("takes_from", "skill:Crafting", "skill:Combat", {"items": ["Item:SandWurmHide"]}),
             ("used_for", "category:kind-hides", "category:tier-leather-tanning", {"by": "skill:Crafting"}),
         ]),
-        ("[](Item:SilverBar), [](Item:GoldBar) and [](Item:MoltenGlass) from [](skill:Smithing), for "
-         "[rings](category:tier-rings), [amulets](category:tier-amulets) and [glass items](category:made-glass-items)", [
-            ("takes_from", "skill:Crafting", "skill:Smithing",
-             {"items": ["Item:SilverBar", "Item:GoldBar", "Item:MoltenGlass"]}),
-            ("used_for", ["Item:SilverBar", "Item:GoldBar"], "category:tier-rings", {"by": "skill:Crafting"}),
-            ("used_for", ["Item:SilverBar", "Item:GoldBar"], "category:tier-amulets", {"by": "skill:Crafting"}),
-            ("used_for", "Item:MoltenGlass", "category:made-glass-items", {"by": "skill:Crafting"}),
-        ]),
-        ("[Uncut gems](category:kind-uncut-gems) and [](Item:Stardust) from [](skill:Mining), for "
-         "[cut gems](category:made-gems) and [astral jewellery](category:tier-astral-jewellery)", [
-            ("takes_from", "skill:Crafting", "skill:Mining", {"items": ["category:kind-uncut-gems", "Item:Stardust"]}),
+        ("[Uncut gems](category:kind-uncut-gems) from [](skill:Mining), for [cut gems](category:made-gems)", [
+            ("takes_from", "skill:Crafting", "skill:Mining", {"items": ["category:kind-uncut-gems"]}),
             ("used_for", "category:kind-uncut-gems", "category:made-gems", {"by": "skill:Crafting"}),
-            ("used_for", "Item:Stardust", "category:tier-astral-jewellery", {"by": "skill:Crafting"}),
+        ]),
+        ("[](Item:SilverBar) and [](Item:GoldBar) from [](skill:Smithing) + [cut gems](category:made-gems), for "
+         "[rings](category:tier-rings) and [amulets](category:tier-amulets)", [
+            ("takes_from", "skill:Crafting", "skill:Smithing", {"items": ["Item:SilverBar", "Item:GoldBar"]}),
+            ("together", [["Item:SilverBar", "Item:GoldBar"], "category:made-gems"], "category:tier-rings",
+             {"by": "skill:Crafting"}),
+            ("together", [["Item:SilverBar", "Item:GoldBar"], "category:made-gems"], "category:tier-amulets",
+             {"by": "skill:Crafting"}),
+        ]),
+        ("[](Item:Stardust) from [](skill:Mining) + [](Item:SilverBar) and [](Item:GoldBar) + "
+         "[cut gems](category:made-gems), for [astral jewellery](category:tier-astral-jewellery)", [
+            ("takes_from", "skill:Crafting", "skill:Mining", {"items": ["Item:Stardust"]}),
+            ("together", ["Item:Stardust", ["Item:SilverBar", "Item:GoldBar"], "category:made-gems"],
+             "category:tier-astral-jewellery", {"by": "skill:Crafting"}),
+        ]),
+        ("[](Item:MoltenGlass) from [](skill:Smithing), for [glass items](category:made-glass-items)", [
+            ("takes_from", "skill:Crafting", "skill:Smithing", {"items": ["Item:MoltenGlass"]}),
+            ("used_for", "Item:MoltenGlass", "category:made-glass-items", {"by": "skill:Crafting"}),
         ]),
         ("[](Item:Stick) and [](Item:Flax) from [](skill:Woodcutting), for [traps](category:tier-hunting-traps) and "
          "[string](category:made-string-fibres)", [

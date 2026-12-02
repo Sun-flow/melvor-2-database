@@ -16,10 +16,10 @@ OVERVIEW = {
         ]),
     ],
     "feeds": [
-        ("Max hit for [](CombatStyle:Melee) in [](skill:Combat)", [
+        ("Max hit to [](skill:Combat) for [](CombatStyle:Melee)", [
             ("says", "CombatStyle:Melee", "MaxHitFormula", {"contains": "MelvorBase:Strength"}),
         ]),
-        ("[](CombatStyle:Melee) combat level, with [](skill:Attack) and [](skill:Defence)", [
+        ("Combat level with [](skill:Attack) and [](skill:Defence) to [](skill:Combat) for [](CombatStyle:Melee)", [
             ("says", "CombatStyle:Melee", "CombatLevelRatios", {"contains": "MelvorBase:Strength"}),
             ("says", "CombatStyle:Melee", "CombatLevelRatios", {"contains": "MelvorBase:Attack"}),
             ("says", "CombatStyle:Melee", "CombatLevelRatios", {"contains": "MelvorBase:Defence"}),
@@ -44,7 +44,7 @@ OVERVIEW = {
         ]),
     ],
     "works": [
-        ("Strength XP comes from damage dealt with the [](AttackStance:Crush) and [](AttackStance:Slash) stances, "
+        ("Strength XP comes from damage dealt with the [](AttackStance:Crush) and [](AttackStance:Slash) [stances](type:AttackStance), "
          "and with the Ranged stance [](AttackStance:Powerful).", [
             ("says", "AttackStance:Crush", "ExperienceGain", {"contains": "MelvorBase:Strength"}),
             ("says", "AttackStance:Slash", "ExperienceGain", {"contains": "MelvorBase:Strength"}),
