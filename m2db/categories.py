@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import combat
+from . import combat, kinds
 
 # The families, in page order: key, label, what the family is.
 FAMILIES = [
@@ -30,6 +30,7 @@ FAMILIES = [
     ("name", "Equipment by name", "Equipment that no recipe category or set ties together, grouped by the first word of its name. This is the one family that goes by name alone."),
     ("potion", "Potions by tier", "Potions made in Herblore, grouped by tier."),
     ("use", "By what an item does", "Items grouped by something they can do."),
+    ("kind", "By kind", "Groups such as Ores or Raw fish, each defined by a rule over what gives, makes or uses the item. The rule is on each group's page."),
 ]
 FAMILY_LABEL = {key: label for key, label, _ in FAMILIES}
 
@@ -49,7 +50,7 @@ CAPABILITY_USE = {"MelvorBase:Food": "food", "MelvorBase:Openable": "containers"
 # When two categories hold exactly the same items, an item shows one tag for them. This is
 # which family's category is kept, first to last. Found in and Used in are a separate row of
 # tags and are never merged with the rest.
-KEEP_ORDER = ("set", "slot", "weapon", "element", "ammo", "use", "potion", "toolbelt", "tier", "made", "name")
+KEEP_ORDER = ("set", "slot", "weapon", "element", "ammo", "use", "potion", "toolbelt", "tier", "made", "kind", "name")
 NAME_GROUP_MIN_ITEMS = 3   # a name group needs this many items...
 NAME_GROUP_MIN_SLOTS = 2   # ...across this many equipment slots, so one-slot look-alikes do not form a group
 POTION_TIERS = {  # (made by a "Super" recipe category, potency number) -> tier label
@@ -237,6 +238,13 @@ def build(q):
                   "the item is a planting cost of a Farming recipe in this Farming category", kind,
                   parent="use-seeds")["items"][seed["uid"]] = seed
 
+    # The explorer's groups by kind, each from a rule in m2db/kinds.py.
+    for k in kinds.resolve(q):
+        cat = g.add("kind", k["label"], k["label"], k["description"], k["basis"])
+        for uid in k["items"]:
+            if uid in by_uid:
+                cat["items"][uid] = by_uid[uid]
+
     # Equipment sets, as the game lists them.
     for row in q(f"SELECT {combat.SUMMARY}, o.json FROM objects o WHERE o.type='EquipmentSetBonus'"):
         raw = json.loads(row.pop("json"))
@@ -320,7 +328,7 @@ def build(q):
 
     return {"families": [{"key": k, "label": label, "blurb": blurb} for k, label, blurb in FAMILIES],
             "categories": g.finish(),
-            "note": "The grouping is the explorer's. Each item is in a category because of a field of its own data, or of the recipe that makes it."}
+            "note": "The grouping is the explorer's. Each item is in a category because of a field of its own data, or of the recipes and actions that make, give or use it."}
 
 
 def of_items(result):
