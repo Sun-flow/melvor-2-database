@@ -50,6 +50,7 @@ def _category_index(q):
 TYPE_LISTS = {
     "Prayer": ("prayers", "Prayers", "Prayer"),
     "MagicSpell": ("spells", "Spells", "Spell"),
+    "Imbuement": ("imbuements", "Imbuements", "Imbuement"),
     "SpellBook": ("spell-books", "Spell books", "Spell book"),
     "SlayerMaster": ("slayer-masters", "Slayer masters", "Slayer master"),
     "AgilityTechnique": ("agility-techniques", "Agility techniques", "Technique"),

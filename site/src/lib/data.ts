@@ -114,6 +114,11 @@ export function bonusOfModifier(id: number): Bonus | null {
 export function imageOf(uid: number): Picture | null {
   return rowOfUid(uid)?.image ?? null;
 }
+/** An item's picture: every link to an item shows it, so an item reads the same everywhere. */
+export function itemImageOf(uid: number): Picture | null {
+  const row = rowOfUid(uid);
+  return row && row.type === 'Item' ? row.image ?? null : null;
+}
 /** The address of a picture file. */
 export function imgSrc(file: string): string {
   return import.meta.env.BASE_URL.replace(/\/$/, '') + '/img/' + file;

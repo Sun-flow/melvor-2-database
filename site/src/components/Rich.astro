@@ -1,13 +1,16 @@
 ---
 // A sentence the explorer wrote, as parts: plain text, links to things, skills or other pages.
-import { href, hrefUid, hrefSkill, type Part } from '../lib/data';
+// A link to an item carries the item's picture.
+import Pic from './Pic.astro';
+import { href, hrefUid, hrefSkill, itemImageOf, type Part } from '../lib/data';
 
 interface Props { parts?: Part[] | null; text?: string | null }
 const { parts, text } = Astro.props;
 const linked = (parts || []).map((p) => ({
   t: p.t,
   told: p.told,
+  image: p.uid != null ? itemImageOf(p.uid) : null,
   to: p.uid != null ? hrefUid(p.uid) : p.entity ? hrefSkill(p.entity) : p.path ? href(p.path) : null,
 }));
 ---
-{linked.length ? linked.map((p) => (p.told ? <sup class="t-label" title={p.told}>†<span class="sr-only"> {p.told}</span></sup> : p.to ? <a href={p.to}>{p.t}</a> : <Fragment>{p.t}</Fragment>)) : text}
+{linked.length ? linked.map((p) => (p.told ? <sup class="t-label" title={p.told}>†<span class="sr-only"> {p.told}</span></sup> : p.to ? <Fragment>{p.image ? <Pic image={p.image} size={20} class="pic-inline pic-text" /> : null}<a href={p.to}>{p.t}</a></Fragment> : <Fragment>{p.t}</Fragment>)) : text}
