@@ -1,6 +1,8 @@
 ---
 // One page per skill or system: the explorer's overview where one is written, how it is
-// unlocked, what each level unlocks, and how it connects to the rest of the game.
+// unlocked, its skill unlocks (the things inside the skill: its own tables, then what each
+// level unlocks), its global unlocks (things outside it that need a level in it), and how it
+// connects to the rest of the game.
 import Layout from '../../layouts/Layout.astro';
 import Section from '../../components/Section.astro';
 import Obj from '../../components/Obj.astro';
@@ -8,6 +10,7 @@ import Skill from '../../components/Skill.astro';
 import Rich from '../../components/Rich.astro';
 import Guild from '../../components/Guild.astro';
 import Overview from '../../components/Overview.astro';
+import GroupTable from '../../components/GroupTable.astro';
 import { readJson, skills } from '../../lib/data';
 import { num, plural, secs } from '../../lib/format';
 import { skillGuildToc } from '../../lib/guild';
@@ -23,6 +26,8 @@ const GATING = ['Requirements', 'UnlockRequirements', 'AccessRequirements'];
 const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, reqs: u.requirements.filter((r: any) => GATING.includes(r.field)) }));
 const here: any[] = d.progression?.here || [];
 const elsewhere: any[] = d.progression?.elsewhere || [];
+const tables: any[] = d.tables || [];
+const inside = here.length + tables.reduce((n, t) => n + t.rows.length, 0);
 const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
 
 const written: any[] = d.overview?.parts || [];
@@ -30,8 +35,8 @@ const toc = [
   written.some((p) => p.key !== 'works') ? { id: 'overview', label: 'Overview' } : null,
   written.some((p) => p.key === 'works') ? { id: 'loops', label: 'Core gameplay loops' } : null,
   unlock.length ? { id: 'unlock', label: 'Unlock' } : null,
-  here.length ? { id: 'by-level', label: 'Unlocks by level', count: num(here.length) } : null,
-  elsewhere.length ? { id: 'elsewhere', label: 'Unlocks elsewhere', count: num(elsewhere.length) } : null,
+  inside ? { id: 'skill-unlocks', label: 'Skill unlocks', count: num(inside) } : null,
+  elsewhere.length ? { id: 'global-unlocks', label: 'Global unlocks', count: num(elsewhere.length) } : null,
   ...skillGuildToc(d.guild),
   (d.enables || []).length || (d.enabled_by || []).length ? { id: 'connections', label: 'Connections' } : null,
 ].filter(Boolean) as { id: string; label: string; count?: string }[];
@@ -58,9 +63,18 @@ const toc = [
     </Section>
   ) : null}
 
-  {here.length ? (
-    <Section id="by-level" title="Unlocks by level" count={plural(here.length, 'unlock')}>
+  {inside ? (
+    <Section id="skill-unlocks" title="Skill unlocks" count={plural(inside, 'unlock')}>
+      <p class="t-label mb-3">What {e.name} levels unlock inside {e.name}.</p>
+      {tables.map((t) => (
+        <div class="mb-6">
+          <h3 id={t.key} tabindex="-1" class="t-key mb-2">{t.title}<span class="t-label ml-2">{num(t.rows.length)}</span></h3>
+          <GroupTable table={t} page={20} />
+        </div>
+      ))}
+      {here.length ? (
       <div data-tools="20">
+        {tables.length ? <h3 class="t-key mb-2">By level<span class="t-label ml-2">{num(here.length)}</span></h3> : null}
         <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
           <label class="t-label flex flex-col gap-1">Filter these {num(here.length)}
             <input type="search" data-filter class="field tap justify-start" />
@@ -89,15 +103,16 @@ const toc = [
         </table>
         <button type="button" class="btn tap" data-more data-controls hidden></button>
       </div>
+      ) : null}
     </Section>
   ) : null}
 
   {elsewhere.length ? (
-    <Section id="elsewhere" title="Unlocks elsewhere" count={plural(elsewhere.length, 'unlock')}>
+    <Section id="global-unlocks" title="Global unlocks" count={plural(elsewhere.length, 'unlock')}>
       <p class="t-label mb-3">Things outside {e.name} that need a level in it.</p>
       <div data-tools="20">
         <table class="dt">
-          <caption class="sr-only">Things elsewhere that need a {e.name} level</caption>
+          <caption class="sr-only">Things outside {e.name} that need a {e.name} level</caption>
           <thead><tr><th scope="col">Unlocks</th><th scope="col" class="num">Level</th><th scope="col">Part of</th></tr></thead>
           <tbody>
             {elsewhere.map((r) => (

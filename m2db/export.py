@@ -15,7 +15,7 @@ import shutil
 import sys
 import time
 
-from . import categories, compare, images, server, overviews
+from . import categories, compare, images, server, overviews, tables
 
 TREE_DEPTH = 2
 IMAGE_DIR = os.path.join("site", "public", "img")
@@ -95,10 +95,13 @@ def export_object(out, row, item_categories):
     write(out, f"object/{uid}.json", page)
 
 
-def export_skill(out, entity):
+def export_skill(out, entity, group_tables=()):
     eid = entity["id"]
     page = server.api_skill(eid)
     page["progression"] = server.api_skill_progression(eid)
+    # The skill's own tables (its prayers, ...) show those things, so they leave "elsewhere".
+    page["tables"] = tables.of_skill(group_tables, eid)
+    page["progression"]["elsewhere"] = tables.without_own(page["progression"]["elsewhere"], page["tables"])
     page["links_out"] = server.api_skill_links(eid, {"direction": "out", "limit": LINK_LIMIT})
     page["links_in"] = server.api_skill_links(eid, {"direction": "in", "limit": LINK_LIMIT})
     write(out, f"skill/{kebab(eid.split(':')[-1])}.json", page)
@@ -134,12 +137,14 @@ def main(argv=None):
     write(args.out, "categories.json", groups)
     item_categories = categories.of_items(groups)
     write(args.out, "compare.json", compare.build(server.q, item_categories))
+    group_tables = tables.build(server.q, server.api_object, server.summary, server.entity_name)
+    write(args.out, "tables.json", group_tables)
     skills = server.api_skills({})
     icons = skill_icons()
     for e in skills["entities"]:
         e["path"] = "skill/" + kebab(e["id"].split(":")[-1])
         e["image"] = pictures.get(icons.get(e["id"]))
-        export_skill(args.out, e)
+        export_skill(args.out, e, group_tables)
     write(args.out, "skills.json", skills)
 
     todo = index[:args.limit] if args.limit else index

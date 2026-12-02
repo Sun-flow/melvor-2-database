@@ -1,9 +1,13 @@
 ---
 // A list of every thing of one kind, by name, with a filter: items, monsters, and the kinds
 // m2db/overviews.py gives a list page (prayers, spells, Slayer masters, ...).
+// A kind with a table of its own (m2db/tables.py, such as prayers) shows that table, the same
+// one its skill's page shows.
 // The shop has its own page (shop.astro), grouped by category.
 import Layout from '../layouts/Layout.astro';
 import Pic from '../components/Pic.astro';
+import GroupTable from '../components/GroupTable.astro';
+import Skill from '../components/Skill.astro';
 import { href, index, readJson } from '../lib/data';
 import { num } from '../lib/format';
 
@@ -19,10 +23,17 @@ export function getStaticPaths() {
 const { key, title, type, column } = Astro.props;
 const rows = index().filter((r) => r.type === type).sort((a, b) => a.name.localeCompare(b.name));
 const anyDescription = rows.some((r) => r.description);
+const table = readJson<any[]>('tables.json').find((t) => t.key === key);
 ---
 <Layout title={title} current={key === 'items' || key === 'monsters' ? key : undefined}>
-  <h1 class="t-title">{title}<span class="t-label ml-2">{num(rows.length)}</span></h1>
+  <h1 class="t-title">{title}<span class="t-label ml-2">{num(table ? table.rows.length : rows.length)}</span></h1>
   {key === 'items' ? <p class="mt-2">Looking for a kind of item? <a href={href('categories')}>Browse item categories</a>.</p> : null}
+  {table ? (
+    <Fragment>
+      <p class="mt-2">Unlocked by levels in <Skill id={table.owner} name={table.owner_name} />.</p>
+      <div class="mt-4"><GroupTable table={table} /></div>
+    </Fragment>
+  ) : (
   <div data-tools="60" class="mt-4">
     <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
       <label class="t-label flex flex-col gap-1">Filter these {num(rows.length)}
@@ -47,4 +58,5 @@ const anyDescription = rows.some((r) => r.description);
     </table>
     <button type="button" class="btn tap mt-2" data-more data-controls hidden></button>
   </div>
+  )}
 </Layout>

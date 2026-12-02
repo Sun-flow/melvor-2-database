@@ -1,0 +1,50 @@
+---
+// One of a skill's own tables (m2db/tables.py): its prayers, its spells, ... a row per thing,
+// a column per figure. The skill page and the group's list page both draw it from here.
+import Obj from './Obj.astro';
+import Rich from './Rich.astro';
+import { num } from '../lib/format';
+
+interface Props { table: any; page?: number }
+const { table: t, page = 60 } = Astro.props;
+const words = (parts: any[]) => parts.map((p) => p.t).join('');
+const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: any) => (c.lines || []).map(words).concat(c.text || []))].join(' ').toLowerCase();
+---
+<div data-tools={page}>
+  <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+    <label class="t-label flex flex-col gap-1">Filter these {num(t.rows.length)}
+      <input type="search" data-filter class="field tap justify-start" />
+    </label>
+    <p class="t-label" role="status" aria-live="polite" data-status></p>
+  </div>
+  <table class="dt">
+    <caption class="sr-only">{t.title}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{t.noun}</th>
+        {t.columns.map((c: any) => <th scope="col" class:list={[c.num && 'num']}>{c.label}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {t.rows.map((r: any) => (
+        <tr data-text={text(r)}>
+          <td class="lead" data-label={t.noun}><Obj of={r.thing} icon /></td>
+          {t.columns.map((c: any) => {
+            const cell = r.cells[c.key];
+            return (
+              <td data-label={c.label} class:list={[c.num && 'md:text-right md:tabular-nums', !cell && 'blank']}>
+                {!cell ? null
+                  : cell.v != null ? num(cell.v)
+                  : cell.amounts ? cell.amounts.map((a: any, i: number) => <Fragment>{i ? ', ' : ''}{num(a.quantity)} ×{' '}<Obj of={a.thing} /></Fragment>)
+                  : cell.lines ? <ul class="plain">{cell.lines.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul>
+                  : cell.thing ? <Obj of={cell.thing} />
+                  : cell.text}
+              </td>
+            );
+          })}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <button type="button" class="btn tap mt-2" data-more data-controls hidden></button>
+</div>
