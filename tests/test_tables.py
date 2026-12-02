@@ -84,5 +84,44 @@ class SkillTablesTest(unittest.TestCase):
         self.assertEqual(tables.of_skill(self.tables, "MelvorBase:Mining"), [])
 
 
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class ItemBoostsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        server.DB_PATH = DB.replace(os.sep, "/")
+        cls.boosts = tables.item_boosts(server.q, server.summary, server.entity_name, server.api_item_guide)
+
+    def row(self, skill, item):
+        return next(r for r in self.boosts["MelvorBase:" + skill]["rows"] if r["thing"]["name"] == item)["cells"]
+
+    def words(self, lines):
+        return ["".join(p["t"] for p in line) for line in lines]
+
+    def test_an_item_is_listed_under_the_skill_its_bonus_names(self):
+        cells = self.row("Herblore", "Mortar and Pestle")
+        self.assertEqual(self.words(cells["bonuses"]["lines"]),
+                         ["+3% Output Doubling chance in Herblore", "+2% Herblore XP", "-1% Herblore Preparation interval"])
+        self.assertEqual(cells["slot"]["thing"]["name"], "Herblore Tool")
+        self.assertEqual(self.words(cells["sources"]["lines"]), ["Thieving level 38: Herbalist, 0.06% per action"])
+        self.assertEqual(self.row("Farming", "Straw Hat")["slot"]["text"], "Farming Helmet")
+
+    def test_only_the_bonuses_to_that_skill_are_listed(self):
+        for eid, table in self.boosts.items():
+            uids = [r["thing"]["uid"] for r in table["rows"]]
+            self.assertEqual(len(uids), len(set(uids)), eid)
+            for r in table["rows"]:
+                n = server.q("SELECT count(*) AS n FROM modifiers WHERE object_uid=? AND target_entity=?", r["thing"]["uid"], eid)[0]["n"]
+                self.assertEqual(len(r["cells"]["bonuses"]["lines"]), n, (eid, r["thing"]["name"]))
+
+    def test_mining_lists_its_thirty_items(self):
+        self.assertEqual(self.boosts["MelvorBase:Mining"]["count"], 30)
+        self.assertEqual(self.row("Mining", "Gem Vein Lantern")["slot"]["text"], "Mining Utility")
+
+    def test_an_item_with_no_known_source_says_unknown(self):
+        for table in self.boosts.values():
+            for r in table["rows"]:
+                self.assertTrue(r["cells"]["sources"]["lines"], r["thing"]["name"])
+
+
 if __name__ == "__main__":
     unittest.main()

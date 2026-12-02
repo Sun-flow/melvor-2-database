@@ -21,7 +21,7 @@ import CurrencyFlows from '../../components/CurrencyFlows.astro';
 import Unlocks from '../../components/Unlocks.astro';
 import Rates from '../../components/Rates.astro';
 import CompareLinks from '../../components/CompareLinks.astro';
-import { reverseToc } from '../../lib/reverse';
+import { reverseToc, tableLists } from '../../lib/reverse';
 import GuildPart from '../../components/GuildPart.astro';
 import { guildToc } from '../../lib/guild';
 import { combatMoreToc } from '../../lib/combat';
@@ -38,6 +38,8 @@ export function getStaticPaths() {
 
 const { uid } = Astro.props;
 const d = readObject(uid);
+// A skill table's rows that name this thing (an element's spells) join its member lists.
+d.contains = [...(d.contains || []), ...tableLists(d)];
 const o = d.object;
 const isItem = o.type === 'Item';
 const guide = d.guide;
@@ -430,10 +432,10 @@ const toc = [
   ) : null}
 
   {!isItem ? <CombatSections combat={combat} name={o.name} uid={o.uid} monster={!!d.monster} part="used" /> : null}
-  <Contains lists={d.contains || []} prefix="contains" name={o.name} />
+  <Contains lists={d.contains || []} prefix="contains" name={o.name} uid={o.uid} />
   {d.currency_flows ? <CurrencyFlows flows={d.currency_flows} name={o.name} /> : null}
   {d.unlocks ? <Unlocks unlocks={d.unlocks} name={o.name} /> : null}
-  <Contains lists={d.named_in || []} prefix="named" name={o.name} />
+  <Contains lists={d.named_in || []} prefix="named" name={o.name} uid={o.uid} />
 
   {(d.memberships || []).length ? (
     <Section id="memberships" title="Lists that name this" count={num(d.memberships.length)} dataOnly>

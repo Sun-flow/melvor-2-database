@@ -9,8 +9,11 @@ Herblore", "+2% Herblore XP" and "-1% Herblore Preparation interval". Straw Hat 
 quantity in Farming" and Disease and Pest Protection in Farming. A skill's page should surface
 these.
 
-- **A table on each skill page** of every item that gives a bonus to that skill: the item, its
-  bonuses to the skill, its sources and its equipment slot.
+Done: each skill page has an "Items that boost" table (`m2db/tables.py`, `item_boosts`): the
+item, the slot or use that carries the bonus, its bonuses to the skill and its sources.
+
+Still to do:
+
 - **A tagging system for how a thing relates to a skill.** Start with three relations:
   source (the skill makes or gives it), benefit (it gives a bonus to the skill) and usage (the
   skill uses it up).

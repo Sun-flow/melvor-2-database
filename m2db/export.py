@@ -95,12 +95,13 @@ def export_object(out, row, item_categories):
     write(out, f"object/{uid}.json", page)
 
 
-def export_skill(out, entity, group_tables=()):
+def export_skill(out, entity, group_tables=(), boosts=None):
     eid = entity["id"]
     page = server.api_skill(eid)
     page["progression"] = server.api_skill_progression(eid)
     # The skill's own tables (its prayers, ...) show those things, so they leave "elsewhere".
     page["tables"] = tables.of_skill(group_tables, eid)
+    page["boosts"] = (boosts or {}).get(eid)
     page["progression"]["elsewhere"] = tables.without_own(page["progression"]["elsewhere"], page["tables"])
     page["links_out"] = server.api_skill_links(eid, {"direction": "out", "limit": LINK_LIMIT})
     page["links_in"] = server.api_skill_links(eid, {"direction": "in", "limit": LINK_LIMIT})
@@ -139,12 +140,13 @@ def main(argv=None):
     write(args.out, "compare.json", compare.build(server.q, item_categories))
     group_tables = tables.build(server.q, server.api_object, server.summary, server.entity_name)
     write(args.out, "tables.json", group_tables)
+    boosts = tables.item_boosts(server.q, server.summary, server.entity_name, server.api_item_guide)
     skills = server.api_skills({})
     icons = skill_icons()
     for e in skills["entities"]:
         e["path"] = "skill/" + kebab(e["id"].split(":")[-1])
         e["image"] = pictures.get(icons.get(e["id"]))
-        export_skill(args.out, e, group_tables)
+        export_skill(args.out, e, group_tables, boosts)
     write(args.out, "skills.json", skills)
 
     todo = index[:args.limit] if args.limit else index
