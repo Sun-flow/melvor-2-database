@@ -137,7 +137,7 @@ def main(argv=None):
     groups = server.api_categories({})
     write(args.out, "categories.json", groups)
     item_categories = categories.of_items(groups)
-    write(args.out, "compare.json", compare.build(server.q, item_categories))
+    write(args.out, "compare.json", compare.build(server.q, item_categories, server.api_item_guide, server.api_item_uses))
     group_tables = tables.build(server.q, server.api_object, server.summary, server.entity_name)
     write(args.out, "tables.json", group_tables)
     boosts = tables.item_boosts(server.q, server.summary, server.entity_name, server.api_item_guide)

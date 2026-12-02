@@ -21,10 +21,12 @@ Done: the compare tool has a "Boosts by skill" family, one comparison per skill 
 (`m2db/compare.py`, `boost_groups`): a row per item, the slot or use, then a column per kind
 of bonus, named as the Bonuses pages name it. The skill page and the Boosts category link to it.
 
-Still to do:
-
-- **Compare by the other two relations.** The compare tool covers Boosts only. Found in and
-  Used in have no comparison: they hold items of every kind, with no figure in common.
+Done: the compare tool has "Found in by skill" and "Used in by skill" families, one comparison
+per Found in or Used in category, holding its items (`m2db/compare.py`, `relation_groups`): what
+each item sells for, and the lowest level, the number of sources (or uses) and, for chance-based
+sources, the best chance in that skill or system, read from the item's own page. An item tagged
+with a skill that none of its sources or uses belongs to keeps blank cells, and the comparison
+says how many such items it has. Each Found in and Used in category links to its comparison.
 
 Sourcing: each tag comes from the game's own data. A bonus names the skill it applies to, a
 recipe names the skill that makes its product, and a recipe's costs name what the skill uses up.
