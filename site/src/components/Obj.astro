@@ -1,13 +1,14 @@
 ---
 // A link to one thing's page, from its summary. Falls back to plain text if it has no page.
-// With `icon`, the thing's picture sits before its name when the game has one.
+// An item's picture always sits before its name. With `icon`, so does any other thing's,
+// when the game has one.
 import Pic from './Pic.astro';
-import { hrefUid, imageOf, typeLabel } from '../lib/data';
+import { hrefUid, imageOf, itemImageOf, typeLabel } from '../lib/data';
 
 interface Props { of: { uid: number | null; name: string; type?: string; registered?: number } | null; kind?: boolean; icon?: boolean }
 const { of: thing, kind = false, icon = false } = Astro.props;
 const to = thing && thing.uid != null ? hrefUid(thing.uid) : null;
-const image = icon && thing && thing.uid != null ? imageOf(thing.uid) : null;
+const image = thing && thing.uid != null ? (icon ? imageOf(thing.uid) : itemImageOf(thing.uid)) : null;
 ---
 {image ? <Pic image={image} size={24} class="pic-inline" /> : null}{!thing ? <span class="text-muted">(not found in the game's data)</span>
   : to ? <a href={to}>{thing.name}</a>

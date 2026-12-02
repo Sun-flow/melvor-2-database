@@ -249,6 +249,8 @@
   /* The game's pictures */
   .pic { object-fit: contain; flex: none; }
   .pic-inline { display: inline-block; vertical-align: middle; margin-right: 0.4rem; width: 1.5rem; height: 1.5rem; }
+  /* An item picture inside a sentence: a little smaller, so lines keep their height. */
+  .pic-text { width: 1.25rem; height: 1.25rem; margin-right: 0.25rem; }
   .pic-slot { display: inline-flex; width: 1.5rem; height: 1.5rem; flex: none; align-self: center; }
   .pagehead { display: flex; align-items: center; gap: 1rem; }
   .pagehead-pic { background: var(--surface); border: 1px solid var(--divider); border-radius: 6px; padding: 0.4rem; max-width: 40vw; height: auto; }
