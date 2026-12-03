@@ -145,6 +145,15 @@ def build(q):
     slot_kind = {r["ref"]: json.loads(r["json"]).get("Category")
                  for r in q("SELECT ref, json FROM objects WHERE type='ToolbeltSlotType'")}
 
+    # Found in and Used in: the members of views.FOUND_IN and views.USED_IN, read from the
+    # found_in and used_in tags, as the comparisons and the item pages read them.
+    tag_refs = {r["uid"]: r["ref"] for r in q("SELECT uid, ref FROM objects WHERE type='BankTagCategory'")}
+    bank_tags = {}   # item uid -> [(definition, the bank tag's ref)]
+    for d in (views.FOUND_IN, views.USED_IN):
+        for target, members in views.members(q, d).items():
+            for uid in members:
+                bank_tags.setdefault(uid, []).append((d, tag_refs[target]))
+
     items = q(f"SELECT {combat.SUMMARY}, o.ref, o.description, o.json FROM objects o WHERE o.type='Item' ORDER BY o.name")
     by_uid, by_ref = {}, {}
     for it in items:
@@ -157,15 +166,10 @@ def build(q):
             cat["items"][it["uid"]] = it
 
         # The game's own tags: a product of, or an ingredient for, a skill or system.
-        for tag in raw.get("BankTags") or []:
-            if not isinstance(tag, dict) or not tag.get("BankTag"):
-                continue
-            if tag.get("IsProduct"):
-                put(g.named("found", tag["BankTag"], ("BankTagCategory",), lambda n: f"Items the game tags as found in {n}.",
-                            "the item has this bank tag with IsProduct set"))
-            if tag.get("IsIngredient"):
-                put(g.named("used", tag["BankTag"], ("BankTagCategory",), lambda n: f"Items the game tags as used in {n}.",
-                            "the item has this bank tag with IsIngredient set"))
+        for d, ref in bank_tags.get(it["uid"], ()):
+            spec = d["category"]
+            put(g.named(spec["family"], ref, ("BankTagCategory",),
+                        lambda n, spec=spec: spec["description"].format(name=n), spec["basis"]))
 
         eq, weapon, belt = caps.get("MelvorBase:Equipment"), caps.get("MelvorBase:Weapon"), caps.get("MelvorBase:Toolbelt")
         if isinstance(eq, dict):
@@ -343,9 +347,10 @@ def build(q):
 
 
 # The families that say what an item is, as the Found in and Used in comparisons group their
-# items. The others group items by skill (Found in, Used in, Boosts) or by a finer mark (set,
-# weapon type, element, ammo type, recipe category, name).
-KIND_FAMILIES = ("slot", "toolbelt", "made", "potion", "use", "kind")
+# items (the sections the definitions views.FOUND_IN and views.USED_IN declare). The others group
+# items by skill (Found in, Used in, Boosts) or by a finer mark (set, weapon type, element, ammo
+# type, recipe category, name).
+KIND_FAMILIES = tuple(views.KIND_FAMILIES)
 
 
 def main_kinds(result):

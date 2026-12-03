@@ -189,5 +189,95 @@ class BoostsDefinitionTest(unittest.TestCase):
         self.assertIn(first["uid"], [r["thing"]["uid"] for r in full["rows"]])
 
 
+def hiding(tag_id):
+    """server.q, less one tag row: a definition reading the tags no longer sees it."""
+    def q(sql, *args):
+        if "FROM tags" not in sql:
+            return server.q(sql, *args)
+        rows = server.q(sql.replace("SELECT uid,", "SELECT id, uid,", 1), *args)
+        return [r for r in rows if r["id"] != tag_id]
+    return q
+
+
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class FoundUsedDefinitionTest(unittest.TestCase):
+    """views.FOUND_IN and views.USED_IN: the categories, the comparisons and the item pages'
+    tags all read their members from the found_in and used_in tags."""
+
+    @classmethod
+    def setUpClass(cls):
+        server.DB_PATH = DB.replace(os.sep, "/")
+        from m2db import compare
+        cls.compare = compare
+        cls.cats = categories.build(server.q)
+        cls.item_tags = categories.of_items(cls.cats)
+        cls.groups, _ = compare.relation_groups(server.q, cls.item_tags, server.api_item_guide, server.api_item_uses,
+                                                categories.main_kinds(cls.cats))
+
+    def tagged(self, rel):
+        out = collections.defaultdict(set)
+        for r in server.q("SELECT uid, target_uid FROM tags WHERE rel=?", rel):
+            out[r["target_uid"]].add(r["uid"])
+        return dict(out)
+
+    def test_the_definitions_are_plain_data_naming_known_builders(self):
+        for d in (views.FOUND_IN, views.USED_IN):
+            self.assertEqual(json.loads(json.dumps(d)), d)
+            for c in d["columns"]:
+                self.assertIn(c["builder"], views.BUILDERS)
+            self.assertIn(d["pick"]["builder"], views.BUILDERS)
+            self.assertIn(d["row_detail"], views.ROW_DETAILS)
+            self.assertEqual(sum(1 for c in d["columns"] if c.get("has_rows")), 1)
+
+    def test_members_categories_comparisons_and_item_tags_are_the_tag_sets(self):
+        for d in (views.FOUND_IN, views.USED_IN):
+            family = d["category"]["family"]
+            tagged = self.tagged(d["rows"]["rel"])
+            members = {t: set(m) for t, m in views.members(server.q, d).items()}
+            self.assertEqual(members, tagged)
+            cats = {c["thing"]["uid"]: c for c in self.cats["categories"] if c["family"] == family}
+            self.assertEqual({t: {i["uid"] for i in c["items"]} for t, c in cats.items()}, tagged)
+            groups = {g["thing"]["uid"]: g for g in self.groups if g["family"] == family}
+            self.assertEqual({t: {r["thing"]["uid"] for r in g["rows"]} for t, g in groups.items()}, tagged)
+            on_pages = collections.defaultdict(set)
+            for uid, tags in self.item_tags.items():
+                for t in tags:
+                    if t["family"] == family:
+                        on_pages[t["thing_uid"]].add(uid)
+            self.assertEqual(dict(on_pages), tagged)
+
+    def test_hiding_a_tag_drops_the_item_from_every_output(self):
+        from m2db import compare
+        for rel, family in (("found_in", "found"), ("used_in", "used")):
+            # A category with more than one item, so it stays when one leaves.
+            row = server.q1(f"""SELECT id, uid, target_uid FROM tags WHERE rel=? AND target_uid IN
+                                (SELECT target_uid FROM tags WHERE rel=? GROUP BY target_uid HAVING count(*) > 3)
+                                ORDER BY id""", rel, rel)
+            q = hiding(row["id"])
+            cats = categories.build(q)
+            cat = next(c for c in cats["categories"] if c["family"] == family and c["thing"]["uid"] == row["target_uid"])
+            self.assertNotIn(row["uid"], [i["uid"] for i in cat["items"]])
+            item_tags = categories.of_items(cats)
+            self.assertNotIn((family, row["target_uid"]),
+                             {(t["family"], t["thing_uid"]) for t in item_tags.get(row["uid"], [])})
+            groups, _ = compare.relation_groups(q, item_tags, server.api_item_guide, server.api_item_uses,
+                                                categories.main_kinds(cats))
+            group = next(g for g in groups if g["family"] == family and g["thing"]["uid"] == row["target_uid"])
+            self.assertNotIn(row["uid"], [r["thing"]["uid"] for r in group["rows"]])
+            whole = next(g for g in self.groups if g["family"] == family and g["thing"]["uid"] == row["target_uid"])
+            self.assertIn(row["uid"], [r["thing"]["uid"] for r in whole["rows"]])
+            self.assertEqual(group["count"], whole["count"] - 1)
+
+    def test_columns_and_sections_follow_the_definition(self):
+        for g in self.groups:
+            d = views.FOUND_IN if g["family"] == "found" else views.USED_IN
+            keys = [c["key"] for c in d["columns"]]
+            self.assertEqual([c["key"] for c in g["columns"]], [k for k in keys if k in {c["key"] for c in g["columns"]}])
+            for c in g["columns"]:
+                self.assertEqual(c["default"], next(x for x in d["columns"] if x["key"] == c["key"]).get("default", True))
+            allowed = set(d["sections"]["families"]) | {d["sections"]["other"]["key"], d["sections"]["unsourced"]["key"]}
+            self.assertLessEqual({s["key"] for s in g["sections"]}, allowed)
+
+
 if __name__ == "__main__":
     unittest.main()

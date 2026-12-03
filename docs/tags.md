@@ -148,7 +148,8 @@ The first definition, `views.BOOSTS`, feeds three outputs from one set of tags:
   "rows": {
     "rel": "boosts",
     "each": "target_entity",
-    "in_game": 1
+    "in_game": 1,
+    "qualifier": "groups"
   },
   "detail": "boost_rows",
   "columns": [
