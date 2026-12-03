@@ -92,7 +92,18 @@ Done: the pilot. Boosts reads its members from the `boosts` tags through the fir
 `views.BOOSTS`, which feeds the skill page's "Items that boost" table, the Boosts categories and
 the "Boosts by skill" comparisons. The export is identical to the one before.
 
-Left, in this order: Found in and Used in; skill tables and quests; the `reverse.CONTAINS`
-lists; the remaining category families; the by-level table; the comparison stat families
+Done: Found in and Used in. `views.FOUND_IN` and `views.USED_IN` read the `found_in` and
+`used_in` tags; the categories, the item pages' tags and both views of the comparisons come from
+them, each comparison cell from a named builder.
+
+Done: the skill tables and the quest table are definitions (`views.TABLES`, `views.QUESTS`), rows
+from the `type`, `owned_by`, `unlocked_by.level` and `listed_by` tags, columns from the shared
+builders; a new table whose columns are existing builders is a definition and no code. The export
+writes every definition to `definitions.json`. The build is deterministic (two builds with
+different hash seeds give the same database and export). Each step left the export identical.
+
+Left, in this order: the `reverse.CONTAINS` lists (and with them the site's `tableLists` and
+`ownTable`, which still find a table's rows naming a page's thing by scanning `tables.json`
+cells); the remaining category families; the by-level table; the comparison stat families
 (which need combat `stat` tags). Shipping the tags to the site for queries in the browser comes
 after. The list of things that do not fit cleanly is at the end of [the tags table](tags.md).

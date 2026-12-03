@@ -9,18 +9,9 @@ from m2db import overviews, quests, server, tables, views
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "data", "melvor2.db")
 
-# A table the site does not have, written only as a definition, to show that one needs no code:
-# its rows are the tags' (type, owned_by), its columns existing builders.
-AGILITY_TECHNIQUES = {
-    "key": "agility-techniques", "type": "AgilityTechnique", "owner": "MelvorBase:Agility", "basis": "criteria",
-    "rows": {"rel": "type", "target_text": "AgilityTechnique", "in_game": 1,
-             "and": [{"rel": "owned_by", "target_entity": "MelvorBase:Agility"}]},
-    "columns": [
-        {"key": "criteria", "label": "Unlock criteria", "builder": "criteria"},
-        {"key": "cap", "label": "Level cap", "builder": "fact", "args": {"key": "LevelCap"}},
-        {"key": "bonuses", "label": "Bonuses", "builder": "bonuses"},
-    ],
-}
+# A table the site does not have, written only as a definition (views.EXAMPLE_TABLE), to show
+# that one needs no code: its rows are the tags' (type, owned_by), its columns existing builders.
+AGILITY_TECHNIQUES = views.EXAMPLE_TABLE
 
 
 def hiding(tag_id):

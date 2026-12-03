@@ -68,24 +68,39 @@ Combat stats and recipe experience and time are not tagged yet.
 DEFINITIONS = """\
 ## How a definition is written
 
-A definition is plain data in `m2db/views.py`: a dict that could be written out as JSON. It names
+A definition is plain data in `m2db/views.py`: a dict that could be written out as JSON, and is:
+`m2db.export` writes every definition, with what each builder gives, to `definitions.json`. It
+names
 
-- `rows`: the tag predicate. `{"rel": "boosts", "each": "target_entity"}` makes one view per
-  target of the relation, each holding the things tagged with it in `id` order. `in_game: 1`
-  keeps things in the game only.
-- `detail`: where each row's own data comes from, where the tag alone does not carry it.
-- `columns`: in page order, each with its key, label (`{name}` is the target's name), kind, the
-  builder that fills it (a name in `views.BUILDERS`), the builder's `args`, and `only` where
-  the column belongs to one target's view.
-- `sort`, `pick`: the row order and a "Show only" list.
-- `compare`: the columns of the comparison made from the same rows.
+- `rows`: the tag predicate, in one of two shapes.
+  - `{"rel": "boosts", "each": "target_entity"}` (or `"each": "target_uid"`) makes one view per
+    target of the relation, each holding the things tagged with it in `id` order
+    (`views.members`).
+  - `{"rel": "type", "target_text": "Prayer", "and": [...], "order": "list_no"}` makes one list:
+    the things with a row matching the first condition (any of `target_uid`, `target_entity`,
+    `target_text`, `qualifier`), in `id` or `list_no` order, that also have a row matching every
+    condition in `and` (`views.rows`).
+  - `in_game: 1` keeps things in the game only; without it every thing is kept.
+- `detail` / `row_detail`: where each row's own data comes from, where the tag alone does not
+  carry it (all rows at once, or one row at a time).
+- `columns`: in page order, each with its key, label (`{name}` is the target's name), kind (the
+  builder's name where it is left out), the builder that fills it (a name in `views.BUILDERS`),
+  the builder's `args`, and `only` where the column belongs to one target's view.
+- `sort`, `pick`, `sections`: the row order, a "Show only" list, and the sections rows fall in.
+- `compare`: the comparison made from the same rows, or its words.
 - `feeds`: the outputs made from it.
 
 A builder takes `(ctx, target, uid, item, **args)` and delegates to the function that already
 did the work. A renderer asks a builder for a value and lays it out its own way, so the skill
 page's table and the comparison share builders but not cell shapes.
 
-The first definition, `views.BOOSTS`, feeds three outputs from one set of tags:
+These are the definitions so far:
+
+{list}
+
+### Boosts
+
+`views.BOOSTS` feeds three outputs from one set of tags:
 
 ```json
 {boosts}
@@ -98,7 +113,46 @@ skill" comparisons (`compare.boost_groups`) all iterate it. The rule that decide
 boost which skill stays in one place, `boosts.by_entity`, which `m2db/tags.py` calls to write
 the tags.
 
-What stayed a named builder, and why:
+### Found in and Used in
+
+`views.FOUND_IN` and `views.USED_IN` make one view per bank tag (`target_uid`), in the game or
+not. The Found in and Used in item categories (`categories.build`), the item page's tags made
+from them (`categories.of_items`), and the comparisons (`compare.relation_groups`, with the
+by-kind sections and the by-source view) all read their members. A comparison's columns, its
+"Given by" or "Used as" list, its sections and its words are in the definition:
+
+```json
+{found_in}
+```
+
+### Skill tables and quests
+
+Each skill table (`views.TABLES`) and the quest table (`views.QUESTS`) is a list definition,
+drawn by `tables.render`. A level table picks the things of its type with a level requirement in
+the table's skill; a criteria table those of its type filed under the skill; the quest table the
+Quests system's own list, in its order. Each builder returns the table's cell:
+
+```json
+{prayers}
+```
+
+```json
+{distractions}
+```
+
+```json
+{quests}
+```
+
+A new table whose columns are existing builders is a definition and nothing else: add it to
+`views.TABLES` (its type needs an entry in `overviews.TYPE_LISTS` for its list page). For
+example, Agility techniques (not on the site; `tests/test_definitions.py` draws it):
+
+```json
+{techniques}
+```
+
+### What stayed a named builder, and why
 
 - `bonus_kinds` (`compare.boost_columns`): a comparison's bonus columns are named from every
   row's bonuses at once (a kind of bonus, split by its condition, and by the list it sits in only
@@ -107,24 +161,51 @@ What stayed a named builder, and why:
 - The bonus rows themselves (`detail: boost_rows`, which is `boosts.by_entity`): a tag is one row
   per item and skill, so the item's bonus sentences for that skill are read from the rule's
   output. A tag naming one bonus row each would let the rows come from the tags too.
+- `tag_sources` and `tag_uses` (row details of Found in and Used in): which of an item's sources
+  or uses belong to the bank tag's skill or system is read from the item's own page
+  (`server.api_item_guide`, `server.api_item_uses`) and the thing's owner (`compare.belongs`).
+  The tags do not hold the item page's ways, levels and chances, so each Found in or Used in
+  column is a builder over those (`source_level`, `use_level`, `source_count`, `use_count`,
+  `source_list`, `use_list`, `best_chance`, `sells_for`, `source_ways`, `use_ways`).
+- The by-kind sections read `categories.main_kinds`: an item's kind is the first of its item
+  categories in the Item categories page's order, a procedure over the categories, not a tag.
+  The families it looks at, the "Other items" section and the "no source there" section are
+  declared in the definition.
+- The by-source view (`compare.by_source`) is one procedure over every row's sources, named by
+  `by_source: true`.
+- The skill-table builders read the thing's page (`server.api_object`) through `tables.cell`,
+  and the quest builders call `m2db/quests.py`: the figures (requirements worded as sentences,
+  stats, effects, what a quest gates) are not in the tags.
+- A table's key, title and noun come from `overviews.TYPE_LISTS`, which the list pages share.
 """
 
 MIGRATION = """\
-## Migration order still to do
+## Migration status
 
-1. Found in and Used in: categories and comparisons from `found_in` / `used_in` (the tags
-   already match the categories exactly; `compare.relation_groups` then needs its per-item
-   sources and uses as builders).
-2. Skill tables and quests (`tables.TABLES`, `quests.table`): rows by `owned_by` or
-   `unlocked_by.level` on the owning skill, columns as builders over `api_object`.
-3. The lists a group's page shows (`reverse.CONTAINS`): the `parent.*`, slot, element, ammo and
-   heist relations, one definition per container and key.
-4. The remaining category families (`in_category`), then `categories.build` itself as
+Done, each with an export identical to the one before (`m2db.exportdiff`):
+
+1. Boosts: the skill page's table, the categories and the comparisons from `boosts`.
+2. Found in and Used in: categories, item tags and comparisons from `found_in` / `used_in`.
+3. Skill tables and quests (`views.TABLES`, `views.QUESTS`): rows from `type`, `owned_by`,
+   `unlocked_by.level` and `listed_by`, columns from the shared builders.
+
+Left, in this order:
+
+1. The lists a group's page shows (`reverse.CONTAINS`): the `parent.*`, slot, element, ammo and
+   heist relations, one definition per container and key. With them, the site's `tableLists`
+   (`site/src/lib/reverse.ts`) and `ownTable` (`Contains.astro`), which find a table's rows that
+   name a page's thing by scanning `tables.json` cells: the cells name things the tags do not
+   all hold yet (a prayer's "Used up on", a spell's attack), so the mapping stays in the site.
+2. The remaining category families (`in_category`), then `categories.build` itself as
    definitions, so `in_category` stops being a copy of its output.
-5. The by-level table (`server.api_skill_progression`): rows from `unlocked_by.level` and
+3. The by-level table (`server.api_skill_progression`): rows from `unlocked_by.level` and
    `owned_by`, its criteria from the `unlocked_by.*` lists.
-6. The comparison stat families (`compare.equipment_groups`, `monster_group`, `food_group`),
+4. The comparison stat families (`compare.equipment_groups`, `monster_group`, `food_group`),
    which need the combat `stat` tags first.
+
+Two builds of the same game data give the same database and the same export, whatever Python's
+string hashing (`tests/test_determinism.py`; its docstring gives the commands that check the
+export too), so a baseline for `m2db.exportdiff` can be taken at any time.
 """
 
 MISFITS = """\
@@ -167,7 +248,15 @@ def render(con):
                  r["origin"], f"{counts.get(r['rel'], 0):,}", r["basis"]]
         out.append("| " + " | ".join(str(c).replace("|", "\\|") for c in cells) + " |")
     out.append("")
-    out.append(DEFINITIONS.replace("{boosts}", json.dumps(views.BOOSTS, indent=2, ensure_ascii=False)))
+    shown = lambda d: json.dumps(d, indent=2, ensure_ascii=False)
+    listed = "\n".join(f"- `{d['key']}`: " + "; ".join(d.get("feeds") or [
+        f"the {d['key']} table on the {d['type']} list page and its skill's page (tables.render)"])
+        for d in views.DEFINITIONS)
+    text = DEFINITIONS.replace("{list}", listed)
+    for key, d in (("boosts", views.BOOSTS), ("found_in", views.FOUND_IN), ("prayers", views.PRAYERS),
+                   ("distractions", views.DISTRACTIONS), ("quests", views.QUESTS), ("techniques", views.EXAMPLE_TABLE)):
+        text = text.replace("{" + key + "}", shown(d))
+    out.append(text)
     out.append(MIGRATION)
     out.append(MISFITS)
     return "\n".join(out)

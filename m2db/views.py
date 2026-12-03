@@ -217,6 +217,20 @@ QUESTS = {
 # The skill tables, in the order they are drawn; the quest table comes after them.
 TABLES = [PRAYERS, SPELLS, IMBUEMENTS, DISTRACTIONS, HEIST_BONUSES, TOOLBELT_SLOTS]
 
+# Not drawn anywhere: an example of a new table that needs no code, its rows from the tags and its
+# columns existing builders. Adding it to TABLES would put it on the Agility page and the Agility
+# techniques list page. docs/tags.md shows it; tests/test_definitions.py draws it.
+EXAMPLE_TABLE = {
+    "key": "agility-techniques", "type": "AgilityTechnique", "owner": "MelvorBase:Agility", "basis": "criteria",
+    "rows": {"rel": "type", "target_text": "AgilityTechnique", "in_game": 1,
+             "and": [{"rel": "owned_by", "target_entity": "MelvorBase:Agility"}]},
+    "columns": [
+        {"key": "criteria", "label": "Unlock criteria", "builder": "criteria"},
+        {"key": "cap", "label": "Level cap", "builder": "fact", "args": {"key": "LevelCap"}},
+        {"key": "bonuses", "label": "Bonuses", "builder": "bonuses"},
+    ],
+}
+
 
 # --- Row details ---------------------------------------------------------------------------------
 def boost_rows(q):
