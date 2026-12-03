@@ -13,17 +13,39 @@ export interface CompareColumn {
 }
 export interface CompareColumnGroup { key: string; label: string; bonus?: string }
 export interface CompareNeed { key: string; entity: string; name: string; level: number; or: boolean }
-export interface CompareRow { thing: CompareThing; needs: CompareNeed[]; cells: Record<string, CompareCell>; picks: Record<string, string[]> }
+export interface CompareRow {
+  thing: CompareThing; needs: CompareNeed[]; cells: Record<string, CompareCell>; picks: Record<string, string[]>;
+  /** Found in and Used in: the row's section (a family of kinds, "other" or "unsourced") and its kind (an item category key). */
+  section?: string; kind?: string | null;
+}
+/** A section of a Found in or Used in comparison: a family of kinds of item with a group per kind, the
+ *  items in none of them ("other"), or the items tagged with no source or use there ("unsourced"). */
+export interface CompareSection { key: string; label: string; short: string; count: number; groups: { key: string; label: string; path: string; count: number }[] }
+/** The rows of a Found in comparison by where they come from: a section per place (or per source), its sources, their items. */
+export interface BySourceRow { thing: CompareThing; parts: Part[]; v: number | null }
+export interface BySource {
+  places: boolean; sources: number; rows: number;
+  sections: { key: string; thing: CompareThing; sources: { thing: CompareThing; level: number | null; rows: BySourceRow[] }[] }[];
+}
 export interface ComparePick { key: string; label: string; options: { value: string; label: string; count: number }[] }
 export interface CompareGroup {
   key: string; path: string; family: string; family_label: string; label: string; description: string; basis: string;
   thing: CompareThing | null; category_key: string | null; count: number; columns: CompareColumn[]; column_groups: CompareColumnGroup[];
   picks: ComparePick[]; needs: { key: string; entity: string; name: string }[]; rows: CompareRow[];
   /** The skill or system a Boosts comparison is about, and the note that replaces the general one. */
-  skill?: string; skill_name?: string; note?: string;
+  skill?: string; skill_name?: string; note?: string | null;
   /** Found in and Used in: how many items have no source (or no use) in the tag's skill or system. */
   unmatched?: number;
+  /** Found in and Used in: the sections in page order, and the rule that puts an item in one. */
+  sections?: CompareSection[]; kind_note?: string | null;
+  /** Found in and Used in: the skill or system the bank tag names. */
+  tag_name?: string;
+  /** Found in: the same rows by where they come from, where most sources give more than one item. */
+  by_source?: BySource | null;
 }
+export const UNSOURCED = 'unsourced';
+/** The address of a Found in comparison grouped by where its items come from. */
+export const bySourcePath = (g: CompareGroup): string => g.path + '/by-source';
 export interface CompareData { families: { key: string; label: string; blurb: string }[]; groups: CompareGroup[]; note: string }
 
 const EMPTY: CompareData = { families: [], groups: [], note: '' };

@@ -12,7 +12,8 @@ that skill, each figure as the item's bonus sentence writes it (boost_groups).
 So are the items of one Found in or Used in category (relation_groups): what each sells for,
 and the level, sources, uses and chances of the skill or system that gives it or uses it up,
 read from the item's own page, with a line for each of those sources or uses (the first few,
-then how many more).
+then how many more). Their rows come in sections by kind of item (kind_sections), and a Found in
+comparison can list the same rows by where they come from (by_source).
 
 `build(q, item_tags)` takes the database helper from m2db.server and, optionally, the item
 categories from categories.of_items (for the recipe-category pick list).
@@ -23,7 +24,7 @@ import copy
 import json
 import re
 
-from . import boosts, combat, labels, tables
+from . import boosts, categories, combat, labels, tables
 from .categories import USES, kebab
 
 # A group's columns shown before the reader picks others: those at least half its rows state,
@@ -553,8 +554,101 @@ def lines_cell(lines, limit=tables.SOURCE_LINES):
             "lines": lines[:limit], **({"more": more} if more > 0 else {})}
 
 
-def relation_groups(q, item_tags, guide, uses):
-    """One comparison per Found in and per Used in category: a row per item in it.
+def tail_parts(parts, uids):
+    """What a source line says after the source (and the place it names): "8.1% per kill"."""
+    at = max((i for i, p in enumerate(parts) if p.get("uid") in uids), default=-1)
+    rest = [dict(p) for p in parts[at + 1:]]
+    if rest and rest[0].get("uid") is None:
+        rest[0]["t"] = rest[0]["t"].lstrip(", ")
+    return [p for p in rest if p["t"]]
+
+
+OTHER_KIND = "other"
+UNSOURCED = "unsourced"
+
+
+def kind_sections(rows, kinds, found, name):
+    """The sections of a Found in or Used in comparison, in page order: a section per family of
+    kinds (categories.KIND_FAMILIES, in the Item categories page's order) holding a group per
+    kind of item (categories.main_kinds), then the items in none of them, then the items tagged
+    with no source (or use) there. Each row names its section, and its kind where it has one."""
+    families, order = {}, {}
+    for r in rows:
+        if r["section"] in (OTHER_KIND, UNSOURCED):
+            continue
+        k = kinds[r["thing"]["uid"]]
+        fam = families.setdefault(k["family"], {"key": k["family"], "label": k["family_label"], "groups": {}})
+        grp = fam["groups"].setdefault(k["key"], {"key": k["key"], "label": k["label"], "path": k["path"], "count": 0})
+        grp["count"] += 1
+        order[k["key"]] = k["order"]
+        order[k["family"]] = min(order.get(k["family"], k["order"]), k["order"])
+    out = []
+    for fam in sorted(families.values(), key=lambda f: order[f["key"]]):
+        fam["groups"] = sorted(fam["groups"].values(), key=lambda g: order[g["key"]])
+        out.append(fam)
+    out.append({"key": OTHER_KIND, "label": "Other items", "groups": []})
+    out.append({"key": UNSOURCED, "groups": [], "short": f"No {name} source" if found else f"No {name} use",
+                "label": f"Tagged as found in {name}, with no {name} source in the game's data" if found
+                else f"Tagged as used in {name}, with no {name} use in the game's data"})
+    for s in out:
+        s["count"] = sum(1 for r in rows if r["section"] == s["key"])
+        s.setdefault("short", s["label"])   # the section's name in the contents list
+    return [s for s in out if s["count"]]
+
+
+def by_source(pairs):
+    """The same rows by where they come from: each source with the items it gives, under the
+    places it is in (a combat area or dungeon) where the sources have places; a source with no
+    place of its own (a dungeon's completion reward) is its own place. None where most sources
+    give one item each, since that view would repeat the comparison.
+
+    pairs: [(item summary, way key, option)], one per item and source.
+    """
+    from .server import headline_parts
+    per_source = {}
+    for item, way, o in pairs:
+        per_source.setdefault(o["source"]["uid"], []).append((item, way, o))
+    if not per_source or sum(1 for v in per_source.values() if len(v) > 1) * 2 < len(per_source):
+        return None
+    places = any(o["locations"] for _, _, o in pairs)
+    place_of = {}   # place uid -> {thing, sources: {source uid: entry}}
+    loose = {}      # where no source has a place: source uid -> entry
+
+    def entry(o):
+        return {"thing": slim(o["source"]), "level": o["level"], "rows": []}
+
+    for uid, got in per_source.items():
+        o = got[0][2]
+        homes = [slim(l) for l in o["locations"]] if places else []
+        if places and not homes:
+            homes = [slim(o["source"])]   # a dungeon's own reward: the dungeon is the place, with its monsters
+        for item, way, opt in got:
+            parts = headline_parts(way, opt)
+            tail = slim_parts(tail_parts(parts, {opt["source"]["uid"]} | {l["uid"] for l in opt["locations"]}))
+            row = {"thing": slim(item), "parts": tail, "v": opt["chance_estimate"]}
+            for home in homes or [None]:
+                box = place_of.setdefault(home["uid"], {"thing": home, "sources": {}})["sources"] if home else loose
+                box.setdefault(uid, entry(opt))["rows"].append(dict(row))
+    by_name = lambda t: (t["name"].lower(), t["uid"])
+
+    def finish(src):   # best chance first, as the item page orders sources
+        src["rows"].sort(key=lambda r: (-(r["v"] or 0), r["thing"]["name"].lower()))
+        return src
+
+    sections = []
+    for p in sorted(place_of.values(), key=lambda p: by_name(p["thing"])):
+        own = p["thing"]["uid"]
+        srcs = sorted(p["sources"].values(), key=lambda s: (s["thing"]["uid"] != own, by_name(s["thing"])))
+        sections.append({"key": f"place-{own}", "thing": p["thing"], "sources": [finish(s) for s in srcs]})
+    for s in sorted(loose.values(), key=lambda s: by_name(s["thing"])):
+        sections.append({"key": f"source-{s['thing']['uid']}", "thing": s["thing"], "sources": [finish(s)]})
+    return {"places": places, "sections": sections,
+            "sources": len(per_source), "rows": sum(len(s["rows"]) for x in sections for s in x["sources"])}
+
+
+def relation_groups(q, item_tags, guide, uses, kinds):
+    """One comparison per Found in and per Used in category: a row per item in it, in sections
+    by kind of item (kinds: categories.main_kinds).
 
     Returns (groups, unmatched): unmatched is {category key: [item names]} for the items the game
     tags with a skill or system that none of their sources (or uses) belongs to.
@@ -599,26 +693,28 @@ def relation_groups(q, item_tags, guide, uses):
                      "short": "Sells for", "group": None, "format": None, "thing": None}
         level_col = {"key": "level", "kind": "number", "label": f"{name} level", "short": f"{name} level",
                      "group": None, "format": None, "thing": None}
-        count_col = {"key": "sources" if found else "uses", "kind": "number", "label": "Sources" if found else "Uses",
-                     "short": "Sources" if found else "Uses", "group": None, "format": None, "thing": None}
+        count_label = "Number of sources" if found else "Number of uses"
+        count_col = {"key": "sources" if found else "uses", "kind": "number", "label": count_label,
+                     "short": count_label, "group": None, "format": None, "thing": None}
         chance_col = {"key": "best-chance", "kind": "number", "label": "Best chance", "short": "Best chance",
                       "group": None, "format": None, "thing": None}
         list_label = f"{name} sources" if found else f"{name} uses"
         list_col = {"key": "source-list" if found else "use-list", "kind": "lines", "label": list_label,
                     "short": list_label, "group": None, "format": None, "thing": None}
-        columns = {"level": level_col, count_col["key"]: count_col, list_col["key"]: list_col}
+        # Shown at first: the level, the list and the sale value. The count and the best chance
+        # restate the list; they stay in the column picker and the sort.
+        columns = {"level": level_col, list_col["key"]: list_col, "sells-for": sells_col, count_col["key"]: count_col}
         if found:
             columns["best-chance"] = chance_col
-        columns["sells-for"] = sells_col
         if found:
             g = Group(key, "found", "Found in by skill", "Items found in " + name,
-                      f"Items the game tags as found in {name}, with how {name} gives each and what each sells for.",
+                      f"Items the game tags as found in {name}, by kind, with where {name} gives each one.",
                       "the item has this bank tag with IsProduct set", tag["thing"], category_key=key)
         else:
             g = Group(key, "used", "Used in by skill", "Items used in " + name,
-                      f"Items the game tags as used in {name}, with how {name} uses each up and what each sells for.",
+                      f"Items the game tags as used in {name}, by kind, with what in {name} uses each one up.",
                       "the item has this bank tag with IsIngredient set", tag["thing"], category_key=key)
-        missing = []
+        missing, pairs = [], []
         for uid in c["uids"]:
             it = items[uid]
             cells, ways = {}, []
@@ -632,6 +728,11 @@ def relation_groups(q, item_tags, guide, uses):
                 chances = [o["chance_estimate"] for grp, o in opts if grp["key"] in CHANCE_WAYS and o["chance_estimate"] is not None]
                 count = len({o["source"]["uid"] for _, o in opts})
                 lines = source_lines(opts)
+                listed = set()
+                for grp, o in opts:   # a source listed under more than one way counts once
+                    if o["source"]["uid"] not in listed:
+                        listed.add(o["source"]["uid"])
+                        pairs.append((it, grp["key"], o))
                 for grp, _ in opts:
                     if grp["label"] not in ways:
                         ways.append(grp["label"])
@@ -651,28 +752,35 @@ def relation_groups(q, item_tags, guide, uses):
             if count:
                 cells[count_col["key"]] = {"v": count, "t": number_text(count)}
                 cells[list_col["key"]] = lines_cell(lines)
+                section, kind = (kinds[uid]["family"], kinds[uid]["key"]) if uid in kinds else (OTHER_KIND, None)
             else:
                 missing.append(it["name"])
-            g.rows.append({"thing": slim(it), "needs": [], "cells": cells,
+                section, kind = UNSOURCED, None
+            g.rows.append({"thing": slim(it), "needs": [], "cells": cells, "section": section, "kind": kind,
                            "picks": {"way": [kebab(w) for w in ways]}, "pick_labels": {"way": ways}})
-        # The note names the figures this comparison has, and says how many items have none.
-        figures = [col["label"] for col in ((level_col, count_col, chance_col) if found else (level_col, count_col))
-                   if any(col["key"] in r["cells"] for r in g.rows)] or [count_col["label"]]
+        # The note names the figures this comparison has and where they are read from.
+        figures = [col["label"] for col in ((level_col, list_col, count_col, chance_col) if found else (level_col, list_col, count_col))
+                   if any(col["key"] in r["cells"] for r in g.rows)] or [list_col["label"]]
         many = len(figures) > 1
         read_from = f"the item's sources in {name}" if found else f"the things in {name} that use the item up"
         note = (f"Every figure is the one in the game's data. Sells for is the item's sale value. "
                 f"{words_list(figures)} {'are' if many else 'is'} read from {read_from}, as the item's own page lists them. "
                 "A blank cell is a figure the data does not state.")
-        if missing:
-            one = len(missing) == 1
-            gap = f"no source in {name}" if found else f"nothing in {name} that uses {'it' if one else 'them'} up"
-            note += (f" {len(missing):,} {'item has' if one else 'items have'} {gap} in the game's data, "
-                     f"so {'its' if one else 'their'} {words_list(figures)} {'cells are' if many else 'cell is'} blank.")
-        g.data.update(note=note, unmatched=len(missing))
+        kind_note = ("Each item is listed once, under its kind: the first of its item categories in the order of the "
+                     f"Item categories page, from {words_list(categories.FAMILY_LABEL[f] for f in categories.KIND_FAMILIES)}. "
+                     "A subgroup counts as its parent. Other items are in none of these.")
+        if len(missing) == len(g.rows):   # nothing there gives (or uses) any of them: no figures, no kinds
+            g.data["description"] = f"Items the game tags as {'found' if found else 'used'} in {name}."
+            note = kind_note = None
+        g.data.update(note=note, kind_note=kind_note, unmatched=len(missing), tag_name=name,
+                      sections=kind_sections(g.rows, kinds, found, name))
+        if found:
+            g.data["by_source"] = by_source(pairs)
         unmatched[key] = missing
         pick_label = "Given by" if found else "Used as"
         none_label = f"No source in {name}" if found else f"No use in {name}"
-        out.append(g.finish(columns, [], [], defaults=lambda col: True, picks=(("way", pick_label, none_label),)))
+        out.append(g.finish(columns, [], [], defaults=lambda col: col["key"] not in (count_col["key"], "best-chance"),
+                            picks=(("way", pick_label, none_label),)))
     return out, unmatched
 
 
@@ -695,11 +803,12 @@ FAMILIES = [
 ]
 
 
-def build(q, item_tags=None, guide=None, uses=None):
+def build(q, item_tags=None, guide=None, uses=None, kinds=None):
     """{"families": [...], "groups": [...], "note": ...}. Each group: columns, pick lists and rows.
 
     guide and uses are server.api_item_guide and server.api_item_uses (the item page's sources
-    and uses), for the Found in and Used in comparisons; they need item_tags too.
+    and uses), and kinds is categories.main_kinds, for the Found in and Used in comparisons;
+    they need item_tags too.
     """
     look = Lookup(q)
     groups = equipment_groups(q, look, item_tags) + [monster_group(q, look), food_group(q, look, item_tags)]
@@ -707,7 +816,9 @@ def build(q, item_tags=None, guide=None, uses=None):
         if guide is None or uses is None:
             from . import server
             guide, uses = guide or server.api_item_guide, uses or server.api_item_uses
-        groups += relation_groups(q, item_tags, guide, uses)[0]
+        if kinds is None:
+            raise ValueError("the Found in and Used in comparisons need kinds (categories.main_kinds)")
+        groups += relation_groups(q, item_tags, guide, uses, kinds)[0]
     groups += boost_groups(q)
     return {"families": [{"key": k, "label": label, "blurb": blurb} for k, label, blurb in FAMILIES],
             "groups": groups, "note": NOTE}

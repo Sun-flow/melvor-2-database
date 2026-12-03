@@ -25,8 +25,12 @@ Done: the compare tool has "Found in by skill" and "Used in by skill" families, 
 per Found in or Used in category, holding its items (`m2db/compare.py`, `relation_groups`): what
 each item sells for, and the lowest level, the number of sources (or uses) and, for chance-based
 sources, the best chance in that skill or system, read from the item's own page. An item tagged
-with a skill that none of its sources or uses belongs to keeps blank cells, and the comparison
-says how many such items it has. Each Found in and Used in category links to its comparison.
+with a skill that none of its sources or uses belongs to is listed in a last section of its own.
+Each Found in and Used in category links to its comparison. The rows come in sections by kind
+of item (`categories.main_kinds`: an item's first category, in the categories page's order,
+among the slot, toolbelt, recipe group, potion, "what an item does" and "by kind" families),
+and where most sources give more than one of the items, a second page lists them by where they
+come from (`compare.by_source`, `/compare/found-<skill>/by-source/`).
 
 Done: the combat skills have items too. The game aims every combat bonus at Combat; a bonus
 also counts for the combat skill its own data names (`m2db/boosts.py`, `names_of`): the level it

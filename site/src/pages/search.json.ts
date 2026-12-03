@@ -3,7 +3,7 @@
 // the build stops when one is not (astro.config.mjs).
 import type { APIRoute } from 'astro';
 import { bonuses, categoryTitle, index, itemCategories, readJson, skills, typeLabel } from '../lib/data';
-import { compareGroups } from '../lib/compare';
+import { bySourcePath, compareGroups } from '../lib/compare';
 
 // The pages that are not a thing, a skill, a bonus or a category: path and title.
 const PAGES = [
@@ -26,6 +26,9 @@ export const GET: APIRoute = () => {
     { key: 'items', title: 'Items' }, { key: 'monsters', title: 'Monsters' },
     ...readJson<{ key: string; title: string }[]>('lists.json'),
   ].map((l) => ({ n: l.title, k: 'List', p: l.key, f: 1 }));
-  const compares = compareGroups().map((g) => ({ n: g.label + ' comparison', k: 'Comparison', p: g.path, e: g.family_label }));
+  const compares = compareGroups().flatMap((g) => [
+    { n: g.label + ' comparison', k: 'Comparison', p: g.path, e: g.family_label },
+    ...(g.by_source ? [{ n: g.label + ' by where they come from', k: 'Comparison', p: bySourcePath(g), e: g.family_label }] : []),
+  ]);
   return new Response(JSON.stringify([...places, ...pages, ...lists, ...compares, ...boosts, ...groups, ...things]), { headers: { 'Content-Type': 'application/json' } });
 };

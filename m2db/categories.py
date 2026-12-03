@@ -342,6 +342,34 @@ def build(q):
             "note": "The grouping is the explorer's. Each item is in a category because of a field of its own data, or of the recipes and actions that make, give or use it."}
 
 
+# The families that say what an item is, as the Found in and Used in comparisons group their
+# items. The others group items by skill (Found in, Used in, Boosts) or by a finer mark (set,
+# weapon type, element, ammo type, recipe category, name).
+KIND_FAMILIES = ("slot", "toolbelt", "made", "potion", "use", "kind")
+
+
+def main_kinds(result):
+    """{item uid: its kind}: the first of the item's categories (the ones its page shows) in
+    the Item categories page's order, among KIND_FAMILIES, a subgroup counted as its parent.
+    An item in none of them is left out. A kind: {key, label, path, family, family_label, order},
+    order being the category's place on that page."""
+    order = {c["key"]: i for i, c in enumerate(result["categories"])}
+    by_key = {c["key"]: c for c in result["categories"]}
+    out = {}
+    for uid, tags in of_items(result).items():
+        best = None
+        for t in tags:
+            if t["family"] not in KIND_FAMILIES:
+                continue
+            c = by_key[t["key"]]
+            top = by_key.get((c.get("parent") or {}).get("key")) or c
+            if best is None or order[top["key"]] < order[best["key"]]:
+                best = top
+        if best:
+            out[uid] = dict({k: best[k] for k in ("key", "label", "path", "family", "family_label")}, order=order[best["key"]])
+    return out
+
+
 def of_items(result):
     """{item uid: [the categories it is in]} from a build() result."""
     found = {}

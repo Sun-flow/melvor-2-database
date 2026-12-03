@@ -112,11 +112,11 @@
   .nav-link:hover { color: var(--body); background: var(--thead); text-decoration: none; }
   .nav-link[aria-current="page"] { color: var(--body); background: var(--link-bg); }
   .switch { display: inline-flex; border: 1px solid var(--control); border-radius: 5px; overflow: hidden; }
-  .switch button { background: transparent; color: var(--muted); padding: 0 0.65rem; white-space: nowrap; cursor: pointer; font: inherit; }
-  .switch button + button { border-left: 1px solid var(--control); }
-  .switch button:hover { color: var(--body); background: var(--thead); }
-  .switch button[aria-pressed="true"] { background: var(--link-bg); color: var(--body); font-weight: 600; }
-  .switch button:focus-visible { outline-offset: -2px; }
+  .switch button, .switch a { background: transparent; color: var(--muted); padding: 0 0.65rem; white-space: nowrap; cursor: pointer; font: inherit; }
+  .switch button + button, .switch a + a { border-left: 1px solid var(--control); }
+  .switch button:hover, .switch a:hover { color: var(--body); background: var(--thead); text-decoration: none; }
+  .switch button[aria-pressed="true"], .switch a[aria-current="page"] { background: var(--link-bg); color: var(--body); font-weight: 600; }
+  .switch button:focus-visible, .switch a:focus-visible { outline-offset: -2px; }
 
   /* Search results under the search box */
   .results { position: absolute; left: 0; right: 0; top: calc(100% + 3px); max-height: 70vh; overflow: auto; z-index: 30;
