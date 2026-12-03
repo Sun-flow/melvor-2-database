@@ -152,7 +152,8 @@
   .dt td:empty, .dt td.blank { display: none; }
   .dt tr[hidden] { display: none; }
   /* A subgroup's row, indented under its parent's: the card on a phone, the first cell on wider screens. */
-  .dt tr.sub-row { margin-left: 1.25rem; }
+  .dt tr.sub-row { margin-left: 1.75rem; border-left: 3px solid var(--control); }
+  .dt tr.sub-row td.lead::before { content: "↳"; margin-right: 0.4rem; font-size: 1rem; color: var(--muted); }
   @media (min-width: 48rem) {
     .dt thead { position: static; width: auto; height: auto; clip-path: none; display: table-header-group; }
     .dt tr { display: table-row; border: 0; border-radius: 0; padding: 0; margin: 0; background: none; }
@@ -162,8 +163,9 @@
     .dt td::before { content: none; }
     .dt tbody tr:hover { background: var(--hover); }
     .dt th.num { text-align: right; }
-    .dt tr.sub-row { margin-left: 0; }
-    .dt tr.sub-row td.lead { padding-left: 1.75rem; }
+    .dt tr.sub-row { margin-left: 0; border-left: 0; }
+    .dt tr.sub-row td.lead { padding-left: 2rem; }
+    .dt tr.sub-row td.lead::before { content: "↳"; }
   }
 
   /* A chance with its "how is this worked out" disclosure */

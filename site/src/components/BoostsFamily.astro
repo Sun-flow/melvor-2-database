@@ -1,6 +1,6 @@
 ---
-// Combat's boosts and its combat skills' boosts (m2db/boosts.py, parent_of): on Combat's, a line
-// saying it gathers theirs, with a link to each; on a combat skill's, a link up to Combat's.
+// Combat's boosts and its combat skills' boosts (m2db/boosts.py, parent_of): on Combat's, a link
+// to each combat skill's; on a combat skill's, a link up to Combat's. Links only, no sentences.
 // `to` is the page each link opens: the skill page's boosts table, the Boosts category or the
 // comparison. `links` false leaves out the list of combat skills (a page that lists them already).
 import { boostsCategoryOf, hrefSkill, href, itemCategories } from '../lib/data';
@@ -28,22 +28,16 @@ if (to === 'compare') {
     return { name: x?.skill_name || k.label, count: k.count, link: to === 'table' ? tableOf(k.skill) : href(k.path) };
   });
 }
-const name = boostsCategoryOf(entity)?.skill_name || entity.split(':').pop();
 ---
-{parent ? (
-  <p class="mb-3">Part of {parent.link ? <a href={parent.link}>{parent.name}'s boosts</a> : <span>{parent.name}'s boosts</span>}: every item here is also one of {parent.name}'s {num(parent.count)}.</p>
-) : null}
-{children.length ? (
-  <div class="mb-3">
-    <p>{name}'s boosts gather every combat skill's boosts and the generic combat boosts.{links ? ' By combat skill:' : ''}</p>
-    {links ? (
-      <ul class="plain tags mt-2" aria-label={'Boosts by combat skill'}>
-        {children.map((k) => (
-          <li>{k.link
-            ? <a href={k.link} class="tag tap">{k.name}<span class="t-label tabular-nums">{num(k.count)}</span></a>
-            : <span class="tag tap">{k.name}<span class="t-label tabular-nums">{num(k.count)}</span></span>}</li>
-        ))}
-      </ul>
-    ) : null}
+{parent || (children.length && links) ? (
+  <div class="mb-3 flex flex-wrap items-center gap-2">
+    {parent ? null : <span class="t-label">By combat skill</span>}
+    <ul class="plain tags" aria-label={parent ? 'Combat boosts' : 'Boosts by combat skill'}>
+      {(parent ? [{ ...parent, name: 'All ' + parent.name.toLowerCase() + ' boosts' }] : children).map((k) => (
+        <li>{k.link
+          ? <a href={k.link} class="tag tap">{k.name}<span class="t-label tabular-nums">{num(k.count)}</span></a>
+          : <span class="tag tap">{k.name}<span class="t-label tabular-nums">{num(k.count)}</span></span>}</li>
+      ))}
+    </ul>
   </div>
 ) : null}
