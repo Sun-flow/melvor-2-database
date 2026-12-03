@@ -159,6 +159,7 @@ These are the definitions so far:
 - `imbuements`: the imbuements table on the Imbuement list page and its skill's page (tables.render)
 - `distractions`: the distractions table on the ThievingDistraction list page and its skill's page (tables.render)
 - `heist-bonuses`: the heist-bonuses table on the ThievingHeistBonus list page and its skill's page (tables.render)
+- `agility-techniques`: the agility-techniques table on the AgilityTechnique list page and its skill's page (tables.render)
 - `toolbelt-slots`: the toolbelt-slots table on the ToolbeltSlot list page and its skill's page (tables.render)
 - `quests`: the quests table on the Quest list page and its skill's page (tables.render)
 
@@ -522,7 +523,7 @@ Quests system's own list, in its order. Each builder returns the table's cell:
 
 A new table whose columns are existing builders is a definition and nothing else: add it to
 `views.TABLES` (its type needs an entry in `overviews.TYPE_LISTS` for its list page). For
-example, Agility techniques (not on the site; `tests/test_definitions.py` draws it):
+example, Agility techniques (on the Agility page; `tests/test_definitions.py` checks it):
 
 ```json
 {

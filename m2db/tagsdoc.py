@@ -146,7 +146,7 @@ Quests system's own list, in its order. Each builder returns the table's cell:
 
 A new table whose columns are existing builders is a definition and nothing else: add it to
 `views.TABLES` (its type needs an entry in `overviews.TYPE_LISTS` for its list page). For
-example, Agility techniques (not on the site; `tests/test_definitions.py` draws it):
+example, Agility techniques (on the Agility page; `tests/test_definitions.py` checks it):
 
 ```json
 {techniques}

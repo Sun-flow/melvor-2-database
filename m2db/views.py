@@ -214,13 +214,9 @@ QUESTS = {
     "table": {"section": True, "standalone": True, "lead": quests.LEAD},
     "row_entity": False,
 }
-# The skill tables, in the order they are drawn; the quest table comes after them.
-TABLES = [PRAYERS, SPELLS, IMBUEMENTS, DISTRACTIONS, HEIST_BONUSES, TOOLBELT_SLOTS]
-
-# Not drawn anywhere: an example of a new table that needs no code, its rows from the tags and its
-# columns existing builders. Adding it to TABLES would put it on the Agility page and the Agility
-# techniques list page. docs/tags.md shows it; tests/test_definitions.py draws it.
-EXAMPLE_TABLE = {
+# Agility techniques: a table that needed no code, its rows from the tags and its columns existing
+# builders. docs/tags.md shows it as the example of adding a table.
+AGILITY_TECHNIQUES = {
     "key": "agility-techniques", "type": "AgilityTechnique", "owner": "MelvorBase:Agility", "basis": "criteria",
     "rows": {"rel": "type", "target_text": "AgilityTechnique", "in_game": 1,
              "and": [{"rel": "owned_by", "target_entity": "MelvorBase:Agility"}]},
@@ -230,6 +226,9 @@ EXAMPLE_TABLE = {
         {"key": "bonuses", "label": "Bonuses", "builder": "bonuses"},
     ],
 }
+EXAMPLE_TABLE = AGILITY_TECHNIQUES
+# The skill tables, in the order they are drawn; the quest table comes after them.
+TABLES = [PRAYERS, SPELLS, IMBUEMENTS, DISTRACTIONS, HEIST_BONUSES, AGILITY_TECHNIQUES, TOOLBELT_SLOTS]
 
 
 # --- Row details ---------------------------------------------------------------------------------
