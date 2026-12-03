@@ -116,17 +116,17 @@ const toc = [
                 data-sort-level={r.level != null ? String(r.level) : ''} data-sort-name={r.object.name.toLowerCase()}>
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
                 <td data-label="Unlock criteria"><ul class="plain">{r.criteria.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul></td>
-                <td data-label="Gives" class:list={[!r.products.length && 'blank']}>
+                <td data-label="Gives" class:list={[!r.products.length && 'blank']}><div>
                   {r.products.slice(0, GIVES).map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}
                   {r.products.length > GIVES ? (
                     <Fragment>, and {hrefUid(r.object.uid)
                       ? <a href={hrefUid(r.object.uid)}>{num(r.products.length - GIVES)} more</a>
                       : <span>{num(r.products.length - GIVES)} more</span>}</Fragment>
                   ) : null}
-                </td>
-                <td data-label="Uses" class:list={[!r.inputs.length && 'blank']}>
+                </div></td>
+                <td data-label="Uses" class:list={[!r.inputs.length && 'blank']}><div>
                   {r.inputs.map((x: any, i: number) => <Fragment>{i ? ', ' : ''}{num(x.quantity)} ×{' '}<Obj of={x.item} /></Fragment>)}
-                </td>
+                </div></td>
                 <td data-label="XP" class:list={['md:text-right md:tabular-nums', r.experience == null && 'blank']}>{r.experience != null ? num(r.experience) : ''}</td>
                 <td data-label="Time" class:list={['md:text-right md:tabular-nums', r.interval == null && !r.phases && 'blank']}>
                   {r.phases ? r.phases.map((p: any, i: number) => <Fragment>{i ? ', ' : ''}{(i ? p.label.toLowerCase() : p.label) + ' ' + secs(p.ms)}</Fragment>)
