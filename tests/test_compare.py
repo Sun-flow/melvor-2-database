@@ -16,7 +16,7 @@ class CompareTest(unittest.TestCase):
     def setUpClass(cls):
         server.DB_PATH = DB.replace(os.sep, "/")
         cls.cats = categories.build(server.q)
-        cls.data = compare.build(server.q, categories.of_items(cls.cats))
+        cls.data = compare.build(server.q, categories.of_items(cls.cats), kinds=categories.main_kinds(cls.cats))
         cls.by_key = {g["key"]: g for g in cls.data["groups"]}
         cls.raw = {r["uid"]: json.loads(r["json"]) for r in
                    server.q("SELECT uid, json FROM objects WHERE type IN ('Item', 'Enemy')")}
@@ -145,7 +145,7 @@ class CompareTest(unittest.TestCase):
                 elif c["kind"] == "bonus":
                     self.assertIn(c["bonus"], bonus_kinds)
                 else:
-                    self.assertIn(c["kind"], ("text", "number"), (g["key"], c["key"]))
+                    self.assertIn(c["kind"], ("text", "number", "lines"), (g["key"], c["key"]))
 
     def test_weapon_figures_and_levels_needed(self):
         sword = self.row("weapon-sword", "Copper Sword")
@@ -240,6 +240,21 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(self.by_key["boosts-magic"]["count"], 44)
         self.assertNotIn("skills", {c["key"] for c in self.by_key["boosts-magic"]["columns"]})
 
+    def test_the_combat_skills_comparisons_are_children_of_combats(self):
+        boosting = [g for g in self.data["groups"] if g["family"] == "boosts"]
+        self.assertEqual({g["skill_name"] for g in boosting if g["parent"]},
+                         {"Attack", "Strength", "Defence", "Ranged", "Magic", "Prayer"})
+        self.assertTrue(all(g["parent"]["key"] == "boosts-combat" for g in boosting if g["parent"]))
+        combat_g = self.by_key["boosts-combat"]
+        self.assertIsNone(combat_g["parent"])
+        self.assertEqual([(k["skill_name"], k["count"]) for k in combat_g["children"]],
+                         [("Attack", 9), ("Strength", 10), ("Defence", 2), ("Ranged", 18), ("Magic", 44), ("Prayer", 9)])
+        self.assertEqual([g["key"] for g in boosting if g["children"]], ["boosts-combat"])
+        rows = {r["thing"]["uid"] for r in combat_g["rows"]}
+        for g in boosting:
+            if g["parent"]:
+                self.assertLessEqual({r["thing"]["uid"] for r in g["rows"]}, rows, g["key"])
+
     # --- Items by the skill or system they are found in or used in ---
 
     def relation_groups(self):
@@ -292,6 +307,48 @@ class CompareTest(unittest.TestCase):
             self.assertEqual(r["cells"]["level"]["v"], level, key)
         self.assertEqual(self.row("used-cooking", "Lettuce")["cells"]["level"]["v"], 15)
 
+    def words(self, cell):
+        return ["".join(p["t"] for p in line) for line in cell["lines"]]
+
+    def test_a_found_in_row_lists_its_sources_in_that_skill(self):
+        # Combat: the monster, where it is fought and its chance per kill, as the item page words it.
+        sword = self.row("found-combat", "Adamant 2H Sword")["cells"]["source-list"]
+        self.assertEqual(self.words(sword), ["Wyvern in Dragon's Pass, 8.1% per kill",
+                                             "Dire Wolf in Towering Divide, 6.1% per kill"])
+        self.assertNotIn("more", sword)
+        self.assertTrue(all(line[0].get("uid") for line in sword["lines"]))
+        # A recipe skill: the recipe line with its level, the same words as the item page's headline.
+        orb = self.row("found-crafting", "Unpowered Orb")["cells"]["source-list"]
+        self.assertEqual(self.words(orb), ["Crafting level 5: Unpowered Orb from 3 × Molten Glass"])
+        # Only the sources in the comparison's skill: Thieving's lines name no recipe.
+        stolen = self.row("found-thieving", "Unpowered Orb")["cells"]["source-list"]
+        self.assertEqual(self.words(stolen), ["Thieving level 50: Archivist, 8.4% per action",
+                                              "Thieving level 17: Craftsman, 0.42% per action"])
+        # Past the limit: the first lines, then how many more.
+        bone = self.row("found-combat", "Bone")["cells"]
+        self.assertEqual(len(bone["source-list"]["lines"]), tables.SOURCE_LINES)
+        self.assertEqual(bone["source-list"]["more"], bone["sources"]["v"] - tables.SOURCE_LINES)
+        self.assertEqual(bone["source-list"]["v"], bone["sources"]["v"])
+        # The filter text holds every line, the ones past the limit too.
+        self.assertEqual(bone["source-list"]["t"].count(";"), bone["sources"]["v"] - 1)
+        # Tagged, but with no source there: no list.
+        self.assertNotIn("source-list", self.row("found-woodcutting", "Lettuce Seed")["cells"])
+        for g in self.relation_groups():
+            count, listed = ("sources", "source-list") if g["family"] == "found" else ("uses", "use-list")
+            for r in g["rows"]:
+                if count in r["cells"]:
+                    self.assertEqual(r["cells"][listed]["v"], r["cells"][count]["v"], (g["key"], r["thing"]["name"]))
+
+    def test_a_used_in_row_lists_what_uses_the_item_up_in_that_skill(self):
+        rune = self.row("used-runecrafting", "Air Rune")["cells"]
+        self.assertEqual(self.words(rune["use-list"]), ["Runecrafting level 45: Air Battlestaff",
+                                                        "Runecrafting level 35: Air Battlewand",
+                                                        "Runecrafting level 90: Air Fury Staff"])
+        self.assertEqual(rune["use-list"]["more"], rune["uses"]["v"] - 3)
+        self.assertNotIn("use-list", self.row("used-magic", "Air Rune")["cells"])
+        # A list column (the pages leave it out of the sort choices; its count column sorts).
+        self.assertEqual(next(c for c in self.by_key["found-combat"]["columns"] if c["key"] == "source-list")["kind"], "lines")
+
     def test_sells_for_is_the_items_own_sale_value(self):
         checked = 0
         for g in self.relation_groups():
@@ -305,7 +362,8 @@ class CompareTest(unittest.TestCase):
                 checked += 1
         self.assertGreater(checked, 3000)
         self.assertEqual(self.row("found-crafting", "Unpowered Orb")["cells"]["sells-for"]["t"], "9")
-        self.assertEqual(self.by_key["found-crafting"]["columns"][-1]["label"], "Sells for (Gold Pieces)")
+        sells = next(c for c in self.by_key["found-crafting"]["columns"] if c["key"] == "sells-for")
+        self.assertEqual(sells["label"], "Sells for (Gold Pieces)")
 
     def test_an_item_tagged_with_no_source_or_use_there_has_blank_cells(self):
         # The data's spells belong to Combat, so nothing in Magic uses a rune up.
@@ -322,6 +380,93 @@ class CompareTest(unittest.TestCase):
                 self.assertEqual(set(r["cells"]) - {"sells-for"}, set(), (g["key"], r["thing"]["name"]))
         self.assertEqual(self.by_key["used-magic"]["unmatched"], self.by_key["used-magic"]["count"])
         self.assertEqual(self.by_key["found-crafting"]["unmatched"], 0)
+
+    # --- Found in and Used in: sections by kind of item, and by where the items come from ---
+
+    def test_every_item_is_in_exactly_one_section_and_one_kind(self):
+        kinds = categories.main_kinds(self.cats)
+        for g in self.relation_groups():
+            sections = {s["key"]: s for s in g["sections"]}
+            self.assertEqual(sum(s["count"] for s in g["sections"]), g["count"], g["key"])
+            for s in g["sections"]:
+                self.assertEqual(s["count"], sum(1 for r in g["rows"] if r["section"] == s["key"]), (g["key"], s["key"]))
+                if s["groups"]:
+                    self.assertEqual(sum(k["count"] for k in s["groups"]), s["count"], (g["key"], s["key"]))
+            for r in g["rows"]:
+                self.assertIn(r["section"], sections, (g["key"], r["thing"]["name"]))
+                kind = kinds.get(r["thing"]["uid"])
+                if r["section"] == compare.UNSOURCED:
+                    self.assertIsNone(r["kind"])
+                elif kind:   # the item's kind, in the section of that kind's family
+                    self.assertEqual((r["section"], r["kind"]), (kind["family"], kind["key"]), (g["key"], r["thing"]["name"]))
+                else:
+                    self.assertEqual((r["section"], r["kind"]), (compare.OTHER_KIND, None), (g["key"], r["thing"]["name"]))
+
+    def test_the_unsourced_section_holds_exactly_the_items_with_no_source_or_use_there(self):
+        for g in self.relation_groups():
+            count = "sources" if g["family"] == "found" else "uses"
+            blank = {r["thing"]["uid"] for r in g["rows"] if count not in r["cells"]}
+            listed = {r["thing"]["uid"] for r in g["rows"] if r["section"] == compare.UNSOURCED}
+            self.assertEqual(listed, blank, g["key"])
+            if blank:
+                self.assertEqual(g["sections"][-1]["key"], compare.UNSOURCED, g["key"])
+        combat = self.by_key["found-combat"]["sections"][-1]
+        self.assertEqual((combat["count"], combat["label"]), (79, "Tagged as found in Combat, with no Combat source in the game's data"))
+        self.assertEqual(self.row("found-combat", "Abyssal Fragment")["section"], compare.UNSOURCED)
+        # Nothing in Magic uses an item up, so its page is that one section.
+        self.assertEqual([s["key"] for s in self.by_key["used-magic"]["sections"]], [compare.UNSOURCED])
+
+    def test_sections_follow_the_item_categories_page(self):
+        order = {c["key"]: i for i, c in enumerate(self.cats["categories"])}
+        families = [f for f, _, _ in categories.FAMILIES]
+        for g in self.relation_groups():
+            keys = [s["key"] for s in g["sections"]]
+            kinds = [k for k in keys if k not in (compare.OTHER_KIND, compare.UNSOURCED)]
+            self.assertEqual(kinds, sorted(kinds, key=families.index), g["key"])
+            self.assertEqual(keys[len(kinds):], [k for k in (compare.OTHER_KIND, compare.UNSOURCED) if k in keys], g["key"])
+            for s in g["sections"]:
+                ranks = [order[k["key"]] for k in s["groups"]]
+                self.assertEqual(ranks, sorted(ranks), (g["key"], s["key"]))
+        self.assertEqual([s["label"] for s in self.by_key["found-combat"]["sections"]][:5],
+                         ["Equipment by slot", "Toolbelt items by slot", "Made by recipe group", "By what an item does", "By kind"])
+
+    def test_an_items_section_is_its_first_kind_category(self):
+        sword = self.row("found-combat", "Adamant 2H Sword")
+        self.assertEqual((sword["section"], sword["kind"]), ("slot", "slot-weapon"))
+        bone = self.row("found-combat", "Bone")
+        self.assertEqual((bone["section"], bone["kind"]), ("use", "use-buriable-items"))
+        weapons = next(k for s in self.by_key["found-combat"]["sections"] for k in s["groups"] if k["key"] == "slot-weapon")
+        self.assertEqual((weapons["label"], weapons["path"]), ("Weapon", "category/slot-weapon"))
+
+    def test_the_count_and_best_chance_are_kept_but_not_shown_at_first(self):
+        cols = {c["key"]: c for c in self.by_key["found-combat"]["columns"]}
+        self.assertEqual([k for k, c in cols.items() if c["default"]], ["source-list", "sells-for"])
+        self.assertFalse(cols["sources"]["default"])
+        self.assertFalse(cols["best-chance"]["default"])
+        thieving = [c["key"] for c in self.by_key["found-thieving"]["columns"] if c["default"]]
+        self.assertEqual(thieving, ["level", "source-list", "sells-for"])
+
+    def test_by_source_lists_what_each_source_gives(self):
+        b = self.by_key["found-combat"]["by_source"]
+        self.assertTrue(b["places"])
+        place = next(s for s in b["sections"] if s["thing"]["name"] == "Dragon's Pass")
+        wyvern = next(s for s in place["sources"] if s["thing"]["name"] == "Wyvern")
+        sword = next(r for r in wyvern["rows"] if r["thing"]["name"] == "Adamant 2H Sword")
+        self.assertEqual("".join(p["t"] for p in sword["parts"]), "8.1% per kill")
+        chances = [r["v"] for r in wyvern["rows"]]
+        self.assertEqual(chances, sorted(chances, reverse=True))
+        # The same rows regrouped: every item and source of the comparison, under each place of the source.
+        rows = self.by_key["found-combat"]["rows"]
+        sword_sources = {s["thing"]["name"] for x in b["sections"] for s in x["sources"]
+                         for r in s["rows"] if r["thing"]["name"] == "Adamant 2H Sword"}
+        self.assertEqual(sword_sources, {"Wyvern", "Dire Wolf"})
+        pairs = {(r["thing"]["uid"], s["thing"]["uid"]) for x in b["sections"] for s in x["sources"] for r in s["rows"]}
+        self.assertEqual(len({p[0] for p in pairs}), sum(1 for r in rows if "sources" in r["cells"]))
+        # A source with no place of its own (a dungeon's reward) sits with the dungeon.
+        self.assertTrue(all(x["thing"] for x in b["sections"]))
+        # Offered only where most sources give more than one of the items.
+        self.assertIsNone(self.by_key["found-crafting"]["by_source"])
+        self.assertFalse(self.by_key["found-thieving"]["by_source"]["places"])
 
 
 if __name__ == "__main__":

@@ -316,6 +316,8 @@ How objects relate:
 | `entity_refs` | Every reference from an object to an entity. | 12,288 |
 | `unresolved_refs` | References that could not be matched to one object. | 144 |
 | `skill_links` | Worked-out links between skills. | 13,948 |
+| `relations` | The kinds of tag: label, target kind, unit, origin and basis of each. See [the tags table](tags.md). | 68 |
+| `tags` | One row per thing, relation and target: memberships the pages are made from, read from the tables above or from the explorer's rules. See [the tags table](tags.md). | 67,926 |
 
 Search:
 
@@ -623,6 +625,11 @@ Links between skills, worked out by the build. See
 | `detail` | A short description: the requirement, the bonus sentence, or where the item is spent. |
 | `derived_from_table` | The table the link was worked out from: `requirements`, `modifiers` or `item_uses`. |
 | `derived_from_id` | The `id` of the row in that table. |
+
+### `relations` and `tags`
+
+The tags table and its relations are described, with every relation, in
+[the tags table](tags.md).
 
 ### `objects_fts`
 

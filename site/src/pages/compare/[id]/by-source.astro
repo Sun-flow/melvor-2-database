@@ -1,0 +1,114 @@
+---
+// A Found in comparison by where its items come from: the same rows as the comparison page,
+// regrouped. Where the sources have places (Combat's areas and dungeons), a section per place
+// and a block per source in it; otherwise a section per source. Each block lists the items the
+// source gives, best chance first, with the chance as the item's page words it. An item with
+// three sources is under each of them.
+import Layout from '../../../layouts/Layout.astro';
+import Obj from '../../../components/Obj.astro';
+import Pic from '../../../components/Pic.astro';
+import Rich from '../../../components/Rich.astro';
+import GroupBy from '../../../components/GroupBy.astro';
+import { categoryTitle, href, hrefUid, imageOf, itemImageOf, itemCategories } from '../../../lib/data';
+import { compareGroups } from '../../../lib/compare';
+import { num, plural } from '../../../lib/format';
+
+export function getStaticPaths() {
+  return compareGroups().filter((g) => g.by_source).map((g) => ({ params: { id: g.path.split('/')[1] }, props: { key: g.key } }));
+}
+
+const { key } = Astro.props;
+const g = compareGroups().find((x) => x.key === key)!;
+const b = g.by_source!;
+const name = g.tag_name ?? g.label;
+const picture = g.thing && g.thing.uid != null ? imageOf(g.thing.uid) : null;
+const category = g.category_key ? itemCategories().categories.find((c) => c.key === g.category_key) ?? null : null;
+const intro = b.places
+  ? `Items the game tags as found in ${name}, by where they come from: each place, the sources there, and the items each one gives.`
+  : `Items the game tags as found in ${name}, by where they come from: each source and the items it gives.`;
+const sectionId = (k: string) => 'from-' + k;
+const toc = b.sections.map((s) => ({ id: sectionId(s.key), label: s.thing.name, count: num(s.sources.reduce((n, x) => n + x.rows.length, 0)) }));
+const textOf = (...names: string[]) => names.join(' ').toLowerCase();
+const chance = (r: { parts: any[]; v: number | null }) => (r.parts.length ? null : r.v != null && r.v >= 0.9995 ? 'Always' : '');
+---
+<Layout title={g.label + ' by where they come from'} current="compare" toc={toc}>
+  <p class="t-label"><a href={href('compare')}>Compare</a> · <a href={href('compare') + '#family-' + g.family}>{g.family_label}</a></p>
+  <div class="pagehead mt-1">
+    {picture ? <Pic image={picture} size={48} full class="pagehead-pic" /> : null}
+    <h1 class="t-title">{g.label}<span class="t-label ml-2">{plural(b.sources, 'source')}</span></h1>
+  </div>
+  <p class="mt-2">{intro}</p>
+  <GroupBy group={g} current="source" />
+
+  <div data-from class="mt-4">
+    <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+      <label class="t-label flex flex-col gap-1 min-w-0 max-w-full">Filter these {num(b.rows)}
+        <input type="search" data-from-filter class="field tap justify-start" />
+      </label>
+      <p class="t-label" role="status" aria-live="polite" data-from-status></p>
+    </div>
+
+    {b.sections.map((s) => (
+      <section aria-labelledby={sectionId(s.key)} class="mt-8" data-from-section>
+        <h2 id={sectionId(s.key)} tabindex="-1" class="t-section mb-3 md:scroll-mt-24"><Obj of={s.thing} icon /></h2>
+        {s.sources.map((src) => {
+          const own = b.places && src.thing.uid === s.thing.uid;
+          const level = src.level != null ? <span class="t-label ml-2">{name} level {num(src.level)}</span> : null;
+          return (
+            <div class="from-block" data-from-block>
+              {b.places ? (
+                <h3 class="from-head">{own ? <Fragment>Complete <Obj of={src.thing} /></Fragment> : <Obj of={src.thing} icon />}{level}</h3>
+              ) : level ? <p class="from-head">{level}</p> : null}
+              <ul class="plain from-list">
+                {src.rows.map((r) => {
+                  const to = r.thing.uid != null ? hrefUid(r.thing.uid) : null;
+                  const image = r.thing.uid != null ? itemImageOf(r.thing.uid) : null;
+                  const words = chance(r);
+                  return (
+                    <li data-text={textOf(r.thing.name, src.thing.name, s.thing.name)}>
+                      <span class="from-item">{image ? <Pic image={image} size={24} class="pic-inline" /> : null}{to ? <a href={to}>{r.thing.name}</a> : r.thing.name}</span>
+                      <span class="from-odds t-label">{words === null ? <Rich parts={r.parts} /> : words}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </section>
+    ))}
+  </div>
+
+  <details class="fold mt-8">
+    <summary class="tap">About these figures</summary>
+    <div class="body">
+      <p class="t-label">Every chance is the one the item's own page shows for that source. A source is listed once for each place the game's data puts it in.</p>
+      <p class="t-label mt-2">
+        {category ? <Fragment>The same items as the item category <a href={href(category.path)}>{categoryTitle(category)}</a>.</Fragment> : null}
+        <span data-view="data"> A row is here when {g.basis}, and the source belongs to {name}.</span>
+      </p>
+    </div>
+  </details>
+
+  <script>
+    import '../../../scripts/by-source.ts';
+  </script>
+</Layout>
+
+<style is:global>
+  .from-block { margin-top: 1rem; }
+  .from-block:first-of-type { margin-top: 0; }
+  .from-head { display: flex; flex-wrap: wrap; align-items: center; font-weight: 600; margin-bottom: 0.25rem; }
+  .from-list { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1.5rem; }
+  .from-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; min-height: 2.75rem; border-bottom: 1px solid var(--divider); }
+  .from-list li[hidden] { display: none; }
+  .from-item { min-width: 0; overflow-wrap: anywhere; }
+  .from-odds { white-space: nowrap; }
+  /* A place's or source's link is a full-height tap target on a phone. */
+  [data-from] h2 a, .from-head a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  @media (min-width: 48rem) {
+    [data-from] h2 a, .from-head a { min-height: 0; }
+    .from-list { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+    .from-list li { min-height: 2rem; }
+  }
+</style>

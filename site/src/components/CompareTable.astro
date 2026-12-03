@@ -5,20 +5,27 @@
 // under a two-row header (the game's stat categories over their stats, or a kind of bonus over
 // its conditions), in a box that scrolls
 // sideways when more columns are switched on than fit.
+// A Found in or Used in comparison comes in sections: a table per family of kinds of item, a
+// row group per kind, then the items tagged with no source or use there as a short list. The
+// sort orders the rows within each kind; the filter and pick lists work across every section.
 import Obj from './Obj.astro';
-import { bonusOfKey, href, hrefSkill } from '../lib/data';
-import { headerCells, sortChoices, type CompareGroup } from '../lib/compare';
+import Pic from './Pic.astro';
+import Rich from './Rich.astro';
+import { bonusOfKey, href, hrefSkill, hrefUid, itemImageOf } from '../lib/data';
+import { headerCells, sortChoices, UNSOURCED, type CompareGroup, type CompareRow } from '../lib/compare';
 import { num } from '../lib/format';
 
 interface Props { group: CompareGroup; noun: string }
 const { group, noun } = Astro.props;
 const CAP = 50;
-const capId = 'cmp-caption-' + group.key;
 const header = headerCells(group);
 const withNeeds = group.needs.length > 0;
 const offset = withNeeds ? 2 : 1;
 const at = new Map(group.columns.map((c, i) => [c.key, offset + i]));
-const wide = (kind: string) => kind === 'text';
+const wide = (kind: string) => kind === 'text' || kind === 'lines';
+// A list cell's "and N more" goes to the section of the item's page that lists every line.
+const moreHash = group.family === 'used' ? 'uses' : 'acquisition';
+const moreHref = (uid: number | null) => { const to = uid != null ? hrefUid(uid) : null; return to ? to + '#' + moreHash : null; };
 const grouped = header.flatMap((h) => (h.kind === 'group' ? h.columns : []));
 const span = grouped.length ? '2' : undefined;
 // A bonus column's heading links to its kind of bonus on the Bonuses pages.
@@ -32,19 +39,40 @@ for (const h of header) {
   else if (last && last.alone) last.columns.push(h.column);
   else pickSections.push({ label: 'Other', alone: true, columns: [h.column] });
 }
-const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kind === 'text').map((c) => r.cells[c.key]?.t || ''))]
+const rowText = (r: CompareRow) => [r.thing.name, ...(group.columns.filter((c) => wide(c.kind)).map((c) => r.cells[c.key]?.t || ''))]
   .join(' ').toLowerCase();
+const rowAttrs = (r: CompareRow) => Object.fromEntries([
+  ...Object.entries(r.picks).map(([k, v]) => ['data-p-' + k, v.join(' ')]),
+  ...r.needs.map((n) => ['data-n-' + n.key, String(n.level)]),
+]);
+
+// The tables: one for the whole group, or one per section, each with a row group per kind.
+const sectioned = !!group.sections;
+const sectionId = (key: string) => 'kind-' + key;
+type Body = { head: { key: string; label: string; path: string; count: number } | null; rows: CompareRow[] };
+const tables: { key: string | null; label: string; count: number; bodies: Body[] }[] = sectioned
+  ? group.sections!.filter((s) => s.key !== UNSOURCED).map((s) => {
+      const rows = group.rows.filter((r) => r.section === s.key);
+      return { key: s.key, label: s.label, count: s.count,
+        bodies: s.groups.length ? s.groups.map((g) => ({ head: g, rows: rows.filter((r) => r.kind === g.key) })) : [{ head: null, rows }] };
+    })
+  : [{ key: null, label: group.label, count: group.count, bodies: [{ head: null, rows: group.rows }] }];
+const unsourced = sectioned ? group.sections!.find((s) => s.key === UNSOURCED) ?? null : null;
+const unsourcedRows = unsourced ? group.rows.filter((r) => r.section === UNSOURCED) : [];
+const anyTable = tables.length > 0;
 ---
-<div class="cmp mt-4" data-compare data-cap={String(CAP)}>
+<div class="cmp mt-4" data-compare data-cap={String(CAP)} data-sectioned={sectioned ? '1' : undefined}>
   <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
-    <label class="t-label flex flex-col gap-1 min-w-0 max-w-full">Sort by
-      <select data-sort class="btn tap justify-start min-w-0 max-w-full">
-        <option value="">Name, A to Z</option>
-        {sortChoices(group).map((g) => (
-          <optgroup label={g.label}>{g.options.map((o) => <option value={o.value}>{o.label}</option>)}</optgroup>
-        ))}
-      </select>
-    </label>
+    {anyTable ? (
+      <label class="t-label flex flex-col gap-1 min-w-0 max-w-full">Sort by
+        <select data-sort class="btn tap justify-start min-w-0 max-w-full">
+          <option value="">Name, A to Z</option>
+          {sortChoices(group).map((g) => (
+            <optgroup label={g.label}>{g.options.map((o) => <option value={o.value}>{o.label}</option>)}</optgroup>
+          ))}
+        </select>
+      </label>
+    ) : null}
     <label class="t-label flex flex-col gap-1 min-w-0 max-w-full">Filter these {num(group.count)}
       <input type="search" data-filter class="field tap justify-start" />
     </label>
@@ -59,6 +87,7 @@ const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kin
     <p class="t-label" role="status" aria-live="polite" data-status></p>
   </div>
 
+  {anyTable ? (
   <details class="fold" data-controls hidden>
     <summary class="tap">Columns<span class="t-label" data-col-count></span></summary>
     <div class="body">
@@ -84,62 +113,108 @@ const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kin
       })}
     </div>
   </details>
+  ) : null}
 
   <p class="t-label mb-2" data-scroll-hint hidden>Scroll sideways to see more columns.</p>
-  <div class="cmp-scroll" role="region" aria-labelledby={capId} tabindex="0" data-scroll>
-    <table class="dt">
-      <caption id={capId} class="sr-only">{group.label}: figures of every {noun}, one column per figure</caption>
-      <thead>
-        <tr>
-          <th scope="col" rowspan={span} data-col="name">{noun === 'monster' ? 'Monster' : 'Item'}</th>
-          {withNeeds ? <th scope="col" rowspan={span} data-col="needs">Needs</th> : null}
-          {header.map((h) => {
-            const to = bonusHref(h.kind === 'group' ? h.bonus : h.column.bonus);
-            const label = h.kind === 'group' ? h.label : h.column.label;
-            return h.kind === 'group'
-              ? <th scope="colgroup" colspan={String(h.columns.length)} data-group={h.key} data-group-cols={h.columns.map((c) => c.key).join(' ')} class="grp">{to ? <a href={to}>{label}</a> : label}</th>
-              : <th scope="col" rowspan={span} data-col={h.column.key} class:list={[!wide(h.column.kind) && 'num']}>{to ? <a href={to}>{label}</a> : label}</th>;
-          })}
-        </tr>
-        {grouped.length ? (
-          <tr>
-            {grouped.map((c) => <th scope="col" data-col={c.key} class="num" title={c.label}>{c.short}</th>)}
-          </tr>
-        ) : null}
-      </thead>
-      <tbody>
-        {group.rows.map((r) => (
-          <tr data-text={rowText(r)} {...Object.fromEntries([
-            ...Object.entries(r.picks).map(([k, v]) => ['data-p-' + k, v.join(' ')]),
-            ...r.needs.map((n) => ['data-n-' + n.key, String(n.level)]),
-          ])}>
-            <td class="lead" data-label={noun === 'monster' ? 'Monster' : 'Item'}>
-              <Obj of={r.thing} icon />
-              {r.thing.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
-            </td>
-            {withNeeds ? (
-              <td class:list={['wide needs', !r.needs.length && 'blank']} data-label="Needs">{r.needs.length ? (
-                <span>{r.needs.map((n, i) => {
-                  const to = hrefSkill(n.entity);
-                  return <Fragment>{i ? ', ' : ''}<span class="whitespace-nowrap">{n.or ? 'or ' : ''}{to ? <a href={to}>{n.name}</a> : n.name}{' ' + num(n.level)}</span></Fragment>;
-                })}</span>
-              ) : null}</td>
+  {tables.map((t) => {
+    const capId = 'cmp-caption-' + group.key + (t.key ? '-' + t.key : '');
+    const table = (
+      <div class="cmp-scroll" role="region" aria-labelledby={capId} tabindex="0" data-scroll>
+        <table class="dt">
+          <caption id={capId} class="sr-only">{t.key ? t.label + ': ' + group.label : group.label + ': figures of every ' + noun + ', one column per figure'}</caption>
+          <thead>
+            <tr>
+              <th scope="col" rowspan={span} data-col="name">{noun === 'monster' ? 'Monster' : 'Item'}</th>
+              {withNeeds ? <th scope="col" rowspan={span} data-col="needs">Needs</th> : null}
+              {header.map((h) => {
+                const to = bonusHref(h.kind === 'group' ? h.bonus : h.column.bonus);
+                const label = h.kind === 'group' ? h.label : h.column.label;
+                return h.kind === 'group'
+                  ? <th scope="colgroup" colspan={String(h.columns.length)} data-group={h.key} data-group-cols={h.columns.map((c) => c.key).join(' ')} class="grp">{to ? <a href={to}>{label}</a> : label}</th>
+                  : <th scope="col" rowspan={span} data-col={h.column.key} class:list={[!wide(h.column.kind) && 'num']}>{to ? <a href={to}>{label}</a> : label}</th>;
+              })}
+            </tr>
+            {grouped.length ? (
+              <tr>
+                {grouped.map((c) => <th scope="col" data-col={c.key} class="num" title={c.label}>{c.short}</th>)}
+              </tr>
             ) : null}
-            {group.columns.map((c) => {
-              const cell = r.cells[c.key];
-              if (!cell) return <td></td>;
-              return wide(c.kind)
-                ? <td class="wide" data-label={c.label} data-v={String(cell.v)}><span>{cell.things
-                    ? cell.things.map((t, i) => <Fragment>{i ? ', ' : ''}<Obj of={t} /></Fragment>)
-                    : cell.t}</span></td>
-                : <td class="num fig" data-label={c.label} data-v={String(cell.v)}>{cell.t}</td>;
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-  {group.rows.length > CAP ? <button type="button" class="btn tap mt-2" data-more data-controls hidden></button> : null}
+          </thead>
+          {t.bodies.map((b) => (
+            <tbody data-body>
+              {b.head ? (
+                <tr class="cmp-sub">
+                  <th scope="rowgroup" colspan={String(offset + group.columns.length)} data-span={String(offset)}>
+                    <a href={href(b.head.path)} class="tap justify-start">{b.head.label}</a><span class="t-label ml-2 tabular-nums" data-count data-total={b.head.count}>{num(b.head.count)}</span>
+                  </th>
+                </tr>
+              ) : null}
+              {b.rows.map((r) => (
+                <tr data-text={rowText(r)} {...rowAttrs(r)}>
+                  <td class="lead" data-label={noun === 'monster' ? 'Monster' : 'Item'}>
+                    <Obj of={r.thing} icon />
+                    {r.thing.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
+                  </td>
+                  {withNeeds ? (
+                    <td class:list={['wide needs', !r.needs.length && 'blank']} data-label="Needs">{r.needs.length ? (
+                      <span>{r.needs.map((n, i) => {
+                        const to = hrefSkill(n.entity);
+                        return <Fragment>{i ? ', ' : ''}<span class="whitespace-nowrap">{n.or ? 'or ' : ''}{to ? <a href={to}>{n.name}</a> : n.name}{' ' + num(n.level)}</span></Fragment>;
+                      })}</span>
+                    ) : null}</td>
+                  ) : null}
+                  {group.columns.map((c) => {
+                    const cell = r.cells[c.key];
+                    if (!cell) return <td></td>;
+                    if (cell.lines) {
+                      const to = cell.more ? moreHref(r.thing.uid) : null;
+                      return <td class="wide" data-label={c.label} data-v={String(cell.v)}><ul class="plain">
+                        {cell.lines.map((line) => <li><Rich parts={line} /></li>)}
+                        {cell.more ? <li>{to ? <a href={to}>and {num(cell.more)} more</a> : 'and ' + num(cell.more) + ' more'}</li> : null}
+                      </ul></td>;
+                    }
+                    return wide(c.kind)
+                      ? <td class="wide" data-label={c.label} data-v={String(cell.v)}><span>{cell.things
+                          ? cell.things.map((t, i) => <Fragment>{i ? ', ' : ''}<Obj of={t} /></Fragment>)
+                          : cell.t}</span></td>
+                      : <td class="num fig" data-label={c.label} data-v={String(cell.v)}>{cell.t}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+    );
+    return t.key ? (
+      <section aria-labelledby={sectionId(t.key)} class="mt-8" data-section>
+        <h2 id={sectionId(t.key)} tabindex="-1" class="t-section mb-3 md:scroll-mt-24">
+          {t.label}<span class="t-label ml-2 tabular-nums" data-count data-total={t.count}>{num(t.count)}</span>
+        </h2>
+        {table}
+      </section>
+    ) : table;
+  })}
+  {unsourced ? (
+    <section aria-labelledby={sectionId(UNSOURCED)} class="mt-8" data-section>
+      <h2 id={sectionId(UNSOURCED)} tabindex="-1" class="t-section mb-3 md:scroll-mt-24">
+        {unsourced.label}<span class="t-label ml-2 tabular-nums" data-count data-total={unsourced.count}>{num(unsourced.count)}</span>
+      </h2>
+      <ul class="plain tags">
+        {unsourcedRows.map((r) => {
+          const to = r.thing.uid != null ? hrefUid(r.thing.uid) : null;
+          const image = r.thing.uid != null ? itemImageOf(r.thing.uid) : null;
+          return (
+            <li data-text={r.thing.name.toLowerCase()} {...rowAttrs(r)}>
+              {to ? <a href={to} class="tag tap"><Pic image={image} size={20} class="tag-pic" />{r.thing.name}</a>
+                : <span class="tag tap"><Pic image={image} size={20} class="tag-pic" />{r.thing.name}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ) : null}
+  {!sectioned && group.rows.length > CAP ? <button type="button" class="btn tap mt-2" data-more data-controls hidden></button> : null}
 </div>
 
 <script>
@@ -156,6 +231,10 @@ const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kin
   .cmp td.lead, .cmp td.wide { grid-column: 1 / -1; }
   .cmp td.fig { grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
   .cmp td.fig::before { text-align: left; }
+  /* A kind's heading row: a heading over its cards, not a card. */
+  .cmp tbody tr.cmp-sub { display: block; border: 0; background: none; padding: 0.5rem 0 0.25rem; margin: 0; }
+  .cmp tr.cmp-sub th { display: flex; flex-wrap: wrap; align-items: baseline; text-align: left; font-weight: 600; }
+  .cmp tbody:first-of-type tr.cmp-sub { padding-top: 0; }
   .cmp .pickgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1rem; }
   .cmp .pick { justify-content: flex-start; gap: 0.6rem; text-align: left; }
   .cmp .pick input { width: 1.1rem; height: 1.1rem; flex: none; }
@@ -163,6 +242,9 @@ const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kin
   @media (min-width: 48rem) {
     .cmp thead { display: table-header-group; }
     .cmp tbody tr { display: table-row; }
+    .cmp tbody tr.cmp-sub { display: table-row; padding: 0; }
+    .cmp tr.cmp-sub th { display: table-cell; padding: 0.9rem 0.55rem 0.3rem; font-size: 1rem; color: var(--heading); white-space: normal; }
+    .cmp tbody:first-of-type tr.cmp-sub th { padding-top: 0.4rem; }
     .cmp .pickgrid { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
     /* Wider than the page: the table scrolls in its own box (tenet 34). */
     .cmp .cmp-scroll { overflow-x: auto; }

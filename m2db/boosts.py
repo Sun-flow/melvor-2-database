@@ -33,6 +33,18 @@ STATS_TYPE_SKILLS = {"MagicSpell": "MelvorBase:Magic", "Prayer": "MelvorBase:Pra
 GENERIC = "Generic combat boosts"
 
 
+def parent_of(eid):
+    """The skill or system whose boosts hold every boost of eid's: Combat for a combat skill,
+    else None. The Boosts categories and comparisons show a combat skill's under Combat's."""
+    return COMBAT if eid in COMBAT_SKILLS else None
+
+
+def child_rank(eid):
+    """Where a combat skill's boosts sit under Combat's: COMBAT_SKILLS order, as the Boosts
+    column of Combat's table lists them."""
+    return COMBAT_SKILLS.index(eid) if eid in COMBAT_SKILLS else len(COMBAT_SKILLS)
+
+
 def names_of(row, context=None):
     """The combat skills a Combat bonus names, in COMBAT_SKILLS order; () for a generic one.
 

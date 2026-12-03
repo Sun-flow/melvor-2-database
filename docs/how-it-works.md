@@ -12,9 +12,13 @@ Counts on this page are from the game build read on 2026-11-29.
 | --- | --- |
 | `m2db/pck.py` | Finds the game install and reads one file out of the game executable. |
 | `m2db/build.py` | Loads that file into SQLite. `SCHEMA` holds every table and view; `Loader` holds the rules. |
+| `m2db/tags.py` | Writes the `relations` and `tags` tables at the end of the build: which things belong to which group, list or target, with where each row was read from. See [the tags table](tags.md). |
+| `m2db/views.py` | Page definitions over the tags (the first: `BOOSTS`) and the column builders they name. |
+| `m2db/tagsdoc.py` | Writes `docs/tags.md` from the `relations` table and `views.BOOSTS`. |
 | `m2db/labels.py` | Plain-language labels and the glossary. The explorer's own wording, no game facts. |
 | `m2db/termmap.py` | Writes `docs/term-map.md` from the labels and the requirement phrases. |
 | `m2db/server.py` | Read-only HTTP server: the JSON API and the static files. |
+| `m2db/exportdiff.py` | Compares two export folders file by file (keys sorted), to prove a change left every page alone. |
 | `web/` | The front end. Plain HTML, CSS and JavaScript. No build step, no external requests. |
 | `tests/` | Checks that the database agrees with the data file. |
 | `data/` | Output, git-ignored: `melvor2.db` and `extracted/MelvorBase.json`. |
@@ -286,7 +290,9 @@ Details:
   "gates a bonus that applies here".
 - `to_entity` is empty when the object has no effective entity (765 rows).
 - A `modifier` link is made only when both ends are known entities.
-- `item_flow` is recorded once per (from, to, item, spending object).
+- `item_flow` is recorded once per (from, to, item, spending object). Where several entities
+  produce the item, their rows are written in order of the entity's name, as the skill list
+  orders skills, so every build lists them the same way.
 - Links from an entity to itself are kept (3,513 rows). The skill graph leaves them
   out.
 

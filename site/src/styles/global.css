@@ -112,11 +112,11 @@
   .nav-link:hover { color: var(--body); background: var(--thead); text-decoration: none; }
   .nav-link[aria-current="page"] { color: var(--body); background: var(--link-bg); }
   .switch { display: inline-flex; border: 1px solid var(--control); border-radius: 5px; overflow: hidden; }
-  .switch button { background: transparent; color: var(--muted); padding: 0 0.65rem; white-space: nowrap; cursor: pointer; font: inherit; }
-  .switch button + button { border-left: 1px solid var(--control); }
-  .switch button:hover { color: var(--body); background: var(--thead); }
-  .switch button[aria-pressed="true"] { background: var(--link-bg); color: var(--body); font-weight: 600; }
-  .switch button:focus-visible { outline-offset: -2px; }
+  .switch button, .switch a { background: transparent; color: var(--muted); padding: 0 0.65rem; white-space: nowrap; cursor: pointer; font: inherit; }
+  .switch button + button, .switch a + a { border-left: 1px solid var(--control); }
+  .switch button:hover, .switch a:hover { color: var(--body); background: var(--thead); text-decoration: none; }
+  .switch button[aria-pressed="true"], .switch a[aria-current="page"] { background: var(--link-bg); color: var(--body); font-weight: 600; }
+  .switch button:focus-visible, .switch a:focus-visible { outline-offset: -2px; }
 
   /* Search results under the search box */
   .results { position: absolute; left: 0; right: 0; top: calc(100% + 3px); max-height: 70vh; overflow: auto; z-index: 30;
@@ -131,6 +131,8 @@
   /* Contents list */
   .toc-link { justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0 0.45rem; border-left: 2px solid transparent; border-radius: 0 4px 4px 0; color: var(--body); }
   .toc-link:hover { background: var(--thead); text-decoration: none; }
+  /* A sub-entry (a table inside a section) sits indented under its section, in smaller type. */
+  .toc-link.toc-sub { padding-left: 1.35rem; font-size: 0.875rem; color: var(--muted); }
   .toc-link[aria-current] { border-left-color: var(--link); color: var(--link); font-weight: 600; }
 
   /* Entry cards on the home page and lists of skills */
@@ -149,6 +151,8 @@
   .dt td.lead::before { content: none; }
   .dt td:empty, .dt td.blank { display: none; }
   .dt tr[hidden] { display: none; }
+  /* A subgroup's row, indented under its parent's: the card on a phone, the first cell on wider screens. */
+  .dt tr.sub-row { margin-left: 1.25rem; }
   @media (min-width: 48rem) {
     .dt thead { position: static; width: auto; height: auto; clip-path: none; display: table-header-group; }
     .dt tr { display: table-row; border: 0; border-radius: 0; padding: 0; margin: 0; background: none; }
@@ -158,6 +162,8 @@
     .dt td::before { content: none; }
     .dt tbody tr:hover { background: var(--hover); }
     .dt th.num { text-align: right; }
+    .dt tr.sub-row { margin-left: 0; }
+    .dt tr.sub-row td.lead { padding-left: 1.75rem; }
   }
 
   /* A chance with its "how is this worked out" disclosure */

@@ -77,6 +77,10 @@ CREATE TABLE objects (
 CREATE INDEX objects_type ON objects(type);
 CREATE INDEX objects_ref ON objects(ref);
 CREATE INDEX objects_entity ON objects(entity);
+-- combat.by_ref looks a thing up by its id on every reference it names.
+CREATE INDEX objects_id ON objects(id);
+-- What a skill or system holds (overviews, the item page's uses): its about_entity, else its entity.
+CREATE INDEX objects_activity ON objects(coalesce(about_entity, entity));
 CREATE TABLE entity_members (
   entity TEXT, list_key TEXT, object_uid INTEGER, priority INTEGER,
   source_file_id INTEGER, json_path TEXT);
@@ -1155,7 +1159,8 @@ class Loader:
             to = eff(obj_uid)
             if not to:
                 continue
-            for frm in produced.get(item_uid, ()):
+            # By the skill's name, as the skill list orders skills (a set has no order of its own).
+            for frm in sorted(produced.get(item_uid, ()), key=lambda e: ((self.entities.get(e) or {}).get("name") or e, e)):
                 k = (frm, to, item_uid, obj_uid)
                 if k not in seen:
                     seen.add(k)
@@ -1281,6 +1286,10 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
         db.executemany(f"INSERT INTO {table} VALUES (NULL,{','.join('?' * n)})", L.rows[table])
     # shop category comes from the subcategory object where the file gives one
     db.commit()
+    # The tags table reads the tables above (and the explorer's rules over them), so it comes last.
+    from . import tags
+    tags.build(db)
+    db.commit()
     db.execute("VACUUM")
     db.close()
     try:
@@ -1296,7 +1305,7 @@ def report(db_path):
     lines = []
     for t in ("objects", "entities", "items", "monsters", "recipes", "shop_purchases", "drop_tables",
               "item_sources", "item_uses", "requirements", "modifiers", "edges", "unresolved_refs",
-              "skill_links"):
+              "skill_links", "tags"):
         lines.append(f"{t:18} {db.execute(f'SELECT count(*) FROM {t}').fetchone()[0]}")
     unknown = db.execute("SELECT count(*) FROM items i WHERE NOT EXISTS "
                          "(SELECT 1 FROM item_sources s WHERE s.item_uid=i.object_uid)").fetchone()[0]

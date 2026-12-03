@@ -1,0 +1,21 @@
+---
+// The two ways into a Found in comparison: by kind of item, or by where the items come from.
+// Two pages of the same rows, so the choice is a pair of links and works with scripts off.
+import { href } from '../lib/data';
+import { bySourcePath, type CompareGroup } from '../lib/compare';
+
+interface Props { group: CompareGroup; current: 'kind' | 'source' }
+const { group, current } = Astro.props;
+const choices = [
+  { key: 'kind', label: 'Kind of item', to: href(group.path) },
+  { key: 'source', label: 'Where it comes from', to: href(bySourcePath(group)) },
+];
+---
+<nav aria-label="Group by" class="mt-3 flex flex-wrap items-center gap-2">
+  <span class="t-label">Group by</span>
+  <div class="switch" role="list">
+    {choices.map((c) => (
+      <a role="listitem" href={c.to} class="tap no-underline" aria-current={c.key === current ? 'page' : undefined}>{c.label}</a>
+    ))}
+  </div>
+</nav>

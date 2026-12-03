@@ -1,0 +1,49 @@
+---
+// Combat's boosts and its combat skills' boosts (m2db/boosts.py, parent_of): on Combat's, a line
+// saying it gathers theirs, with a link to each; on a combat skill's, a link up to Combat's.
+// `to` is the page each link opens: the skill page's boosts table, the Boosts category or the
+// comparison. `links` false leaves out the list of combat skills (a page that lists them already).
+import { boostsCategoryOf, hrefSkill, href, itemCategories } from '../lib/data';
+import { compareOfBoosts } from '../lib/compare';
+import { num } from '../lib/format';
+
+interface Props { entity: string; to: 'table' | 'category' | 'compare'; links?: boolean }
+const { entity, to, links = true } = Astro.props;
+
+interface Ref { name: string; count: number; link: string | null }
+const tableOf = (skill: string | null | undefined) => (skill && hrefSkill(skill) ? hrefSkill(skill) + '#items' : null);
+let parent: Ref | null = null;
+let children: Ref[] = [];
+if (to === 'compare') {
+  const g = compareOfBoosts(entity);
+  if (g?.parent) parent = { name: g.parent.skill_name, count: g.parent.count, link: href(g.parent.path) };
+  children = (g?.children ?? []).map((k) => ({ name: k.skill_name, count: k.count, link: href(k.path) }));
+} else {
+  const c = boostsCategoryOf(entity);
+  const up = c?.parent ? itemCategories().categories.find((x) => x.key === c.parent!.key) ?? null : null;
+  if (up) parent = { name: up.skill_name || up.label, count: up.count, link: to === 'table' ? tableOf(up.skill) : href(up.path) };
+  const byKey = new Map(itemCategories().categories.map((x) => [x.key, x]));
+  children = (c?.children ?? []).map((k) => {
+    const x = byKey.get(k.key);
+    return { name: x?.skill_name || k.label, count: k.count, link: to === 'table' ? tableOf(k.skill) : href(k.path) };
+  });
+}
+const name = boostsCategoryOf(entity)?.skill_name || entity.split(':').pop();
+---
+{parent ? (
+  <p class="mb-3">Part of {parent.link ? <a href={parent.link}>{parent.name}'s boosts</a> : <span>{parent.name}'s boosts</span>}: every item here is also one of {parent.name}'s {num(parent.count)}.</p>
+) : null}
+{children.length ? (
+  <div class="mb-3">
+    <p>{name}'s boosts gather every combat skill's boosts and the generic combat boosts.{links ? ' By combat skill:' : ''}</p>
+    {links ? (
+      <ul class="plain tags mt-2" aria-label={'Boosts by combat skill'}>
+        {children.map((k) => (
+          <li>{k.link
+            ? <a href={k.link} class="tag tap">{k.name}<span class="t-label tabular-nums">{num(k.count)}</span></a>
+            : <span class="tag tap">{k.name}<span class="t-label tabular-nums">{num(k.count)}</span></span>}</li>
+        ))}
+      </ul>
+    ) : null}
+  </div>
+) : null}

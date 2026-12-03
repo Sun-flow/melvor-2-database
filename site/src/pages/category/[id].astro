@@ -5,6 +5,7 @@ import Obj from '../../components/Obj.astro';
 import Skill from '../../components/Skill.astro';
 import Pic from '../../components/Pic.astro';
 import CompareLinks from '../../components/CompareLinks.astro';
+import BoostsFamily from '../../components/BoostsFamily.astro';
 import { categoryTitle, href, imageOf, itemCategories, rowOfUid } from '../../lib/data';
 import { num, plural } from '../../lib/format';
 
@@ -36,6 +37,7 @@ const CAP = 60;
     {c.also.length ? <Fragment>{' '}Same items as {c.also.map((x, i) => <Fragment>{i ? ', ' : ''}<a href={href(x.path)}>{x.label}</a> ({x.family_label})</Fragment>)}.</Fragment> : null}
     <span data-view="data"> An item is here when {c.basis}.</span>
   </p>
+  {c.family === 'boosts' && c.skill ? <div class="mt-3"><BoostsFamily entity={c.skill} to="category" links={false} /></div> : null}
   <CompareLinks categoryKey={c.key} />
 
   {c.children.length ? (

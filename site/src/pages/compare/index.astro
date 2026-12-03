@@ -4,13 +4,15 @@
 import Layout from '../../layouts/Layout.astro';
 import Section from '../../components/Section.astro';
 import Pic from '../../components/Pic.astro';
-import { href, imageOf } from '../../lib/data';
+import { href, imageOf, nestRows } from '../../lib/data';
 import { compareData } from '../../lib/compare';
 import { num } from '../../lib/format';
 
 const data = compareData();
 const families = data.families
+  // A child sits indented under its parent: each combat skill's Boosts comparison under Combat's.
   .map((f) => ({ ...f, rows: data.groups.filter((g) => g.family === f.key) }))
+  .map((f) => ({ ...f, nested: nestRows(f.rows) }))
   .filter((f) => f.rows.length);
 const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count: num(f.rows.length) }));
 const noun = (family: string) => (family === 'monster' ? 'Monsters' : 'Items');
@@ -29,8 +31,8 @@ const noun = (family: string) => (family === 'monster' ? 'Monsters' : 'Items');
           <tr><th scope="col">Comparison</th><th scope="col" class="num">{noun(f.key)}</th><th scope="col" class="num">Columns</th></tr>
         </thead>
         <tbody>
-          {f.rows.map((g) => (
-            <tr>
+          {f.nested.map(({ row: g, depth }) => (
+            <tr class:list={[depth > 0 && 'sub-row']}>
               <td class="lead" data-label="Comparison">
                 {g.thing && g.thing.uid != null ? <Pic image={imageOf(g.thing.uid)} size={24} class="pic-inline" /> : null}
                 <a href={href(g.path)}>{g.key === 'slot-weapon' ? 'Weapon (every weapon)' : g.label}</a>
