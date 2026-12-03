@@ -145,7 +145,7 @@ class CompareTest(unittest.TestCase):
                 elif c["kind"] == "bonus":
                     self.assertIn(c["bonus"], bonus_kinds)
                 else:
-                    self.assertIn(c["kind"], ("text", "number"), (g["key"], c["key"]))
+                    self.assertIn(c["kind"], ("text", "number", "lines"), (g["key"], c["key"]))
 
     def test_weapon_figures_and_levels_needed(self):
         sword = self.row("weapon-sword", "Copper Sword")
@@ -291,6 +291,48 @@ class CompareTest(unittest.TestCase):
             self.assertEqual(r["cells"]["uses"]["v"], len(things), key)
             self.assertEqual(r["cells"]["level"]["v"], level, key)
         self.assertEqual(self.row("used-cooking", "Lettuce")["cells"]["level"]["v"], 15)
+
+    def words(self, cell):
+        return ["".join(p["t"] for p in line) for line in cell["lines"]]
+
+    def test_a_found_in_row_lists_its_sources_in_that_skill(self):
+        # Combat: the monster, where it is fought and its chance per kill, as the item page words it.
+        sword = self.row("found-combat", "Adamant 2H Sword")["cells"]["source-list"]
+        self.assertEqual(self.words(sword), ["Wyvern in Dragon's Pass, 8.1% per kill",
+                                             "Dire Wolf in Towering Divide, 6.1% per kill"])
+        self.assertNotIn("more", sword)
+        self.assertTrue(all(line[0].get("uid") for line in sword["lines"]))
+        # A recipe skill: the recipe line with its level, the same words as the item page's headline.
+        orb = self.row("found-crafting", "Unpowered Orb")["cells"]["source-list"]
+        self.assertEqual(self.words(orb), ["Crafting level 5: Unpowered Orb from 3 × Molten Glass"])
+        # Only the sources in the comparison's skill: Thieving's lines name no recipe.
+        stolen = self.row("found-thieving", "Unpowered Orb")["cells"]["source-list"]
+        self.assertEqual(self.words(stolen), ["Thieving level 50: Archivist, 8.4% per action",
+                                              "Thieving level 17: Craftsman, 0.42% per action"])
+        # Past the limit: the first lines, then how many more.
+        bone = self.row("found-combat", "Bone")["cells"]
+        self.assertEqual(len(bone["source-list"]["lines"]), tables.SOURCE_LINES)
+        self.assertEqual(bone["source-list"]["more"], bone["sources"]["v"] - tables.SOURCE_LINES)
+        self.assertEqual(bone["source-list"]["v"], bone["sources"]["v"])
+        # The filter text holds every line, the ones past the limit too.
+        self.assertEqual(bone["source-list"]["t"].count(";"), bone["sources"]["v"] - 1)
+        # Tagged, but with no source there: no list.
+        self.assertNotIn("source-list", self.row("found-woodcutting", "Lettuce Seed")["cells"])
+        for g in self.relation_groups():
+            count, listed = ("sources", "source-list") if g["family"] == "found" else ("uses", "use-list")
+            for r in g["rows"]:
+                if count in r["cells"]:
+                    self.assertEqual(r["cells"][listed]["v"], r["cells"][count]["v"], (g["key"], r["thing"]["name"]))
+
+    def test_a_used_in_row_lists_what_uses_the_item_up_in_that_skill(self):
+        rune = self.row("used-runecrafting", "Air Rune")["cells"]
+        self.assertEqual(self.words(rune["use-list"]), ["Runecrafting level 45: Air Battlestaff",
+                                                        "Runecrafting level 35: Air Battlewand",
+                                                        "Runecrafting level 90: Air Fury Staff"])
+        self.assertEqual(rune["use-list"]["more"], rune["uses"]["v"] - 3)
+        self.assertNotIn("use-list", self.row("used-magic", "Air Rune")["cells"])
+        # A list column (the pages leave it out of the sort choices; its count column sorts).
+        self.assertEqual(next(c for c in self.by_key["found-combat"]["columns"] if c["key"] == "source-list")["kind"], "lines")
 
     def test_sells_for_is_the_items_own_sale_value(self):
         checked = 0

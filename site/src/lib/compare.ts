@@ -1,11 +1,12 @@
 // Comparison tables, read from compare.json (written by m2db/compare.py). Used at build time only.
-import { readJson } from './data';
+import { readJson, type Part } from './data';
 
 export interface CompareThing { uid: number | null; name: string; type?: string; registered?: number }
-/** One figure: `v` to sort by, `t` as the stat block shows it, and the things a descriptive cell names. */
-export interface CompareCell { v: number | string; t: string; things?: CompareThing[] }
+/** One figure: `v` to sort by, `t` as the stat block shows it, and the things a descriptive cell names.
+ *  A list cell (a "lines" column) holds its first lines as parts, how many more there are, and in `t` every line's words. */
+export interface CompareCell { v: number | string; t: string; things?: CompareThing[]; lines?: Part[][]; more?: number }
 export interface CompareColumn {
-  key: string; kind: 'stat' | 'rating' | 'level' | 'text' | 'number' | 'bonus'; ref?: string; label: string; short: string;
+  key: string; kind: 'stat' | 'rating' | 'level' | 'text' | 'number' | 'bonus' | 'lines'; ref?: string; label: string; short: string;
   group: string | null; side?: string | null; format?: string | null; thing?: CompareThing | null; count: number; default: boolean;
   /** A bonus column: the key of its kind of bonus, as the Bonuses pages group it. */
   bonus?: string;
@@ -94,7 +95,9 @@ export function sortChoices(group: CompareGroup): { label: string; options: { va
     });
   }
   for (const cell of headerCells(group)) {
-    const columns = cell.kind === 'group' ? cell.columns : [cell.column];
+    // A list column counts what its count column already sorts by, so it is not offered twice.
+    const columns = (cell.kind === 'group' ? cell.columns : [cell.column]).filter((c) => c.kind !== 'lines');
+    if (!columns.length) continue;
     out.push({
       label: cell.kind === 'group' ? cell.label : cell.column.label,
       options: columns.flatMap((c) => c.kind === 'text'

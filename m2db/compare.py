@@ -11,7 +11,8 @@ that skill, each figure as the item's bonus sentence writes it (boost_groups).
 
 So are the items of one Found in or Used in category (relation_groups): what each sells for,
 and the level, sources, uses and chances of the skill or system that gives it or uses it up,
-read from the item's own page.
+read from the item's own page, with a line for each of those sources or uses (the first few,
+then how many more).
 
 `build(q, item_tags)` takes the database helper from m2db.server and, optionally, the item
 categories from categories.of_items (for the recipe-category pick list).
@@ -510,6 +511,48 @@ def chance_text(p):
     return "Always" if p >= 0.9995 else fmt_pct(p)
 
 
+def slim_parts(parts):
+    """Only what a line's link needs: its words, and the thing or skill it links to."""
+    return [{k: p[k] for k in ("t", "uid", "entity") if p.get(k) is not None} for p in parts]
+
+
+def source_lines(opts):
+    """A line per source, worded as the item page's headline words a source
+    (server.headline_parts), in the item page's order: by way, then listed first, best chance
+    first, lowest level first. A source listed under more than one way is named once."""
+    from .server import headline_parts
+    seen, out = set(), []
+    for grp, o in opts:
+        if o["source"]["uid"] in seen:
+            continue
+        seen.add(o["source"]["uid"])
+        out.append(slim_parts(headline_parts(grp["key"], o)))
+    return out
+
+
+def use_lines(rows, entity, own_level):
+    """A line per thing that uses the item up, in the item page's order: "Runecrafting level 5:
+    Air Rune", as a recipe's source line opens, or the thing alone where it needs no level."""
+    from .server import part_ent
+    seen, out = set(), []
+    for _, r in rows:
+        if r["uid"] in seen:
+            continue
+        seen.add(r["uid"])
+        lv = own_level(r["uid"], entity)
+        thing = {"t": r["name"], "uid": r["uid"]}
+        out.append(slim_parts([part_ent(entity), {"t": f" level {lv}: "}, thing] if lv is not None else [thing]))
+    return out
+
+
+def lines_cell(lines, limit=tables.SOURCE_LINES):
+    """A list cell: the first `limit` lines, how many more there are (linked to the item's page),
+    every line's words for the filter, and the number of lines to sort by."""
+    more = len(lines) - limit
+    return {"v": len(lines), "t": "; ".join("".join(p["t"] for p in line) for line in lines),
+            "lines": lines[:limit], **({"more": more} if more > 0 else {})}
+
+
 def relation_groups(q, item_tags, guide, uses):
     """One comparison per Found in and per Used in category: a row per item in it.
 
@@ -560,7 +603,10 @@ def relation_groups(q, item_tags, guide, uses):
                      "short": "Sources" if found else "Uses", "group": None, "format": None, "thing": None}
         chance_col = {"key": "best-chance", "kind": "number", "label": "Best chance", "short": "Best chance",
                       "group": None, "format": None, "thing": None}
-        columns = {"level": level_col, count_col["key"]: count_col}
+        list_label = f"{name} sources" if found else f"{name} uses"
+        list_col = {"key": "source-list" if found else "use-list", "kind": "lines", "label": list_label,
+                    "short": list_label, "group": None, "format": None, "thing": None}
+        columns = {"level": level_col, count_col["key"]: count_col, list_col["key"]: list_col}
         if found:
             columns["best-chance"] = chance_col
         columns["sells-for"] = sells_col
@@ -585,6 +631,7 @@ def relation_groups(q, item_tags, guide, uses):
                 levels = [o["level"] for _, o in opts if o["level"] is not None]
                 chances = [o["chance_estimate"] for grp, o in opts if grp["key"] in CHANCE_WAYS and o["chance_estimate"] is not None]
                 count = len({o["source"]["uid"] for _, o in opts})
+                lines = source_lines(opts)
                 for grp, _ in opts:
                     if grp["label"] not in ways:
                         ways.append(grp["label"])
@@ -595,6 +642,7 @@ def relation_groups(q, item_tags, guide, uses):
                         if r["role"] == "consume" and belongs(tag["ref"], r, r["activity"])]
                 levels = [lv for lv in (own_level(r["uid"], tag["ref"]) for _, r in rows) if lv is not None]
                 count = len({r["uid"] for _, r in rows})
+                lines = use_lines(rows, tag["ref"], own_level)
                 for grp, _ in rows:
                     if grp["label"] not in ways:
                         ways.append(grp["label"])
@@ -602,6 +650,7 @@ def relation_groups(q, item_tags, guide, uses):
                 cells["level"] = {"v": min(levels), "t": number_text(min(levels))}
             if count:
                 cells[count_col["key"]] = {"v": count, "t": number_text(count)}
+                cells[list_col["key"]] = lines_cell(lines)
             else:
                 missing.append(it["name"])
             g.rows.append({"thing": slim(it), "needs": [], "cells": cells,

@@ -6,7 +6,8 @@
 // its conditions), in a box that scrolls
 // sideways when more columns are switched on than fit.
 import Obj from './Obj.astro';
-import { bonusOfKey, href, hrefSkill } from '../lib/data';
+import Rich from './Rich.astro';
+import { bonusOfKey, href, hrefSkill, hrefUid } from '../lib/data';
 import { headerCells, sortChoices, type CompareGroup } from '../lib/compare';
 import { num } from '../lib/format';
 
@@ -18,7 +19,10 @@ const header = headerCells(group);
 const withNeeds = group.needs.length > 0;
 const offset = withNeeds ? 2 : 1;
 const at = new Map(group.columns.map((c, i) => [c.key, offset + i]));
-const wide = (kind: string) => kind === 'text';
+const wide = (kind: string) => kind === 'text' || kind === 'lines';
+// A list cell's "and N more" goes to the section of the item's page that lists every line.
+const moreHash = group.family === 'used' ? 'uses' : 'acquisition';
+const moreHref = (uid: number | null) => { const to = uid != null ? hrefUid(uid) : null; return to ? to + '#' + moreHash : null; };
 const grouped = header.flatMap((h) => (h.kind === 'group' ? h.columns : []));
 const span = grouped.length ? '2' : undefined;
 // A bonus column's heading links to its kind of bonus on the Bonuses pages.
@@ -32,7 +36,7 @@ for (const h of header) {
   else if (last && last.alone) last.columns.push(h.column);
   else pickSections.push({ label: 'Other', alone: true, columns: [h.column] });
 }
-const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kind === 'text').map((c) => r.cells[c.key]?.t || ''))]
+const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => wide(c.kind)).map((c) => r.cells[c.key]?.t || ''))]
   .join(' ').toLowerCase();
 ---
 <div class="cmp mt-4" data-compare data-cap={String(CAP)}>
@@ -128,6 +132,13 @@ const rowText = (r: any) => [r.thing.name, ...(group.columns.filter((c) => c.kin
             {group.columns.map((c) => {
               const cell = r.cells[c.key];
               if (!cell) return <td></td>;
+              if (cell.lines) {
+                const to = cell.more ? moreHref(r.thing.uid) : null;
+                return <td class="wide" data-label={c.label} data-v={String(cell.v)}><ul class="plain">
+                  {cell.lines.map((line) => <li><Rich parts={line} /></li>)}
+                  {cell.more ? <li>{to ? <a href={to}>and {num(cell.more)} more</a> : 'and ' + num(cell.more) + ' more'}</li> : null}
+                </ul></td>;
+              }
               return wide(c.kind)
                 ? <td class="wide" data-label={c.label} data-v={String(cell.v)}><span>{cell.things
                     ? cell.things.map((t, i) => <Fragment>{i ? ', ' : ''}<Obj of={t} /></Fragment>)
