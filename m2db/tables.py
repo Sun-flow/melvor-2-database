@@ -1,29 +1,31 @@
 """Tables of a skill's own things: its prayers, its spells, its Thieving distractions, ...
 
-One definition per group, in TABLES. The skill page shows the table under "Skill unlocks", and
-the group's list page (overviews.TYPE_LISTS) shows the same table, so each figure is worked out
-in one place. The Quests system's table of quests (m2db/quests.py) is built here too, in the same
-shape. item_boosts, at the end, gives each skill the table of items with a bonus to it. Every
-figure is read from the thing's own page data (server.api_object).
+Each table is a definition in m2db/views.py (views.TABLES; the quest table is views.QUESTS):
+which tags pick its rows, and which shared builders (views.BUILDERS) fill its columns. render()
+draws one. The skill page shows the table under "Skill unlocks", and the group's list page
+(overviews.TYPE_LISTS) shows the same table, so each figure is worked out in one place.
+item_boosts, at the end, gives each skill the table of items with a bonus to it. Every figure of
+a skill table is read from the thing's own page data (server.api_object), by cell() below.
 
 A table's basis says how it is tied to its skill and what its first column is:
-    level     each thing needs a level in the skill that owns the table. The game's data files a
-              prayer under Combat; its Prayer level requirement is what ties it to Prayer. The
-              table opens on that level, then every other requirement.
-    criteria  the things are filed under the skill in the game's data (their entity), and the
+    level     each thing needs a level in the skill that owns the table (an unlocked_by.level
+              tag on the owner). The game's data files a prayer under Combat; its Prayer level
+              requirement is what ties it to Prayer. The table opens on that level, then every
+              other requirement.
+    criteria  the things are filed under the skill in the game's data (an owned_by tag), and the
               table opens on their unlock criteria, worded as on the skill's by-level table
               (server.unlock_criteria). With "owner": None the group spans several skills
               (toolbelt slots): each skill's page shows its own rows, and the list page all of
               them with a Skill column.
 
-A column is (key, heading, kind):
+The builders a skill table's columns name, each a kind of cell() (the column's kind):
     level     the level it needs in the skill that owns the table
     needs     every other requirement, a line each
     criteria  its unlock criteria, a line each
     cost      the currencies it uses up
     uses      the items it uses up
-    fact:Key  one of the thing's facts, as the thing's own page words it
-    stat:Name one of its combat stats, by the stat's name
+    fact      one of the thing's facts (args: key), as the thing's own page words it
+    stat      one of its combat stats (args: name), by the stat's name
     bonuses   the bonuses it gives, a line each
     effects   the effects it applies: the effect, its chance, its trigger and what it sets
     locations the Thieving locations that list it
@@ -36,27 +38,8 @@ import re
 
 from . import boosts, overviews, quests, reverse, views
 
-TABLES = [
-    {"type": "Prayer", "owner": "MelvorBase:Prayer",
-     "columns": [("level", "Level", "level"), ("needs", "Also needs", "needs"), ("cost", "Cost", "cost"),
-                 ("when", "Used up on", "fact:ConsumesOn"), ("bonuses", "Bonuses", "bonuses")]},
-    {"type": "MagicSpell", "owner": "MelvorBase:Magic",
-     "columns": [("level", "Level", "level"), ("needs", "Also needs", "needs"), ("book", "Spellbook", "fact:Book"),
-                 ("element", "Element", "fact:Element"), ("runes", "Runes", "uses"),
-                 ("max_hit", "Max hit", "stat:Spell Max Hit"), ("attack", "Attack", "fact:AttackOverride")]},
-    {"type": "Imbuement", "owner": "MelvorBase:Magic",
-     "columns": [("level", "Level", "level"), ("needs", "Also needs", "needs"), ("element", "Element", "fact:Element"),
-                 ("runes", "Runes", "uses"), ("effects", "Effect", "effects")]},
-    {"type": "ThievingDistraction", "owner": "MelvorBase:Thieving", "basis": "criteria",
-     "columns": [("criteria", "Unlock criteria", "criteria"), ("locations", "Locations", "locations"),
-                 ("bonuses", "Bonuses", "bonuses")]},
-    {"type": "ThievingHeistBonus", "owner": "MelvorBase:Thieving", "basis": "criteria",
-     "columns": [("criteria", "Unlock criteria", "criteria"), ("heists", "Heists", "heists"),
-                 ("bonuses", "Bonuses", "bonuses")]},
-    {"type": "ToolbeltSlot", "owner": None, "basis": "criteria",
-     "columns": [("skill", "Skill", "skill"), ("slot_type", "Slot type", "fact:FitsType"),
-                 ("criteria", "Unlock criteria", "criteria"), ("fits", "Items that fit", "fits")]},
-]
+# The skill tables are definitions (views.TABLES): rows from the tags, columns from shared builders.
+TABLES = views.TABLES
 NUMBERS = ("level", "stat")
 
 
@@ -135,29 +118,45 @@ def cell(kind, page, owner, summary):
 
 
 def build(q, api_object, summary, entity_name):
-    """Every table, then the quest table. A level table's rows are in level order; a criteria
-    table's in the order of the game's data, by skill where it spans several. A column no row
-    fills is left out."""
-    out = []
-    for t in TABLES:
-        key, title, noun = overviews.TYPE_LISTS[t["type"]]
-        basis = t.get("basis", "level")
-        rows = []
-        for r in q("SELECT uid, entity FROM objects WHERE type=? AND in_game=1 ORDER BY uid", t["type"]):
-            page = api_object(r["uid"])
-            cells = {k: cell(kind, page, t["owner"], summary) for k, _, kind in t["columns"]}
-            rows.append({"thing": summary(r["uid"]), "entity": r["entity"], "cells": {k: v for k, v in cells.items() if v}})
-        if basis == "level":
-            rows.sort(key=lambda r: ((r["cells"].get("level") or {}).get("v", 0), r["thing"]["name"]))
-        elif t["owner"] is None:
-            rows.sort(key=lambda r: r["thing"]["entity_name"] or "")
-        out.append({"key": key, "title": title, "noun": noun, "type": t["type"], "owner": t["owner"],
-                    "owner_name": entity_name(t["owner"]), "count": len(rows), "basis": basis,
-                    "columns": [{"key": k, "label": label, "kind": kind.split(":")[0], "num": kind.split(":")[0] in NUMBERS}
-                                for k, label, kind in t["columns"] if any(k in r["cells"] for r in rows)],
-                    "rows": rows})
-    out.append(quests.table())
-    return out
+    """Every table, then the quest table, each drawn from its definition (views.TABLES,
+    views.QUESTS)."""
+    ctx = views.Context(q, summary=summary, entity_name=entity_name, api_object=api_object)
+    return [render(ctx, d) for d in views.TABLES + [views.QUESTS]]
+
+
+def sort_key(row, path, missing):
+    """The value at a dotted path of a row ("cells.level.v"), or `missing` where there is none."""
+    node = row
+    for step in path.split("."):
+        node = node.get(step) if isinstance(node, dict) else None
+        if node is None:
+            return missing
+    return node
+
+
+def render(ctx, d):
+    """One table from its definition: a row per thing views.rows picks, in the order its tags
+    give, then by the definition's sort; a cell per column from the column's builder. A column
+    no row fills is left out."""
+    key, title, noun = overviews.TYPE_LISTS[d["type"]]
+    owner = d["owner"]
+    rows = []
+    for uid in views.rows(ctx.q, d):
+        cells = {c["key"]: views.value(c, ctx, owner, uid, {}) for c in d["columns"]}
+        row = {"thing": ctx.summary(uid)}
+        if d.get("row_entity", True):
+            row["entity"] = ctx.entity_of(uid)
+        row["cells"] = {k: v for k, v in cells.items() if v}
+        rows.append(row)
+    if d.get("sort"):
+        rows.sort(key=lambda r: tuple(sort_key(r, path, missing) for path, missing in d["sort"]))
+    kind = lambda c: c.get("kind") or c["builder"]
+    return dict({"key": key, "title": title, "noun": noun, "type": d["type"], "owner": owner,
+                 "owner_name": ctx.entity_name(owner), "count": len(rows), "basis": d["basis"]},
+                **d.get("table", {}),
+                columns=[{"key": c["key"], "label": c["label"], "kind": kind(c), "num": kind(c) in NUMBERS}
+                         for c in d["columns"] if any(c["key"] in r["cells"] for r in rows)],
+                rows=rows)
 
 
 def of_skill(tables, eid):

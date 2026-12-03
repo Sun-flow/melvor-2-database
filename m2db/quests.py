@@ -7,8 +7,9 @@
   thing until that step) or the quest being complete (QuestComplete).
 - `page_lists(uid)`: the same, as the lists a quest's page shows (Contains.astro), one per step
   and one for after the quest.
-- `table()`: one row per quest, for the Quests system page and the quests list page. It has the
-  shape of a skill table (m2db/tables.py), so GroupTable.astro draws it.
+- `table()`: one row per quest, for the Quests system page and the quests list page: the
+  definition views.QUESTS (rows from the listed_by tags, columns from the builders that call
+  the functions here), drawn by tables.render like a skill table, so GroupTable.astro draws it.
 """
 from __future__ import annotations
 
@@ -29,9 +30,6 @@ NOT_CHARACTERS = ("System", "Player")
 LEAD = ("In the order the game lists them. During the quest: things the game shows or unlocks only while "
         "one of its steps is active. After the quest: things that need the quest complete. "
         "Characters: who speaks in its dialogue.")
-COLUMNS = [("category", "Category", "fact"), ("criteria", "Unlock criteria", "criteria"),
-           ("rewards", "Rewards", "lines"), ("during", "During the quest", "lines"),
-           ("after", "After the quest", "lines"), ("characters", "Characters", "lines")]
 
 
 def _srv():
@@ -170,28 +168,17 @@ def characters(uid):
     return [parts] if parts else None
 
 
-def table():
-    """The quest table: a row per in-game quest, in the Quests system's order."""
+def category(uid):
+    """The quest's category: the thing its own Category field names, None where it names none."""
     srv = _srv()
-    rows = []
-    for uid in order(srv.q):
-        g = gates(uid)
-        cat = srv.q1(f"""SELECT {srv.SUMMARY} FROM edges e JOIN objects o ON o.uid=e.dst_uid
-                         WHERE e.src_uid=? AND e.rel='Category' AND e.path='.Category'""", uid)
-        during = gate_lines(uid, g["during"], "gates-" + step_key(g["during"][0]["n"]) if g["during"] else None,
-                            step_of=lambda s: s["n"])
-        after = gate_lines(uid, [{"things": g["after"]}], "gates-after")
-        rewards, speakers = reward_lines(uid), characters(uid)
-        cells = {"category": {"text": cat["name"], "thing": cat} if cat else None,
-                 "criteria": {"lines": srv.unlock_criteria(uid, ENTITY)["lines"]},
-                 "rewards": {"lines": rewards} if rewards else None,
-                 "during": {"lines": during} if during else None,
-                 "after": {"lines": after} if after else None,
-                 "characters": {"lines": speakers} if speakers else None}
-        rows.append({"thing": srv.summary(uid), "cells": {k: v for k, v in cells.items() if v}})
-    return {"key": "quests", "title": "Quests", "noun": "Quest", "type": "Quest", "owner": ENTITY,
-            "owner_name": srv.entity_name(ENTITY), "count": len(rows), "basis": "quests", "section": True,
-            "standalone": True, "lead": LEAD,
-            "columns": [{"key": k, "label": label, "kind": kind, "num": False}
-                        for k, label, kind in COLUMNS if any(k in r["cells"] for r in rows)],
-            "rows": rows}
+    return srv.q1(f"""SELECT {srv.SUMMARY} FROM edges e JOIN objects o ON o.uid=e.dst_uid
+                      WHERE e.src_uid=? AND e.rel='Category' AND e.path='.Category'""", uid)
+
+
+def table():
+    """The quest table: a row per in-game quest, in the Quests system's order. Its rows and
+    columns are the definition views.QUESTS, drawn by tables.render like the skill tables."""
+    from . import tables, views
+    srv = _srv()
+    ctx = views.Context(srv.q, summary=srv.summary, entity_name=srv.entity_name, api_object=srv.api_object)
+    return tables.render(ctx, views.QUESTS)

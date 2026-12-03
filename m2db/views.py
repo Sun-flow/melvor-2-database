@@ -1,28 +1,36 @@
 """Page definitions: which tags pick a view's rows, and which shared builders fill its columns.
 
-A definition is plain data (it can be written out as JSON):
+A definition is plain data (it can be written out as JSON; m2db.export writes every one to
+definitions.json):
 
-    rows      the tag predicate. {"rel": ..., "each": "target_entity"} makes one view per target
-              of the relation (one per skill or system for "boosts"), each holding the subjects
-              tagged with it, in the order the tags were written. "in_game": 1 keeps things in
-              the game only (the default; 0 or None would keep every thing).
-    detail    the named source of each row's own data, where the tag alone does not carry it.
-    columns   in page order: key, label (with {name}, the target's name), kind, the builder
-              that fills it (a name in BUILDERS), its args, and "only" where the column belongs
-              to one target's view.
-    sort      what the rows are ordered by: a column's text, then the thing's name.
+    rows      the tag predicate. Two shapes:
+              {"rel": ..., "each": "target_entity" | "target_uid"} makes one view per target of
+              the relation (one per skill or system for "boosts"), each holding the subjects
+              tagged with it, in the order the tags were written (members()).
+              {"rel": ..., "target_text" | "target_entity" | "target_uid" | "qualifier": ...,
+              "and": [more such conditions], "order": "id" | "list_no"} makes one list: the
+              subjects of the first condition's rows, in that order, that also have a row of
+              every condition in "and" (rows()).
+              "in_game": 1 keeps things in the game only; leave it out (or None) to keep every thing.
+    detail    the named source of each row's own data, where the tag alone does not carry it;
+    row_detail  the same, read one row at a time (ctx.detail).
+    columns   in page order: key, label (with {name}, the target's name), kind (the builder's
+              name where it is left out), the builder that fills it (a name in BUILDERS), its
+              args, and "only" where the column belongs to one target's view.
+    sort      what the rows are ordered by.
     pick      a "Show only" list read from one column.
     compare   the columns of the comparison made from the same rows.
     feeds     the outputs made from this definition.
 
 The builders delegate to the functions that already did the work; a renderer (tables.item_boosts,
-compare.boost_groups) asks a builder for a value and lays it out its own way. Where a piece is
-not data (the bonus-kind columns of a comparison, named from the bonuses the rows give), it stays
-a named builder rather than a set of options. docs/tags.md says how to write one.
+compare.boost_groups, compare.relation_groups, tables.render) asks a builder for a value and lays
+it out its own way. Where a piece is not data (the bonus-kind columns of a comparison, named from
+the bonuses the rows give), it stays a named builder rather than a set of options. docs/tags.md
+says how to write one.
 """
 from __future__ import annotations
 
-from . import boosts
+from . import boosts, quests
 
 BOOSTS = {
     "key": "boosts",
@@ -31,7 +39,7 @@ BOOSTS = {
     "columns": [
         {"key": "slot", "label": "Used as", "kind": "fact", "builder": "used_as"},
         {"key": "skills", "label": "Boosts", "kind": "fact", "builder": "combat_groups", "only": boosts.COMBAT},
-        {"key": "bonuses", "label": "Bonuses to {name}", "kind": "bonuses", "builder": "bonuses"},
+        {"key": "bonuses", "label": "Bonuses to {name}", "kind": "bonuses", "builder": "bonuses_to"},
         {"key": "sources", "label": "Sources", "kind": "sources", "builder": "sources", "args": {"lines": 3}},
     ],
     "sort": ["slot", "name"],
@@ -111,6 +119,104 @@ USED_IN = {
               "the Used in by skill comparisons (compare.relation_groups)"],
 }
 
+# --- Skill tables and the quest table --------------------------------------------------------------
+# One list each (rows()), drawn by tables.render: under "Skill unlocks" on the owner's page and on
+# the type's list page (overviews.TYPE_LISTS gives its key, title and noun). Each builder returns
+# the table's cell. "basis" says what ties the rows to the skill and what the first column is:
+# level (a level in the owner), criteria (filed under the owner; its unlock criteria) or quests.
+# "owner": None makes a table that spans skills: each skill's page shows its own rows.
+LEVEL_ORDER = [["cells.level.v", 0], ["thing.name", ""]]
+
+PRAYERS = {
+    "key": "prayers", "type": "Prayer", "owner": "MelvorBase:Prayer", "basis": "level",
+    "rows": {"rel": "type", "target_text": "Prayer", "in_game": 1,
+             "and": [{"rel": "unlocked_by.level", "target_entity": "MelvorBase:Prayer"}]},
+    "columns": [
+        {"key": "level", "label": "Level", "builder": "level"},
+        {"key": "needs", "label": "Also needs", "builder": "needs"},
+        {"key": "cost", "label": "Cost", "builder": "cost"},
+        {"key": "when", "label": "Used up on", "builder": "fact", "args": {"key": "ConsumesOn"}},
+        {"key": "bonuses", "label": "Bonuses", "builder": "bonuses"},
+    ],
+    "sort": LEVEL_ORDER,
+}
+SPELLS = {
+    "key": "spells", "type": "MagicSpell", "owner": "MelvorBase:Magic", "basis": "level",
+    "rows": {"rel": "type", "target_text": "MagicSpell", "in_game": 1,
+             "and": [{"rel": "unlocked_by.level", "target_entity": "MelvorBase:Magic"}]},
+    "columns": [
+        {"key": "level", "label": "Level", "builder": "level"},
+        {"key": "needs", "label": "Also needs", "builder": "needs"},
+        {"key": "book", "label": "Spellbook", "builder": "fact", "args": {"key": "Book"}},
+        {"key": "element", "label": "Element", "builder": "fact", "args": {"key": "Element"}},
+        {"key": "runes", "label": "Runes", "builder": "uses"},
+        {"key": "max_hit", "label": "Max hit", "builder": "stat", "args": {"name": "Spell Max Hit"}},
+        {"key": "attack", "label": "Attack", "builder": "fact", "args": {"key": "AttackOverride"}},
+    ],
+    "sort": LEVEL_ORDER,
+}
+IMBUEMENTS = {
+    "key": "imbuements", "type": "Imbuement", "owner": "MelvorBase:Magic", "basis": "level",
+    "rows": {"rel": "type", "target_text": "Imbuement", "in_game": 1,
+             "and": [{"rel": "unlocked_by.level", "target_entity": "MelvorBase:Magic"}]},
+    "columns": [
+        {"key": "level", "label": "Level", "builder": "level"},
+        {"key": "needs", "label": "Also needs", "builder": "needs"},
+        {"key": "element", "label": "Element", "builder": "fact", "args": {"key": "Element"}},
+        {"key": "runes", "label": "Runes", "builder": "uses"},
+        {"key": "effects", "label": "Effect", "builder": "effects"},
+    ],
+    "sort": LEVEL_ORDER,
+}
+DISTRACTIONS = {
+    "key": "distractions", "type": "ThievingDistraction", "owner": "MelvorBase:Thieving", "basis": "criteria",
+    "rows": {"rel": "type", "target_text": "ThievingDistraction", "in_game": 1,
+             "and": [{"rel": "owned_by", "target_entity": "MelvorBase:Thieving"}]},
+    "columns": [
+        {"key": "criteria", "label": "Unlock criteria", "builder": "criteria"},
+        {"key": "locations", "label": "Locations", "builder": "locations"},
+        {"key": "bonuses", "label": "Bonuses", "builder": "bonuses"},
+    ],
+}
+HEIST_BONUSES = {
+    "key": "heist-bonuses", "type": "ThievingHeistBonus", "owner": "MelvorBase:Thieving", "basis": "criteria",
+    "rows": {"rel": "type", "target_text": "ThievingHeistBonus", "in_game": 1,
+             "and": [{"rel": "owned_by", "target_entity": "MelvorBase:Thieving"}]},
+    "columns": [
+        {"key": "criteria", "label": "Unlock criteria", "builder": "criteria"},
+        {"key": "heists", "label": "Heists", "builder": "heists"},
+        {"key": "bonuses", "label": "Bonuses", "builder": "bonuses"},
+    ],
+}
+TOOLBELT_SLOTS = {
+    "key": "toolbelt-slots", "type": "ToolbeltSlot", "owner": None, "basis": "criteria",
+    "rows": {"rel": "type", "target_text": "ToolbeltSlot", "in_game": 1, "and": [{"rel": "owned_by"}]},
+    "columns": [
+        {"key": "skill", "label": "Skill", "builder": "skill"},
+        {"key": "slot_type", "label": "Slot type", "builder": "fact", "args": {"key": "FitsType"}},
+        {"key": "criteria", "label": "Unlock criteria", "builder": "criteria"},
+        {"key": "fits", "label": "Items that fit", "builder": "fits"},
+    ],
+    "sort": [["thing.entity_name", ""]],
+}
+QUESTS = {
+    "key": "quests", "type": "Quest", "owner": quests.ENTITY, "basis": "quests",
+    "rows": {"rel": "listed_by", "target_entity": quests.ENTITY, "qualifier": "Quests", "in_game": 1,
+             "and": [{"rel": "type", "target_text": "Quest"}], "order": "list_no"},
+    "columns": [
+        {"key": "category", "label": "Category", "kind": "fact", "builder": "quest_category"},
+        {"key": "criteria", "label": "Unlock criteria", "builder": "criteria"},
+        {"key": "rewards", "label": "Rewards", "kind": "lines", "builder": "rewards"},
+        {"key": "during", "label": "During the quest", "kind": "lines", "builder": "during"},
+        {"key": "after", "label": "After the quest", "kind": "lines", "builder": "after"},
+        {"key": "characters", "label": "Characters", "kind": "lines", "builder": "characters"},
+    ],
+    "table": {"section": True, "standalone": True, "lead": quests.LEAD},
+    "row_entity": False,
+}
+# The skill tables, in the order they are drawn; the quest table comes after them.
+TABLES = [PRAYERS, SPELLS, IMBUEMENTS, DISTRACTIONS, HEIST_BONUSES, TOOLBELT_SLOTS]
+
 
 # --- Row details ---------------------------------------------------------------------------------
 def boost_rows(q):
@@ -144,6 +250,30 @@ def members(q, definition):
     return out
 
 
+TARGETS = ("target_uid", "target_entity", "target_text", "qualifier")
+
+
+def _tag_rows(q, cond, in_game, order="id"):
+    where = ["rel=?"] + [f"{k}=?" for k in TARGETS if k in cond] + (["in_game=?"] if in_game is not None else [])
+    args = [cond["rel"]] + [cond[k] for k in TARGETS if k in cond] + ([in_game] if in_game is not None else [])
+    by = "list_no, id" if order == "list_no" else "id"
+    return q(f"SELECT uid, id FROM tags WHERE {' AND '.join(where)} ORDER BY {by}", *args)
+
+
+def rows(q, definition):
+    """The uids of a list definition, in its order: the subjects of the first condition's tag
+    rows that also have a tag row of every condition in "and". A thing listed twice is listed twice."""
+    spec = definition["rows"]
+    if spec.get("each"):
+        raise ValueError("an `each` definition makes one view per target: call members()")
+    first = _tag_rows(q, spec, spec.get("in_game"), spec.get("order", "id"))
+    keep = None
+    for cond in spec.get("and") or []:
+        have = {r["uid"] for r in _tag_rows(q, cond, spec.get("in_game"))}
+        keep = have if keep is None else keep & have
+    return [r["uid"] for r in first if keep is None or r["uid"] in keep]
+
+
 def columns_for(columns, target):
     """The columns of one target's view: those with no "only", and those whose "only" it is."""
     return [c for c in columns if c.get("only") in (None, target)]
@@ -154,10 +284,21 @@ def columns_for(columns, target):
 # (server.api_item_guide) and item_uses (server.api_item_uses), and keeps what a builder reads
 # once for the rest (ctx.once).
 class Context:
-    def __init__(self, q, summary=None, entity_name=None, item_guide=None, item_uses=None):
+    def __init__(self, q, summary=None, entity_name=None, item_guide=None, item_uses=None, api_object=None):
         self.q, self.summary, self.entity_name, self.item_guide = q, summary, entity_name, item_guide
-        self.item_uses = item_uses
+        self.item_uses, self.api_object = item_uses, api_object
         self.cache = {}
+
+    def page(self, uid):
+        """The thing's own page data (server.api_object), read once."""
+        return self.once(("page", uid), lambda: self.api_object(uid))
+
+    def entity_of(self, uid):
+        """The skill or system the thing is filed under: its owned_by tag, None where it has none."""
+        def read():
+            r = self.q("SELECT uid, target_entity FROM tags WHERE uid=? AND rel='owned_by'", uid)
+            return r[0]["target_entity"] if r else None
+        return self.once(("entity", uid), read)
 
     def once(self, key, make):
         if key not in self.cache:
@@ -303,7 +444,7 @@ def used_as(ctx, target, uid, item):
     return tables.slot_cell(ctx.q, ctx.summary, item)
 
 
-def bonuses(ctx, target, uid, item):
+def bonuses_to(ctx, target, uid, item):
     """The item's bonus sentences that name the target, a line each."""
     from . import tables
     return tables.bonus_lines(item)
@@ -326,8 +467,90 @@ def bonus_kinds(ctx, target, uid, item):
     raise TypeError("bonus_kinds builds a whole comparison's columns: call compare.boost_columns")
 
 
-BUILDERS = {"used_as": used_as, "bonuses": bonuses, "sources": sources, "combat_groups": combat_groups,
+# --- Skill tables and quests ---------------------------------------------------------------------
+# target is the table's owner (None for a table that spans skills). Each returns the table's cell,
+# None where the thing has nothing to show; tables.cell and m2db/quests.py do the work.
+def _cell(kind):
+    def build(ctx, target, uid, item):
+        from . import tables
+        return tables.cell(kind, ctx.page(uid), target, ctx.summary)
+    build.__name__ = kind
+    build.__doc__ = f"tables.cell('{kind}'): " + {
+        "level": "the level it needs in the table's owner.",
+        "needs": "every other requirement, a line each.",
+        "cost": "the currencies it uses up.",
+        "uses": "the items it uses up.",
+        "bonuses": "the bonuses it gives, a line each.",
+        "effects": "the effects it applies: the effect, its chance, its trigger and what it sets.",
+        "locations": "the Thieving locations that list it.",
+        "heists": "the Thieving targets that list it as a heist bonus.",
+        "fits": "how many items fit its slot type, linking to the slot type's list of them.",
+        "skill": "the skill it is filed under (in a table that spans skills).",
+    }[kind]
+    return build
+
+
+def fact(ctx, target, uid, item, key):
+    """One of the thing's facts, as its own page words it (tables.cell('fact:Key'))."""
+    from . import tables
+    return tables.cell("fact:" + key, ctx.page(uid), target, ctx.summary)
+
+
+def stat(ctx, target, uid, item, name):
+    """One of its combat stats, by the stat's name (tables.cell('stat:Name'))."""
+    from . import tables
+    return tables.cell("stat:" + name, ctx.page(uid), target, ctx.summary)
+
+
+def criteria(ctx, target, uid, item):
+    """Its unlock criteria, worded as on the skill's by-level table (server.unlock_criteria), in
+    the table's owner, or in the skill it is filed under where the table spans skills."""
+    from . import server
+    return {"lines": server.unlock_criteria(uid, target or ctx.entity_of(uid))["lines"]}
+
+
+def _gates(ctx, uid):
+    return ctx.once(("gates", uid), lambda: quests.gates(uid))
+
+
+def quest_category(ctx, target, uid, item):
+    """The quest's category (quests.category)."""
+    cat = quests.category(uid)
+    return {"text": cat["name"], "thing": cat} if cat else None
+
+
+def rewards(ctx, target, uid, item):
+    """The quest's rewards, a line each (quests.reward_lines)."""
+    lines = quests.reward_lines(uid)
+    return {"lines": lines} if lines else None
+
+
+def during(ctx, target, uid, item):
+    """What the quest shows or unlocks while one of its steps is active (quests.gate_lines)."""
+    g = _gates(ctx, uid)
+    lines = quests.gate_lines(uid, g["during"], "gates-" + quests.step_key(g["during"][0]["n"]) if g["during"] else None,
+                              step_of=lambda s: s["n"])
+    return {"lines": lines} if lines else None
+
+
+def after(ctx, target, uid, item):
+    """What needs the quest complete (quests.gate_lines)."""
+    lines = quests.gate_lines(uid, [{"things": _gates(ctx, uid)["after"]}], "gates-after")
+    return {"lines": lines} if lines else None
+
+
+def characters(ctx, target, uid, item):
+    """Who speaks in the quest's dialogue (quests.characters)."""
+    lines = quests.characters(uid)
+    return {"lines": lines} if lines else None
+
+
+BUILDERS = {"used_as": used_as, "bonuses_to": bonuses_to, "sources": sources, "combat_groups": combat_groups,
             "bonus_kinds": bonus_kinds,
+            **{k: _cell(k) for k in ("level", "needs", "cost", "uses", "bonuses", "effects", "locations", "heists",
+                                     "fits", "skill")},
+            "fact": fact, "stat": stat, "criteria": criteria, "quest_category": quest_category, "rewards": rewards,
+            "during": during, "after": after, "characters": characters,
             "source_level": source_level, "use_level": use_level, "source_count": source_count, "use_count": use_count,
             "source_list": source_list, "use_list": use_list, "best_chance": best_chance, "sells_for": sells_for,
             "source_ways": source_ways, "use_ways": use_ways}
@@ -335,3 +558,21 @@ BUILDERS = {"used_as": used_as, "bonuses": bonuses, "sources": sources, "combat_
 
 def value(column, ctx, target, uid, item):
     return BUILDERS[column["builder"]](ctx, target, uid, item, **column.get("args", {}))
+
+
+# Every definition, in the order definitions.json lists them.
+DEFINITIONS = [BOOSTS, FOUND_IN, USED_IN] + TABLES + [QUESTS]
+
+
+def as_data():
+    """Every definition and every builder, as plain data (m2db.export writes it to definitions.json):
+    {"definitions": [...], "builders": {name: what it gives}, "row_details": {...}, "details": {...}}."""
+    import json
+
+    def doc(fn):
+        return " ".join((fn.__doc__ or "").split())
+    data = {"definitions": DEFINITIONS,
+            "builders": {name: doc(fn) for name, fn in BUILDERS.items()},
+            "row_details": {name: doc(fn) for name, fn in ROW_DETAILS.items()},
+            "details": {name: doc(fn) for name, fn in DETAILS.items()}}
+    return json.loads(json.dumps(data))   # fails on anything that is not plain data

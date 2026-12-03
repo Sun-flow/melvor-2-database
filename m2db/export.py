@@ -15,7 +15,7 @@ import shutil
 import sys
 import time
 
-from . import categories, compare, images, server, overviews, tables
+from . import categories, compare, images, server, overviews, tables, views
 
 TREE_DEPTH = 2
 IMAGE_DIR = os.path.join("site", "public", "img")
@@ -142,6 +142,8 @@ def main(argv=None):
     write(args.out, "graph-skills.json", server.api_graph_skills({}))
     write(args.out, "shop.json", server.api_shop({}))
     write(args.out, "lists.json", overviews.type_lists(server.q))
+    # Every page definition and shared column builder, as data, for the site and a later query page.
+    write(args.out, "definitions.json", views.as_data())
     bonuses = server.api_bonuses({})
     for b in bonuses["bonuses"]:
         b["path"] = "bonus/" + kebab(b["label"].replace("%", "percent"))
