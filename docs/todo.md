@@ -60,7 +60,13 @@ it. Each quest's page lists what it gates, a list per step (with the step's jour
 for after the quest, each thing with its unlock criteria. The quest-content rows on skill pages
 link to their quest through the criteria line.
 
-Left: tables for Thieving distractions, heist bonuses and toolbelt slots; what a Hunting journal
-level means is not known from the data; the quests' visual-only conditions (the levels and
+Done: tables that open on unlock criteria instead of a level (`m2db/tables.py`, basis
+"criteria"), each on its list page too: Thieving distractions (criteria, locations, bonuses) and
+heist bonuses (criteria, heists, bonuses) on the Thieving page, and toolbelt slots (slot type,
+criteria, how many items fit) on each skill's page, all 175 on one list page with a Skill column.
+A Thieving location's distractions, a target's heist bonuses and a slot type's slots show the same
+rows. A distraction gated by another skill's level stays in that skill's Global unlocks.
+
+Left: what a Hunting journal level means is not known from the data; the quests' visual-only conditions (the levels and
 techniques a quest's page could list as "The game says you need") are not loaded, so only their
 free text is shown.

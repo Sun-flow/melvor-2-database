@@ -29,17 +29,27 @@ class SkillTablesTest(unittest.TestCase):
     def test_every_table_has_a_list_page_and_a_skill(self):
         for t in tables.TABLES:
             self.assertIn(t["type"], overviews.TYPE_LISTS)
-            self.assertIsNotNone(server.entity_name(t["owner"]))
+            if t["owner"] is not None:  # None: the table spans several skills (toolbelt slots)
+                self.assertIsNotNone(server.entity_name(t["owner"]))
 
-    def test_every_row_needs_a_level_in_the_skill_that_owns_the_table(self):
-        # This is what ties a group to a skill: the game's data files a prayer under Combat.
-        # The quest table (m2db/quests.py) is the Quests system's own and has no levels.
+    def test_every_row_is_tied_to_the_skill_that_owns_the_table(self):
+        # A level table: each row needs a level in the skill (the game's data files a prayer under
+        # Combat; its Prayer level is what ties it to Prayer). A criteria table: each row's thing is
+        # filed under the skill, and the row opens on its unlock criteria. The quest table is the
+        # Quests system's own (m2db/quests.py).
         for t in self.tables:
             self.assertTrue(t["rows"])
-            if t.get("basis") == "quests":
-                continue
             for r in t["rows"]:
-                self.assertIn("level", r["cells"], (t["key"], r["thing"]["name"]))
+                where = (t["key"], r["thing"]["name"])
+                if t["basis"] == "level":
+                    self.assertIn("level", r["cells"], where)
+                elif t["basis"] == "criteria":
+                    self.assertIn("criteria", r["cells"], where)
+                    self.assertNotIn("level", r["cells"], where)
+                    self.assertEqual(r["entity"], t["owner"] or r["entity"], where)
+                    self.assertIsNotNone(r["entity"], where)
+                else:
+                    self.assertEqual(t["basis"], "quests")
 
     def test_rows_are_in_level_order(self):
         levels = [r["cells"]["level"]["v"] for r in self.prayers["rows"]]
@@ -94,8 +104,58 @@ class SkillTablesTest(unittest.TestCase):
         left = tables.without_own(elsewhere, own)
         self.assertEqual(len(elsewhere) - len(left), 41)
         self.assertFalse([r for r in left if r["object"]["type"] == "Prayer"])
-        self.assertEqual(tables.of_skill(self.tables, "MelvorBase:Mining"), [])
+        self.assertEqual([t["key"] for t in tables.of_skill(self.tables, "MelvorBase:Mining")], ["toolbelt-slots"])
 
+    def test_a_distraction_gated_by_another_skills_level_stays_in_that_skills_global_unlocks(self):
+        elsewhere = server.api_skill_progression("MelvorBase:Agility")["elsewhere"]
+        left = tables.without_own(elsewhere, tables.of_skill(self.tables, "MelvorBase:Agility"))
+        mischief = [r for r in left if r["object"]["name"] == "Mischief"]
+        self.assertEqual([(r["level"], r["belongs"]) for r in mischief], [(10, "MelvorBase:Thieving")])
+        self.assertEqual(len([r for r in left if r["object"]["type"] == "ThievingHeistBonus"]), 4)
+
+    # --- Tables that open on unlock criteria ---
+
+    def table(self, key):
+        return next(t for t in self.tables if t["key"] == key)
+
+    def cells(self, key, name):
+        return next(r for r in self.table(key)["rows"] if r["thing"]["name"] == name)["cells"]
+
+    def words(self, cell):
+        return ["".join(p["t"] for p in line) for line in cell["lines"]]
+
+    def test_a_distraction_row_carries_its_criteria_location_and_bonus(self):
+        self.assertEqual(self.table("distractions")["count"], 36)
+        self.assertEqual(self.table("distractions")["owner"], "MelvorBase:Thieving")
+        mischief = self.cells("distractions", "Mischief")
+        self.assertEqual(self.words(mischief["criteria"]), ["Agility level 10"])
+        self.assertEqual(self.words(mischief["locations"]), ["Lowtown District"])
+        self.assertEqual(self.words(mischief["bonuses"]),
+                         ["+5% chance to avoid being Stunned in Lowtown District (Does not avoid damage)"])
+        self.assertEqual(self.words(self.cells("distractions", "Pebble Sling")["criteria"]), ["Buy Pebble Sling in the shop"])
+
+    def test_a_heist_bonus_row_names_its_heist(self):
+        self.assertEqual(self.table("heist-bonuses")["count"], 12)
+        row = self.cells("heist-bonuses", "Forbidden Library 2")
+        self.assertEqual(self.words(row["criteria"]),
+                         ["Agility technique Climbing at level 20 and Agility technique Jumping at level 20"])
+        self.assertEqual(self.words(row["heists"]), ["Forbidden Library"])
+        self.assertEqual(self.words(row["bonuses"]), ["-1 Stages for Forbidden Library in Thieving"])
+
+    def test_toolbelt_slots_are_one_table_shown_per_skill(self):
+        slots = self.table("toolbelt-slots")
+        self.assertIsNone(slots["owner"])
+        self.assertEqual(slots["count"], 175)
+        herblore = tables.of_skill(self.tables, "MelvorBase:Herblore")[0]
+        self.assertEqual((herblore["key"], herblore["count"], herblore["owner"]), ("toolbelt-slots", 11, "MelvorBase:Herblore"))
+        self.assertNotIn("skill", [c["key"] for c in herblore["columns"]])
+        self.assertIn("skill", [c["key"] for c in slots["columns"]])
+        gated = [r for r in slots["rows"] if self.words(r["cells"]["criteria"]) != ["No requirement"]]
+        self.assertEqual(len(gated), 20)
+        utility = self.cells("toolbelt-slots", "Agility Utility 2")
+        self.assertEqual(self.words(utility["criteria"]), ["Reach the Agility Mastery Guild rank Veteran Runner"])
+        self.assertEqual(utility["slot_type"]["text"], "Agility Utility")
+        self.assertEqual(utility["fits"]["lines"][0][0]["hash"], "contains-items")
 
 @unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
 class ItemBoostsTest(unittest.TestCase):

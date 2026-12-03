@@ -28,8 +28,14 @@ function ownTable(l: any): any | null {
   const wanted = new Set(l.rows.map((r: any) => r.uid));
   const rows = t.rows.filter((r: any) => wanted.has(r.thing.uid));
   if (rows.length !== wanted.size) return null;
+  // A column is left out when every row's cell names only this page's thing (a distraction's
+  // location on the location's page), and the Skill column when every row has the same skill.
+  const onlyThis = (c: any) => c && ((c.thing && c.thing.uid === uid)
+    || (c.lines?.length === 1 && c.lines[0].length === 1 && c.lines[0][0].uid === uid));
+  const words = (c: any) => (c?.lines || []).map((line: any[]) => line.map((p) => p.t).join('')).join('|');
   const columns = t.columns.filter((c: any) => rows.some((r: any) => r.cells[c.key])
-    && !rows.every((r: any) => r.cells[c.key]?.thing && r.cells[c.key].thing.uid === uid));
+    && !rows.every((r: any) => onlyThis(r.cells[c.key]))
+    && !(c.kind === 'skill' && new Set(rows.map((r: any) => words(r.cells[c.key]))).size === 1));
   return { ...t, title: l.heading + ': ' + name, columns, rows };
 }
 

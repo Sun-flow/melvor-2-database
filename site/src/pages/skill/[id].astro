@@ -92,7 +92,7 @@ const toc = [
 
   {inside ? (
     <Section id="skill-unlocks" title="Skill unlocks" count={plural(inside, 'unlock')}>
-      <p class="t-label mb-3">What {e.name} levels unlock inside {e.name}.</p>
+      <p class="t-label mb-3">What unlocks inside {e.name}.</p>
       {tables.map((t) => (
         <div class="mb-6">
           <h3 id={t.key} tabindex="-1" class="t-key mb-2">{t.title}<span class="t-label ml-2">{num(t.rows.length)}</span></h3>
