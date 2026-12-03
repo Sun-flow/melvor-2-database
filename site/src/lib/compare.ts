@@ -34,6 +34,8 @@ export interface CompareGroup {
   picks: ComparePick[]; needs: { key: string; entity: string; name: string }[]; rows: CompareRow[];
   /** The skill or system a Boosts comparison is about, and the note that replaces the general one. */
   skill?: string; skill_name?: string; note?: string | null;
+  /** Boosts: Combat's comparison for a combat skill's, which it holds every row of; the combat skills' for Combat's. */
+  parent?: CompareBoostsRef | null; children?: CompareBoostsRef[];
   /** Found in and Used in: how many items have no source (or no use) in the tag's skill or system. */
   unmatched?: number;
   /** Found in and Used in: the sections in page order, and the rule that puts an item in one. */
@@ -43,6 +45,7 @@ export interface CompareGroup {
   /** Found in: the same rows by where they come from, where most sources give more than one item. */
   by_source?: BySource | null;
 }
+export interface CompareBoostsRef { key: string; path: string; label: string; skill: string; skill_name: string; count: number }
 export const UNSOURCED = 'unsourced';
 /** The address of a Found in comparison grouped by where its items come from. */
 export const bySourcePath = (g: CompareGroup): string => g.path + '/by-source';

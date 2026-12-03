@@ -502,6 +502,17 @@ def boost_groups(q):
             rows[uid]["cells"][col_of[cid]] = cell
         g.rows = list(rows.values())
         out.append(g.finish(columns, header, [], picks=tuple(picks)))
+    # A combat skill's comparison is a child of Combat's (boosts.parent_of), which holds all its rows.
+    by_skill = {g["skill"]: g for g in out}
+    for g in out:
+        g["parent"], g["children"] = None, []
+    for g in sorted(out, key=lambda g: boosts.child_rank(g["skill"])):
+        parent = by_skill.get(boosts.parent_of(g["skill"]))
+        if parent:
+            g["parent"] = {"key": parent["key"], "path": parent["path"], "label": parent["label"],
+                           "skill": parent["skill"], "skill_name": parent["skill_name"], "count": parent["count"]}
+            parent["children"].append({"key": g["key"], "path": g["path"], "label": g["label"],
+                                       "skill": g["skill"], "skill_name": g["skill_name"], "count": g["count"]})
     return sorted(out, key=lambda g: g["skill_name"].lower())
 
 

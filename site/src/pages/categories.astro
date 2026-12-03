@@ -2,12 +2,14 @@
 // Every group of items, by family. Each group opens to a page listing its items.
 import Layout from '../layouts/Layout.astro';
 import Section from '../components/Section.astro';
-import { href, itemCategories } from '../lib/data';
+import { href, itemCategories, nestRows } from '../lib/data';
 import { num } from '../lib/format';
 
 const data = itemCategories();
 const families = data.families
+  // A subgroup sits indented under its parent, such as each combat skill's Boosts under Combat's.
   .map((f) => ({ ...f, rows: data.categories.filter((c) => c.family === f.key) }))
+  .map((f) => ({ ...f, nested: nestRows(f.rows) }))
   .filter((f) => f.rows.length);
 const FILTER_FROM = 15;
 const CAP = 40;
@@ -49,8 +51,8 @@ const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count:
               </tr>
             </thead>
             <tbody>
-              {f.rows.map((c) => (
-                <tr data-text={(c.label + ' ' + (c.skill_name || '')).toLowerCase()} data-sort-count={c.count}>
+              {f.nested.map(({ row: c, depth }) => (
+                <tr class:list={[depth > 0 && 'sub-row']} data-text={(c.label + ' ' + (c.skill_name || '')).toLowerCase()} data-sort-count={c.count}>
                   <td class="lead" data-label="Category">
                     <a href={href(c.path)}>{c.label}</a>
                     {c.parent ? <span class="t-label"> in {c.parent.label}</span> : null}

@@ -131,6 +131,8 @@
   /* Contents list */
   .toc-link { justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0 0.45rem; border-left: 2px solid transparent; border-radius: 0 4px 4px 0; color: var(--body); }
   .toc-link:hover { background: var(--thead); text-decoration: none; }
+  /* A sub-entry (a table inside a section) sits indented under its section, in smaller type. */
+  .toc-link.toc-sub { padding-left: 1.35rem; font-size: 0.875rem; color: var(--muted); }
   .toc-link[aria-current] { border-left-color: var(--link); color: var(--link); font-weight: 600; }
 
   /* Entry cards on the home page and lists of skills */
@@ -149,6 +151,8 @@
   .dt td.lead::before { content: none; }
   .dt td:empty, .dt td.blank { display: none; }
   .dt tr[hidden] { display: none; }
+  /* A subgroup's row, indented under its parent's: the card on a phone, the first cell on wider screens. */
+  .dt tr.sub-row { margin-left: 1.25rem; }
   @media (min-width: 48rem) {
     .dt thead { position: static; width: auto; height: auto; clip-path: none; display: table-header-group; }
     .dt tr { display: table-row; border: 0; border-radius: 0; padding: 0; margin: 0; background: none; }
@@ -158,6 +162,8 @@
     .dt td::before { content: none; }
     .dt tbody tr:hover { background: var(--hover); }
     .dt th.num { text-align: right; }
+    .dt tr.sub-row { margin-left: 0; }
+    .dt tr.sub-row td.lead { padding-left: 1.75rem; }
   }
 
   /* A chance with its "how is this worked out" disclosure */

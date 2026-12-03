@@ -156,6 +156,21 @@ class ItemCategoriesTest(unittest.TestCase):
         self.assertEqual({t for t in self.tags("Beef Sandwich") if t[0] == "boosts"}, {("boosts", "Combat")})
         self.assertEqual(self.by_key["boosts-prayer"]["count"], 9)
 
+    def test_the_combat_skills_boosts_are_subgroups_of_combats(self):
+        boosting = [c for c in self.data["categories"] if c["family"] == "boosts"]
+        children = {c["skill_name"] for c in boosting if c["parent"]}
+        self.assertEqual(children, {"Attack", "Strength", "Defence", "Ranged", "Magic", "Prayer"})
+        self.assertTrue(all(c["parent"]["key"] == "boosts-combat" for c in boosting if c["parent"]))
+        # Listed under Combat in the order of the combat skills (boosts.COMBAT_SKILLS), with their counts.
+        combat_cat = self.by_key["boosts-combat"]
+        self.assertEqual([(k["label"], k["count"]) for k in combat_cat["children"]],
+                         [("Attack", 9), ("Strength", 10), ("Defence", 2), ("Ranged", 18), ("Magic", 44), ("Prayer", 9)])
+        self.assertEqual([c["key"] for c in boosting if c["children"]], ["boosts-combat"])
+        combat_items = {i["uid"] for i in combat_cat["items"]}
+        for c in boosting:
+            if c["parent"]:
+                self.assertLessEqual({i["uid"] for i in c["items"]}, combat_items, c["key"])
+
     def test_made_groups_come_from_the_recipe_that_makes_the_item(self):
         self.assertIn("Steel Bar", self.names("made-bars"))
         self.assertEqual(self.by_key["made-bars"]["skill_name"], "Smithing")

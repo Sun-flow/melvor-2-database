@@ -11,6 +11,7 @@ import Rich from '../../components/Rich.astro';
 import Guild from '../../components/Guild.astro';
 import Overview from '../../components/Overview.astro';
 import GroupTable from '../../components/GroupTable.astro';
+import BoostsFamily from '../../components/BoostsFamily.astro';
 import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skills } from '../../lib/data';
 import { compareOfBoosts } from '../../lib/compare';
 import { num, plural, secs } from '../../lib/format';
@@ -40,12 +41,14 @@ const inside = here.length + tables.reduce((n, t) => n + t.rows.length, 0);
 // The rows in three groups (m2db/server.py, api_skill_progression): by level, then the things with
 // no level in the skill, then the things shown only during a quest step. Each keeps the order given.
 const GROUPS = [
-  { key: 'level', title: 'By level', caption: 'What each ' + e.name + ' level unlocks', sort: true },
-  { key: 'no_level', title: 'Not unlocked by level', caption: e.name + ' unlocks with no ' + e.name + ' level', sort: false },
-  { key: 'quest', title: 'Quest content', caption: e.name + ' unlocks shown only during a quest', sort: true },
+  { key: 'level', id: 'by-level', title: 'By level', caption: 'What each ' + e.name + ' level unlocks', sort: true },
+  { key: 'no_level', id: 'not-by-level', title: 'Not unlocked by level', caption: e.name + ' unlocks with no ' + e.name + ' level', sort: false },
+  { key: 'quest', id: 'quest-content', title: 'Quest content', caption: e.name + ' unlocks shown only during a quest', sort: true },
 ];
 const words = (parts: any[]) => parts.map((p) => p.t).join('');
 const groups = GROUPS.map((g) => ({ ...g, rows: here.filter((r) => r.group === g.key) })).filter((g) => g.rows.length);
+// The groups get a heading only beside a table or another group; each heading is a sub-entry in the contents list.
+const groupHeads = tables.length > 0 || groups.length > 1;
 const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
 
 const written: any[] = d.overview?.parts || [];
@@ -55,11 +58,13 @@ const toc = [
   unlock.length ? { id: 'unlock', label: 'Unlock' } : null,
   ...sections.map((t) => ({ id: t.key, label: t.title, count: num(t.rows.length) })),
   inside ? { id: 'skill-unlocks', label: 'Skill unlocks', count: num(inside) } : null,
+  ...(inside ? tables.map((t) => ({ id: t.key, label: t.title, count: num(t.rows.length), sub: true })) : []),
+  ...(inside && groupHeads ? groups.map((g) => ({ id: g.id, label: g.title, count: num(g.rows.length), sub: true })) : []),
   elsewhere.length ? { id: 'global-unlocks', label: 'Global unlocks', count: num(elsewhere.length) } : null,
   boosts ? { id: 'items', label: 'Items that boost ' + e.name, count: num(boosts.rows.length) } : null,
   ...skillGuildToc(d.guild),
   (d.enables || []).length || (d.enabled_by || []).length ? { id: 'connections', label: 'Connections' } : null,
-].filter(Boolean) as { id: string; label: string; count?: string }[];
+].filter(Boolean) as { id: string; label: string; count?: string; sub?: boolean }[];
 ---
 <Layout title={e.name} toc={toc} current="skills">
   <h1 class="t-title">{e.name}</h1>
@@ -101,7 +106,7 @@ const toc = [
       ))}
       {groups.map((g) => (
       <div data-tools="20" class="mb-6">
-        {tables.length || groups.length > 1 ? <h3 class="t-key mb-2">{g.title}<span class="t-label ml-2">{num(g.rows.length)}</span></h3> : null}
+        {groupHeads ? <h3 id={g.id} tabindex="-1" class="t-key mb-2">{g.title}<span class="t-label ml-2">{num(g.rows.length)}</span></h3> : null}
         <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
           {g.sort && g.rows.length > 1 ? (
             <label class="t-label flex flex-col gap-1">Sort by
@@ -179,6 +184,7 @@ const toc = [
   {boosts ? (
     <Section id="items" title={boosts.title} count={plural(boosts.rows.length, 'item')}>
       <p class="t-label mb-3">Items with a bonus that applies to {e.name}, by where each is used. Only the bonuses to {e.name} are listed.{boosts.pick ? ' The Boosts column names the combat skills those bonuses name, and "Generic combat boosts" marks a bonus that names none.' : null}</p>
+      <BoostsFamily entity={e.id} to="table" />
       {boostsCompare ? (
         <p class="mb-1"><a href={href(boostsCompare.path)}>Compare every item here by bonus</a><span class="t-label"> {plural(boostsCompare.count, 'item')}, {plural(boostsCompare.columns.length, 'column')}</span></p>
       ) : null}

@@ -136,7 +136,7 @@ export interface ItemCategory {
   key: string; path: string; family: string; family_label: string; label: string; description: string;
   basis: string; thing: Summary | null; skill?: string; skill_name?: string; count: number; items: Summary[];
   parent: { key: string; path: string; label: string } | null;
-  children: { key: string; path: string; label: string; count: number }[];
+  children: { key: string; path: string; label: string; count: number; skill?: string | null }[];
   same_as: { key: string; path: string; label: string; family_label: string } | null;
   also: { key: string; path: string; label: string; family_label: string }[];
 }
@@ -151,3 +151,15 @@ export const categoryTitle = (c: { family: string; family_label: string; label: 
 /** A skill's Boosts category: the items with a bonus that names it. */
 export const boostsCategoryOf = (entity: string): ItemCategory | null =>
   itemCategories().categories.find((c) => c.family === 'boosts' && c.skill === entity) ?? null;
+/** Rows with their subgroups: each top-level row, then its children in its `children` order (and
+ *  theirs), marked with their depth. A row whose parent is not among the rows stays at the top. */
+export function nestRows<T extends { key: string; parent?: { key: string } | null; children?: { key: string }[] }>(rows: T[]): { row: T; depth: number }[] {
+  const byKey = new Map(rows.map((r) => [r.key, r]));
+  const out: { row: T; depth: number }[] = [];
+  const put = (r: T, depth: number) => {
+    out.push({ row: r, depth });
+    for (const k of r.children ?? []) { const c = byKey.get(k.key); if (c) put(c, depth + 1); }
+  };
+  for (const r of rows) if (!(r.parent && byKey.has(r.parent.key))) put(r, 0);
+  return out;
+}

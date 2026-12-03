@@ -19,7 +19,11 @@ export const GET: APIRoute = () => {
   });
   const places = skills().map((s) => ({ n: s.name, k: s.is_skill ? 'Skill' : 'System', p: s.path, f: 1 }));
   const boosts = bonuses().map((b) => ({ n: b.label, k: 'Bonus', p: b.path, f: 1 }));
-  const groups = itemCategories().categories.map((c) => ({ n: categoryTitle(c), k: 'Item category', p: c.path, ...(c.skill_name ? { e: c.skill_name } : {}), f: 1 }));
+  // A combat skill's Boosts category names its skill already, so its context is Combat, whose boosts hold it.
+  const groups = itemCategories().categories.map((c) => {
+    const e = c.family === 'boosts' && c.parent ? c.parent.label : c.skill_name;
+    return { n: categoryTitle(c), k: 'Item category', p: c.path, ...(e ? { e } : {}), f: 1 };
+  });
   const pages = PAGES.map(([p, n]) => ({ n, k: 'Page', p, f: 1 }));
   // The list pages, so that "prayers", "spells" or "techniques" finds the whole list.
   const lists = [

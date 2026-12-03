@@ -83,7 +83,7 @@ const nav = [
               <ul class="plain">
                 {toc.map((e) => (
                   <li data-view={e.dataOnly ? 'data' : undefined}>
-                    <a href={'#' + e.id} class:list={['tap toc-link', e.sub && 'pl-5']} data-toc={e.id}>
+                    <a href={'#' + e.id} class:list={['tap toc-link', e.sub && 'toc-sub']} data-toc={e.id}>
                       <span>{e.label}</span>{e.count ? <span class="t-label tabular-nums">{e.count}</span> : null}
                     </a>
                   </li>

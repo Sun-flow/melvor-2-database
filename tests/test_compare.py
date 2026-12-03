@@ -240,6 +240,21 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(self.by_key["boosts-magic"]["count"], 44)
         self.assertNotIn("skills", {c["key"] for c in self.by_key["boosts-magic"]["columns"]})
 
+    def test_the_combat_skills_comparisons_are_children_of_combats(self):
+        boosting = [g for g in self.data["groups"] if g["family"] == "boosts"]
+        self.assertEqual({g["skill_name"] for g in boosting if g["parent"]},
+                         {"Attack", "Strength", "Defence", "Ranged", "Magic", "Prayer"})
+        self.assertTrue(all(g["parent"]["key"] == "boosts-combat" for g in boosting if g["parent"]))
+        combat_g = self.by_key["boosts-combat"]
+        self.assertIsNone(combat_g["parent"])
+        self.assertEqual([(k["skill_name"], k["count"]) for k in combat_g["children"]],
+                         [("Attack", 9), ("Strength", 10), ("Defence", 2), ("Ranged", 18), ("Magic", 44), ("Prayer", 9)])
+        self.assertEqual([g["key"] for g in boosting if g["children"]], ["boosts-combat"])
+        rows = {r["thing"]["uid"] for r in combat_g["rows"]}
+        for g in boosting:
+            if g["parent"]:
+                self.assertLessEqual({r["thing"]["uid"] for r in g["rows"]}, rows, g["key"])
+
     # --- Items by the skill or system they are found in or used in ---
 
     def relation_groups(self):

@@ -9,6 +9,7 @@ import Skill from '../../components/Skill.astro';
 import Pic from '../../components/Pic.astro';
 import CompareTable from '../../components/CompareTable.astro';
 import GroupBy from '../../components/GroupBy.astro';
+import BoostsFamily from '../../components/BoostsFamily.astro';
 import { categoryTitle, href, imageOf, itemCategories } from '../../lib/data';
 import { compareData, compareGroups } from '../../lib/compare';
 import { num, plural } from '../../lib/format';
@@ -57,6 +58,7 @@ const toc = sections ? sections.map((s) => ({ id: 'kind-' + s.key, label: s.shor
         {category ? <Fragment>{' '}The same items as the item category <a href={href(category.path)}>{categoryTitle(category)}</a>.</Fragment> : null}
         <span data-view="data"> A row is here when {g.basis}.</span>
       </p>
+      {g.family === 'boosts' && g.skill ? <div class="mt-3"><BoostsFamily entity={g.skill} to="compare" /></div> : null}
     </Fragment>
   )}
   <CompareTable group={g} noun={noun} />

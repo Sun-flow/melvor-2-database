@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import combat, kinds, views
+from . import boosts, combat, kinds, views
 
 # The families, in page order: key, label, what the family is.
 FAMILIES = [
@@ -112,7 +112,7 @@ class Groups:
         for c in sorted(cats.values(), key=lambda c: c["label"].lower()):
             if c["parent"]:
                 by_final[c["parent"]["key"]]["children"].append(
-                    {"key": c["key"], "path": c["path"], "label": c["label"], "count": len(c["items"])})
+                    {"key": c["key"], "path": c["path"], "label": c["label"], "count": len(c["items"]), "skill": c["skill"]})
         out = []
         for family, _, _ in FAMILIES:
             for c in sorted((c for c in cats.values() if c["family"] == family), key=lambda c: c["label"].lower()):
@@ -225,10 +225,13 @@ def build(q):
 
     # Boosts: the items with a bonus that names a skill or system. The same rows as the skill
     # page's "Items that boost" table: the members of views.BOOSTS, read from the boosts tags.
+    # A combat skill's category is a subgroup of Combat's (boosts.parent_of), which holds all its items.
     for eid, boosting in views.members(q, views.BOOSTS).items():
         name = skill_names.get(eid) or eid.split(":")[-1]
+        parent = boosts.parent_of(eid)
         cat = g.add("boosts", eid.split(":")[-1], name, f"Items with a bonus to {name}.",
-                    "the item has a bonus that names this skill or system", skill=eid, skill_name=name)
+                    "the item has a bonus that names this skill or system", skill=eid, skill_name=name,
+                    parent="boosts-" + kebab(parent.split(":")[-1]) if parent else None)
         for uid in boosting:
             if uid in by_uid:
                 cat["items"][uid] = by_uid[uid]
@@ -341,8 +344,13 @@ def build(q):
             for u in uids:
                 cat["items"][u] = by_uid[u]
 
+    cats = g.finish()
+    # Combat's subgroups in the order of its combat skills, not by name.
+    for c in cats:
+        if c["family"] == "boosts":
+            c["children"].sort(key=lambda k: boosts.child_rank(k["skill"]))
     return {"families": [{"key": k, "label": label, "blurb": blurb} for k, label, blurb in FAMILIES],
-            "categories": g.finish(),
+            "categories": cats,
             "note": "The grouping is the explorer's. Each item is in a category because of a field of its own data, or of the recipes and actions that make, give or use it."}
 
 
@@ -386,8 +394,9 @@ def of_items(result):
                 {"key": c["key"], "path": c["path"], "label": c["label"], "family": c["family"],
                  "family_label": c["family_label"], "parent": (c.get("parent") or {}).get("key"),
                  "thing_uid": (c.get("thing") or {}).get("uid"), "skill": c.get("skill")})
-    # An item in a subgroup is listed under the subgroup only, not also under its parent.
+    # An item in a subgroup is listed under the subgroup only, not also under its parent. A Boosts
+    # subgroup is the exception: Combat's boosts gather its combat skills', so both tags stay.
     for uid, groups in found.items():
-        parents = {x["parent"] for x in groups if x["parent"]}
+        parents = {x["parent"] for x in groups if x["parent"] and x["family"] != "boosts"}
         found[uid] = [x for x in groups if x["key"] not in parents]
     return found
