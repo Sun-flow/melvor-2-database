@@ -33,8 +33,11 @@ class SkillTablesTest(unittest.TestCase):
 
     def test_every_row_needs_a_level_in_the_skill_that_owns_the_table(self):
         # This is what ties a group to a skill: the game's data files a prayer under Combat.
+        # The quest table (m2db/quests.py) is the Quests system's own and has no levels.
         for t in self.tables:
             self.assertTrue(t["rows"])
+            if t.get("basis") == "quests":
+                continue
             for r in t["rows"]:
                 self.assertIn("level", r["cells"], (t["key"], r["thing"]["name"]))
 

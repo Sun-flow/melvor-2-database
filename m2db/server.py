@@ -27,6 +27,7 @@ from . import guild
 from . import skilling
 from . import derived
 from . import overviews
+from . import quests
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 # `registered` in API summaries means "in the game": named by a list, or referred to by
@@ -643,6 +644,12 @@ def api_object(uid):
         out["monster"] = q1("SELECT * FROM monsters WHERE object_uid=?", uid)
         out["monster"]["levels"] = json.loads(out["monster"]["levels"])
     out.update(reverse.page_extras(o))
+    if o["type"] == "Quest":
+        # What the quest gates, by step and after it: these replace the generic Unlocks list.
+        out.pop("unlocks", None)
+        gated = quests.page_lists(uid)
+        if gated:
+            out["quest_gates"] = gated
     out.update(guild.page_extras(o))
     out["refs_out"] = q(f"""SELECT {SUMMARY}, e.rel, e.path, e.json_path FROM edges e JOIN objects o ON o.uid=e.dst_uid
                             WHERE e.src_uid=? ORDER BY e.id LIMIT 300""", uid)

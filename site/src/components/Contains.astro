@@ -4,6 +4,8 @@
 // each a table with only the columns some row has something for.
 // A list whose things have a table of their own (m2db/tables.py: a spell book's spells, an
 // element's imbuements) shows those rows of that table, so its figures match the skill page's.
+// A list may carry a note (a quest step's journal text) and its own heading for the Requirements
+// column (requires_label).
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import Skill from './Skill.astro';
@@ -20,8 +22,9 @@ const TABLES = readJson<any[]>('tables.json');
 /** The list's rows as rows of their own table, less the column that only names this page's thing. */
 function ownTable(l: any): any | null {
   const types = l.member_types || [...new Set(l.rows.map((r: any) => r.type))];
-  const t = types.length === 1 ? TABLES.find((x) => x.type === types[0]) : null;
-  if (!t || l.total > l.rows.length) return null;
+  // A table drawn only on its own pages (the quest table), and a list with a figure of its own, keep their list.
+  const t = types.length === 1 ? TABLES.find((x) => x.type === types[0] && !x.standalone) : null;
+  if (!t || l.total > l.rows.length || l.count_label) return null;
   const wanted = new Set(l.rows.map((r: any) => r.uid));
   const rows = t.rows.filter((r: any) => wanted.has(r.thing.uid));
   if (rows.length !== wanted.size) return null;
@@ -53,6 +56,7 @@ const textOf = (l: any, r: any) => [r.name, l.showKind ? typeLabel(r.type) : '',
     {l.by_skill ? (
       <p class="t-label mb-2">By skill: {l.by_skill.map((s: any, i: number) => <Fragment>{i ? ', ' : ''}<Skill id={s.entity} name={s.name} /> {num(s.count)}</Fragment>)}</p>
     ) : null}
+    {l.note ? <p class="mb-2">{l.note}</p> : null}
     {l.total > l.rows.length ? <p class="t-label mb-2">The first {num(l.rows.length)} are listed; {num(l.total - l.rows.length)} are left out.</p> : null}
     {l.paths.length ? (
     <p class="t-label mb-2" data-view="data">
@@ -88,7 +92,7 @@ const textOf = (l: any, r: any) => [r.name, l.showKind ? typeLabel(r.type) : '',
             <th scope="col">Name</th>
             {l.showSkill ? <th scope="col">Skill</th> : null}
             {l.showLevel ? <th scope="col">Level</th> : null}
-            {l.showReq ? <th scope="col">Requirements</th> : null}
+            {l.showReq ? <th scope="col">{l.requires_label || 'Requirements'}</th> : null}
             {l.showCost ? <th scope="col">Cost</th> : null}
             {l.count_label ? <th scope="col" class="num">{l.count_label}</th> : null}
           </tr>
@@ -108,7 +112,7 @@ const textOf = (l: any, r: any) => [r.name, l.showKind ? typeLabel(r.type) : '',
                 </td>
               ) : null}
               {l.showReq ? (
-                <td data-label="Requirements" class:list={[!r.requires.length && 'blank']}>
+                <td data-label={l.requires_label || 'Requirements'} class:list={[!r.requires.length && 'blank']}>
                   {r.requires.length ? (
                     <ul class="plain">
                       {r.requires.map((x: any) => <li>{x.is_or ? 'or ' : ''}<Rich parts={x.parts} text={x.text} /></li>)}

@@ -56,6 +56,7 @@ TYPE_LISTS = {
     "AgilityTechnique": ("agility-techniques", "Agility techniques", "Technique"),
     "CombatStyle": ("combat-styles", "Combat styles", "Combat style"),
     "AttackStance": ("attack-stances", "Attack stances", "Stance"),
+    "Quest": ("quests", "Quests", "Quest"),
 }
 
 

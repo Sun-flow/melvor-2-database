@@ -53,6 +53,14 @@ flags them, a Farming plot's one-time payment, a parent's conditions ("Through M
 and the quest step it is shown during. Rows sit in three groups: by level, "Not unlocked by level"
 and "Quest content".
 
-Left: a Quests page (the quest-content rows link to each quest's own page for now); tables for
-Thieving distractions, heist bonuses and toolbelt slots; what a Hunting journal level means is
-not known from the data.
+Done: a quest table (`m2db/quests.py`), on the Quests system page and the quests list page: a row
+per in-game quest in the order of the Quests system's own list, with its category, unlock
+criteria, rewards, what it gates during the quest and after it, and the characters who speak in
+it. Each quest's page lists what it gates, a list per step (with the step's journal text) and one
+for after the quest, each thing with its unlock criteria. The quest-content rows on skill pages
+link to their quest through the criteria line.
+
+Left: tables for Thieving distractions, heist bonuses and toolbelt slots; what a Hunting journal
+level means is not known from the data; the quests' visual-only conditions (the levels and
+techniques a quest's page could list as "The game says you need") are not loaded, so only their
+free text is shown.

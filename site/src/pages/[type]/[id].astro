@@ -21,7 +21,7 @@ import CurrencyFlows from '../../components/CurrencyFlows.astro';
 import Unlocks from '../../components/Unlocks.astro';
 import Rates from '../../components/Rates.astro';
 import CompareLinks from '../../components/CompareLinks.astro';
-import { reverseToc, tableLists } from '../../lib/reverse';
+import { questGatesToc, reverseToc, tableLists } from '../../lib/reverse';
 import GuildPart from '../../components/GuildPart.astro';
 import { guildToc } from '../../lib/guild';
 import { combatMoreToc } from '../../lib/combat';
@@ -165,6 +165,7 @@ const toc = [
   ...(d.area?.toc || []).filter((s: any) => s.part === 'contents'),
   ...skillingToc(d, 'contents'),
   (d.produces || []).length || gains.length ? { id: 'output', label: outputLabel, count: num((d.produces || []).length + gains.length) } : null,
+  ...questGatesToc(d),
   ...skillingToc(d, 'output'),
   ...(d.derived?.toc || []).filter((s: any) => s.part === 'value'),
   bonuses.length ? { id: 'bonuses', label: 'Bonuses', count: num(bonuses.length) } : null,
@@ -387,6 +388,7 @@ const toc = [
       ) : null}
     </Section>
   ) : null}
+  <Contains lists={d.quest_gates || []} prefix="gates" name={o.name} uid={o.uid} />
   <Skilling s={d.skilling} part="output" name={o.name} />
   <Rates derived={d.derived} part="value" name={o.name} />
 

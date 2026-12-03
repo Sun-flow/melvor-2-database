@@ -1,6 +1,6 @@
 ---
 // A sentence the explorer wrote, as parts: plain text, links to things, skills or other pages.
-// A link to an item carries the item's picture.
+// A link to an item carries the item's picture. A link may go to a section of a thing's page (hash).
 import Pic from './Pic.astro';
 import { href, hrefUid, hrefSkill, itemImageOf, type Part } from '../lib/data';
 
@@ -10,7 +10,7 @@ const linked = (parts || []).map((p) => ({
   t: p.t,
   told: p.told,
   image: p.uid != null ? itemImageOf(p.uid) : null,
-  to: p.uid != null ? hrefUid(p.uid) : p.entity ? hrefSkill(p.entity) : p.path ? href(p.path) : null,
+  to: p.uid != null ? (hrefUid(p.uid) && p.hash ? hrefUid(p.uid) + '#' + p.hash : hrefUid(p.uid)) : p.entity ? hrefSkill(p.entity) : p.path ? href(p.path) : null,
 }));
 ---
 {linked.length ? linked.map((p) => (p.told ? <sup class="t-label" title={p.told}>†<span class="sr-only"> {p.told}</span></sup> : p.to ? <Fragment>{p.image ? <Pic image={p.image} size={20} class="pic-inline pic-text" /> : null}<a href={p.to}>{p.t}</a></Fragment> : <Fragment>{p.t}</Fragment>)) : text}

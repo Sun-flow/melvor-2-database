@@ -2,7 +2,8 @@
 
 One definition per group, in TABLES. The skill page shows the table under "Skill unlocks", and
 the group's list page (overviews.TYPE_LISTS) shows the same table, so each figure is worked out
-in one place. item_boosts, at the end, gives each skill the table of items with a bonus to it. Every figure is read from the thing's own page data (server.api_object).
+in one place. The Quests system's table of quests (m2db/quests.py) is built here too, in the same
+shape. item_boosts, at the end, gives each skill the table of items with a bonus to it. Every figure is read from the thing's own page data (server.api_object).
 
 A group belongs to a skill when each of its things needs a level in that skill. The game's
 data files a prayer under Combat; its Prayer level requirement is what ties it to Prayer.
@@ -20,7 +21,7 @@ A column is (key, heading, kind):
 import json
 import re
 
-from . import boosts, overviews
+from . import boosts, overviews, quests
 
 TABLES = [
     {"type": "Prayer", "owner": "MelvorBase:Prayer",
@@ -87,7 +88,7 @@ def cell(kind, page, owner, summary):
 
 
 def build(q, api_object, summary, entity_name):
-    """Every table, with its rows in level order. A column no row fills is left out."""
+    """Every table, with its rows in level order, then the quest table. A column no row fills is left out."""
     out = []
     for t in TABLES:
         key, title, noun = overviews.TYPE_LISTS[t["type"]]
@@ -102,6 +103,7 @@ def build(q, api_object, summary, entity_name):
                     "columns": [{"key": k, "label": label, "kind": kind.split(":")[0], "num": kind.split(":")[0] in NUMBERS}
                                 for k, label, kind in t["columns"] if any(k in r["cells"] for r in rows)],
                     "rows": rows})
+    out.append(quests.table())
     return out
 
 
@@ -111,7 +113,7 @@ def of_skill(tables, eid):
 
 def without_own(elsewhere, tables):
     """A skill's unlocks elsewhere, less the things its own tables already show."""
-    types = {t["type"] for t in tables}
+    types = {t["type"] for t in tables if t.get("basis") != "quests"}
     return [r for r in elsewhere if r["object"]["type"] not in types]
 
 

@@ -30,7 +30,8 @@ const table = readJson<any[]>('tables.json').find((t) => t.key === key);
   {key === 'items' ? <p class="mt-2">Looking for a kind of item? <a href={href('categories')}>Browse item categories</a>.</p> : null}
   {table ? (
     <Fragment>
-      <p class="mt-2">Unlocked by levels in <Skill id={table.owner} name={table.owner_name} />.</p>
+      {table.lead ? <p class="mt-2">{table.lead}</p>
+        : <p class="mt-2">Unlocked by levels in <Skill id={table.owner} name={table.owner_name} />.</p>}
       <div class="mt-4"><GroupTable table={table} /></div>
     </Fragment>
   ) : (

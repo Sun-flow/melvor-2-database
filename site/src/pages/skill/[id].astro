@@ -27,7 +27,9 @@ const GATING = ['Requirements', 'UnlockRequirements', 'AccessRequirements'];
 const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, reqs: u.requirements.filter((r: any) => GATING.includes(r.field)) }));
 const here: any[] = d.progression?.here || [];
 const elsewhere: any[] = d.progression?.elsewhere || [];
-const tables: any[] = d.tables || [];
+// A table marked as a section of its own (the Quests system's quests) is not a skill unlock.
+const tables: any[] = (d.tables || []).filter((t: any) => !t.section);
+const sections: any[] = (d.tables || []).filter((t: any) => t.section);
 // A row names its first products; the rest are counted, with a link to the thing's own page.
 const GIVES = 6;
 const boosts: any = d.boosts || null;
@@ -51,6 +53,7 @@ const toc = [
   written.some((p) => p.key !== 'works') ? { id: 'overview', label: 'Overview' } : null,
   written.some((p) => p.key === 'works') ? { id: 'loops', label: 'Core gameplay loops' } : null,
   unlock.length ? { id: 'unlock', label: 'Unlock' } : null,
+  ...sections.map((t) => ({ id: t.key, label: t.title, count: num(t.rows.length) })),
   inside ? { id: 'skill-unlocks', label: 'Skill unlocks', count: num(inside) } : null,
   elsewhere.length ? { id: 'global-unlocks', label: 'Global unlocks', count: num(elsewhere.length) } : null,
   boosts ? { id: 'items', label: 'Items that boost ' + e.name, count: num(boosts.rows.length) } : null,
@@ -79,6 +82,13 @@ const toc = [
       </ul>
     </Section>
   ) : null}
+
+  {sections.map((t) => (
+    <Section id={t.key} title={t.title} count={num(t.rows.length)}>
+      {t.lead ? <p class="t-label mb-3">{t.lead}</p> : null}
+      <GroupTable table={t} page={20} />
+    </Section>
+  ))}
 
   {inside ? (
     <Section id="skill-unlocks" title="Skill unlocks" count={plural(inside, 'unlock')}>

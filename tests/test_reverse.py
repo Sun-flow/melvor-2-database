@@ -90,7 +90,8 @@ class ReversePagesTest(unittest.TestCase):
             self.assertIn(line["text"], own)
 
     def test_only_gating_fields_count_as_unlocks_and_the_rest_are_labelled(self):
-        u = self.page("Quest", "Boarish Bonfire")["unlocks"]
+        # A quest's page shows its quest_gates lists instead (m2db/quests.py); the lookup is the same.
+        u = reverse.unlocks(self.uid("Quest", "Boarish Bonfire"))
         for e in u["gating"]:
             for r in e["requirements"]:
                 self.assertIn(r["field"], reverse.GATING_FIELDS)
