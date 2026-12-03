@@ -1,0 +1,354 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Boarish Bonfire · Melvor Idle 2 Explorer</title><link rel="icon" type="image/svg+xml" href="/melvor-2-database/favicon.svg"><!-- Applies the saved theme and view before the first paint, so the page never flashes. --><script>
+      (function () {
+        var theme = null, view = null;
+        try { theme = localStorage.getItem('theme'); view = localStorage.getItem('m2explorer.view'); } catch (e) {}
+        if (theme === 'light') document.documentElement.classList.add('light');
+        if (view === 'data') document.documentElement.dataset.view = 'data';
+      })();
+    </script><link rel="stylesheet" href="/melvor-2-database/_astro/Layout.DIx0z24U.css"></head><body class="t-body"><script>
+      if (document.documentElement.dataset.view === 'data') document.body.classList.add('view-data');
+    </script><a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-40 btn tap">Skip to main content</a><header class="z-20 border-b border-divider bg-surface md:sticky md:top-0"><div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2"><a href="/melvor-2-database/" class="tap whitespace-nowrap font-semibold text-body no-underline">Melvor Idle 2 Explorer</a><!-- On a phone the links and switches fold behind this button, so the header stays short. --><button type="button" id="menu-toggle" class="btn tap ml-auto md:hidden" aria-expanded="false" aria-controls="menu" hidden>Menu</button><div class="relative order-2 w-full md:order-none md:w-auto md:max-w-md md:flex-1" role="search"><label for="q" class="sr-only">Search everything</label><input id="q" type="search" autocomplete="off" spellcheck="false" class="field tap w-full justify-start" placeholder="Search items, monsters, skills… (press /)" role="combobox" aria-controls="q-results" aria-expanded="false" aria-autocomplete="list" data-index="/melvor-2-database/search.json"><div id="q-results" class="results" role="listbox" aria-label="Search results" hidden></div></div><div id="menu" class="menu order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-1 md:contents"><nav aria-label="Main" class="flex flex-wrap items-center gap-1"><a href="/melvor-2-database/skills/" class="tap nav-link">Skills</a><a href="/melvor-2-database/items/" class="tap nav-link">Items</a><a href="/melvor-2-database/categories/" class="tap nav-link">Categories</a><a href="/melvor-2-database/monsters/" class="tap nav-link">Monsters</a><a href="/melvor-2-database/compare/" class="tap nav-link">Compare</a><a href="/melvor-2-database/shop/" class="tap nav-link">Shop</a><a href="/melvor-2-database/bonuses/" class="tap nav-link">Bonuses</a><a href="/melvor-2-database/graph/" class="tap nav-link">Graph</a><a href="/melvor-2-database/glossary/" class="tap nav-link">Glossary</a><a href="/melvor-2-database/data-quality/" class="tap nav-link">Data quality</a></nav><div class="flex flex-wrap items-center gap-2 md:ml-auto"><div class="switch" role="group" aria-label="How much detail to show"><button type="button" class="tap" data-view-mode="player" aria-pressed="true" title="Plain words, the essentials">Player view</button><button type="button" class="tap" data-view-mode="data" aria-pressed="false" title="Adds ids, raw names and where each fact was read from">Data view</button></div><button type="button" id="theme-toggle" class="btn tap whitespace-nowrap" aria-pressed="false">Light theme</button></div></div></div></header><div class="mx-auto max-w-[82rem] px-4 pb-16 pt-4 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-6"><aside class="mb-4 lg:mb-0"><!-- Open beside the page on wide screens, a tap away on narrow ones (tenet 35). --><details class="card lg:sticky lg:top-16 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" id="toc"><summary class="tap cursor-pointer justify-start t-label">Contents</summary><nav aria-label="On this page"><ul class="plain"><li><a href="#requirements" class="tap toc-link" data-toc="requirements"><span>Requirements</span><span class="t-label tabular-nums">1</span></a></li><li><a href="#costs" class="tap toc-link" data-toc="costs"><span>Costs</span><span class="t-label tabular-nums">1</span></a></li><li><a href="#steps" class="tap toc-link" data-toc="steps"><span>Steps</span><span class="t-label tabular-nums">3</span></a></li><li><a href="#output" class="tap toc-link" data-toc="output"><span>Rewards</span><span class="t-label tabular-nums">5</span></a></li><li><a href="#gates-step-1" class="tap toc-link" data-toc="gates-step-1"><span>Shown during step 1</span><span class="t-label tabular-nums">2</span></a></li><li><a href="#gates-step-3" class="tap toc-link" data-toc="gates-step-3"><span>Shown during step 3</span><span class="t-label tabular-nums">1</span></a></li><li><a href="#gates-after" class="tap toc-link" data-toc="gates-after"><span>After the quest</span><span class="t-label tabular-nums">1</span></a></li><li data-view="data"><a href="#memberships" class="tap toc-link" data-toc="memberships"><span>Lists that name this</span><span class="t-label tabular-nums">1</span></a></li><li data-view="data"><a href="#refs-out" class="tap toc-link" data-toc="refs-out"><span>Points to</span><span class="t-label tabular-nums">40</span></a></li><li data-view="data"><a href="#refs-in" class="tap toc-link" data-toc="refs-in"><span>Pointed to by</span><span class="t-label tabular-nums">5</span></a></li><li data-view="data"><a href="#found-at" class="tap toc-link" data-toc="found-at"><span>Found at</span></a></li><li data-view="data"><a href="#raw" class="tap toc-link" data-toc="raw"><span>Raw data</span></a></li></ul></nav></details></aside><main id="main" tabindex="-1" class="min-w-0 outline-none"><div class="pagehead"><div class="min-w-0"><h1 class="t-title">Boarish Bonfire</h1><p class="t-label mt-1">Quest · <a href="/melvor-2-database/quest-category/act1/">Act 1</a> · <a href="/melvor-2-database/skill/quests/">Quests</a><code data-view="data"> MelvorBase:MQ3</code></p></div></div><p class="mt-3">Azamire has slowly but surely begun to get back onto its feet, and that&#39;s cause for celebration. The town&#39;s impromptu mayor, Hapren, has thought of just the thing to get folks together, a bit of warmth and food in the center of town.</p><p class="t-label mt-2" data-view="data">How "part of" was decided: EntityConfig membership</p><section aria-labelledby="requirements" class="mt-8"><h2 id="requirements" tabindex="-1" class="t-section mb-3">Requirements<span class="t-label ml-2">1</span></h2><ul class="plain"><li class="py-1">Complete the quest <a href="/melvor-2-database/quest/mq2/">Fishin&#39; for Trouble</a><code class="t-label" data-view="data"> Requirements</code></li></ul></section><section aria-labelledby="costs" class="mt-8"><h2 id="costs" tabindex="-1" class="t-section mb-3">Costs<span class="t-label ml-2">1</span></h2><div><ul class="plain"><li class="py-1">50 × <img src="/melvor-2-database/img/items/mackerel-bait.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/mackerel-bait/">Mackerel Bait</a></li></ul></div></section><section aria-labelledby="steps" class="mt-8"><h2 id="steps" tabindex="-1" class="t-section mb-3">Steps<span class="t-label ml-2">3</span></h2><ul class="plain mb-3"><li><span class="t-label mr-2">The game says you need</span>Must be able to defeat a Combat Level 8 Enemy</li></ul><ol class="plain quest-steps"><li class="card"><h3 class="t-key">Step 1</h3><p class="mt-1">A little cleanup could go a long way to making things feel a bit more put together.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Do</span>Cut Wood Debris <span class="t-label">(<img src="/melvor-2-database/img/skills/woodcutting/trees/woodcutting-debris.t.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/woodcutting-recipe/wood-debris/">Wood Debris</a>)</span></li><li><span class="t-label mr-2">Do</span>Mine Stone Debris <span class="t-label">(<img src="/melvor-2-database/img/skills/mining/mining-debris.t.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/mining-recipe/stone-debris/">Stone Debris</a>)</span></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>Looking a lot nicer.</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">10 lines</span></summary><div class="body dialogue"><p class="narration">A handful of people you haven&#39;t seen before walk past, likely another group of refugees from one of the nearby villages that fared even worse than Azamire, attacked around the same time. The town&#39;s new mayor - the son of the previous mayor that was lost in the attack - welcomes them and directs them towards one of the newly repaired buildings that they were using to shelter people before more buildings could be made to house them. Once he wraps up, he sets his eyes on you and [Companion Name].</p><p><b class="speaker">Hapren</b>Hey there, you two. I hope that things have been as good as they can be, considering...</p><p><b class="speaker">Companion</b>Everything?</p><p><b class="speaker">Hapren</b>Exactly... There&#39;s no easy way to put such a tragedy, huh?</p><p><b class="speaker">You</b>There really isn&#39;t. You inherited quite the mess, didn&#39;t you?</p><p><b class="speaker">Hapren</b>Don&#39;t suppose either of you would be willing to take over, would you?</p><p><b class="speaker">Companion</b>Afraid not. Never had the decorum to fit into a role like that.</p><p><b class="speaker">Hapren</b>Didn&#39;t figure. Well, would you two mind helping me out with a little project, then?</p><p><b class="speaker">You</b>What do you have in mind, exactly?</p><p class="narration">Hapren brings the two of you over to the center of town, which has been piled with debris from Azamire&#39;s cleanup efforts. He talks about how he&#39;d love to throw a little gathering for the town, just so folks can get to know one another and feel a bit of normalcy despite how hard the last while has been. A few people try their best to break down the rubble into movable chunks, but progress is slow, and Hapren asks for help before starting to work on the pile himself.</p></div></details></li><li class="card"><h3 class="t-key">Step 2</h3><p class="mt-1">Nothing too flashy, just gotta pull up enough fish to show them how it&#39;s done.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>50 × <img src="/melvor-2-database/img/items/mackerel-bait.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/mackerel-bait/">Mackerel Bait</a></li><li><span class="t-label mr-2">Do</span>Gain Raw Trout × 15 <span class="t-label">(<img src="/melvor-2-database/img/items/raw-trout.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/raw-trout/">Raw Trout</a>)</span></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>Huh, there really is a lot of junk in the water. Wonder where it&#39;s coming from?</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">10 lines</span></summary><div class="body dialogue"><p class="narration">With you and [Companion Name]&#39;s help, you manage to break up the debris in short order, and Hapren directs much of the salvageable materials to be stored for reconstruction efforts, and the wood that is too mangled to be used to be left in the square to be used for the bonfire.
+
+Just as you set your tools down, a few tired looking folks make their way into the center of town, fishing gear in hand.</p><p><b class="speaker">Isher Famn</b>If I couldn&#39;t see them swimming around, I&#39;d swear the stock of fish had run dry.</p><p><b class="speaker">Isher Famn</b>Feels like we&#39;re pullin&#39; more junk out of the water than fish.</p><p><b class="speaker">Hapren</b>Rough day?</p><p><b class="speaker">Isher Famn</b>You could say that. I see that the town square is just about ready, but I&#39;m sorry... It&#39;ll take us a week to have enough fish at this rate.</p><p><b class="speaker">Companion</b>Wait, you&#39;re using Mackerel Bait, right? Only way I&#39;ve managed to pull anything out of there.</p><p><b class="speaker">Isher Famn</b>...No. Honestly, don&#39;t think I&#39;ve ever used much more than a worm, really.</p><p><b class="speaker">You</b>Well, you don&#39;t need it, but it sure doesn&#39;t hurt.</p><p><b class="speaker">Hapren</b>Since we&#39;re just about done here... While we get things set up, would you mind lending them a hand?</p><p class="narration">[Companion Name] looks to you and searches your face, trying to gauge your reaction. You shrug, and then offer to help. Getting together a bit of bait to help the fishers out, then showing them how to work with the river shouldn&#39;t take too long, and it&#39;d be nice for the town to be able to keep itself fed.</p></div></details></li><li class="card"><h3 class="t-key">Step 3</h3><p class="mt-1">There&#39;s no helping it, then!</p><ul class="plain mt-2"><li><span class="t-label mr-2">Do</span>Kill Enraged Boar <span class="t-label">(<img src="/melvor-2-database/img/monsters/enraged-boar.t.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/enemy/enraged-boar/">Enraged Boar</a>)</span></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>Maybe Hapren would appreciate the meat?</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">7 lines</span></summary><div class="body dialogue"><p class="narration">You all spend awhile on the pebble bank, sitting and waiting for a fish to bite, as one typically does while fishing. You and [Companion Name] talk to the fishermen for a while and learn that they used to be able to pull out enough fish to feed half the town, even without the bait. When you dump bait in the water, and start using some on your hooks, things pick up, but it&#39;s still rather slow. You watch even more junk float by. Bits of tree branches, huge clumps of soil, and then, a dead Golbin. The fishers point out that it&#39;s been like this for a few days, minus the Golbins at least.</p><p><b class="speaker">Companion</b>Something must be going on up river, this is just odd.</p><p><b class="speaker">You</b>You all can keep fishing. Try not to reel in... anything green.</p><p><b class="speaker">Companion</b>You&#39;re going to go check it out, aren&#39;t you?</p><p><b class="speaker">You</b>Of course we are. You&#39;re coming too, obviously. Unless you want to see me floating by, next?</p><p><b class="speaker">Companion</b>I haven&#39;t shown them how I usually tie my hooks yet, I really-</p><p class="narration">They stop their protesting as you grab their shoulder and pull them behind you. You know from all your time together they&#39;d never really let you go by yourself, but as they grumble behind you, it&#39;s clear they&#39;re not pleased about running off to find... whatever is, up river.
+
+After a few minute jaunt upstream, you see it. A massive boar standing over a group of dead Golbins. It pulls against ropes that had been tied to trees along the river, and then thrown over the top of the beast. As you approach it catches sight of you both, assumes and breaks the last of its restrains as it charges towards you!</p></div></details></li></ol><details class="fold mt-3"><summary class="tap">Dialogue when the quest is finished<span class="t-label">1 line</span></summary><div class="body dialogue"><p class="narration">With the help of some villagers and their carts, you manage to bring back the Golbin&#39;s pet taming project. Hapren is shocked, then pleased, as he realizes that this is a far better catch than a few fish from the river.
+
+As the sun sets, the wooden debris from the square is burnt and thick slabs of boar are grilled and given out to everyone in attendance. More and more curious folks poke their heads into the square and are met with warmth and light conversation.  A few folks even start up with light songs as the night progresses and Azamire&#39;s paltry stores of booze are enjoyed by those who indulge.
+
+Azamire&#39;s attack is far from forgotten, but this quiet moment amongst the survivors does well to begin healing the towns aching wounds.</p></div></details><p class="t-label mt-3">Step text and dialogue are the game's own words. Names in square brackets, such as [Companion Name], are filled in by the game.</p></section><section aria-labelledby="output" class="mt-8"><h2 id="output" tabindex="-1" class="t-section mb-3">Rewards<span class="t-label ml-2">5</span></h2><ul class="plain mb-3"><li class="py-1">10,000 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul><div data-tools><table class="dt"><caption class="sr-only">Rewards of Boarish Bonfire</caption><thead><tr><th scope="col">Item</th><th scope="col">Chance</th><th scope="col" class="num">Amount</th></tr></thead><tbody><tr data-text="trout"><td class="lead" data-label="Item"><img src="/melvor-2-database/img/items/trout.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/trout/">Trout</a></td><td data-label="Chance"><details class="why"><summary class="tap justify-start gap-2"><b class="tabular-nums whitespace-nowrap">Always</b><span class="q" aria-hidden="true">?</span><span class="sr-only">How this chance is worked out (Trout)</span></summary><div class="panel"><p>Always given.</p><p class="t-label" data-view="data">chance_basis: <code>listed without a chance or weight, so treated as always given</code></p></div></details></td><td data-label="Amount" class="md:text-right md:tabular-nums">150</td></tr><tr data-text="bird nest"><td class="lead" data-label="Item"><img src="/melvor-2-database/img/items/bird-nest.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/bird-nest/">Bird Nest</a></td><td data-label="Chance"><details class="why"><summary class="tap justify-start gap-2"><b class="tabular-nums whitespace-nowrap">Always</b><span class="q" aria-hidden="true">?</span><span class="sr-only">How this chance is worked out (Bird Nest)</span></summary><div class="panel"><p>Always given.</p><p class="t-label" data-view="data">chance_basis: <code>listed without a chance or weight, so treated as always given</code></p></div></details></td><td data-label="Amount" class="md:text-right md:tabular-nums">15</td></tr><tr data-text="geode"><td class="lead" data-label="Item"><img src="/melvor-2-database/img/items/geode.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/geode/">Geode</a></td><td data-label="Chance"><details class="why"><summary class="tap justify-start gap-2"><b class="tabular-nums whitespace-nowrap">Always</b><span class="q" aria-hidden="true">?</span><span class="sr-only">How this chance is worked out (Geode)</span></summary><div class="panel"><p>Always given.</p><p class="t-label" data-view="data">chance_basis: <code>listed without a chance or weight, so treated as always given</code></p></div></details></td><td data-label="Amount" class="md:text-right md:tabular-nums">15</td></tr><tr data-text="oak tree seed"><td class="lead" data-label="Item"><img src="/melvor-2-database/img/items/oak-tree-seed.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-tree-seed/">Oak Tree Seed</a></td><td data-label="Chance"><details class="why"><summary class="tap justify-start gap-2"><b class="tabular-nums whitespace-nowrap">Always</b><span class="q" aria-hidden="true">?</span><span class="sr-only">How this chance is worked out (Oak Tree Seed)</span></summary><div class="panel"><p>Always given.</p><p class="t-label" data-view="data">chance_basis: <code>listed without a chance or weight, so treated as always given</code></p></div></details></td><td data-label="Amount" class="md:text-right md:tabular-nums">5</td></tr></tbody></table></div></section><section aria-labelledby="gates-step-1" class="mt-8"><h2 id="gates-step-1" tabindex="-1" class="t-section mb-3">Shown during step 1<span class="t-label ml-2">2</span></h2><p class="mb-2">&quot;A little cleanup could go a long way to making things feel a bit more put together.&quot;</p><div data-tools><div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden><p class="t-label" role="status" aria-live="polite" data-status></p></div><table class="dt"><caption class="sr-only">Shown during step 1: Boarish Bonfire</caption><thead><tr><th scope="col">Name</th><th scope="col">Skill</th><th scope="col">Unlock criteria</th></tr></thead><tbody><tr data-text="stone debris mining recipe mining mining level 10 shown during boarish bonfire, step 1: &quot;a little cleanup could go a long way to making things feel a bit more put together.&quot;"><td class="lead" data-label="Name"><img src="/melvor-2-database/img/skills/mining/mining-debris.t.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/mining-recipe/stone-debris/">Stone Debris</a><span class="t-label"> Mining recipe</span></td><td data-label="Skill"><a href="/melvor-2-database/skill/mining/">Mining</a></td><td data-label="Unlock criteria"><ul class="plain"><li><a href="/melvor-2-database/skill/mining/">Mining</a> level 10</li><li>Shown during <a href="/melvor-2-database/quest/mq3/">Boarish Bonfire</a>, step 1: &quot;A little cleanup could go a long way to making things feel a bit more put together.&quot;</li></ul></td></tr><tr data-text="wood debris woodcutting recipe woodcutting woodcutting level 10 shown during boarish bonfire, step 1: &quot;a little cleanup could go a long way to making things feel a bit more put together.&quot;"><td class="lead" data-label="Name"><img src="/melvor-2-database/img/skills/woodcutting/trees/woodcutting-debris.t.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/woodcutting-recipe/wood-debris/">Wood Debris</a><span class="t-label"> Woodcutting recipe</span></td><td data-label="Skill"><a href="/melvor-2-database/skill/woodcutting/">Woodcutting</a></td><td data-label="Unlock criteria"><ul class="plain"><li><a href="/melvor-2-database/skill/woodcutting/">Woodcutting</a> level 10</li><li>Shown during <a href="/melvor-2-database/quest/mq3/">Boarish Bonfire</a>, step 1: &quot;A little cleanup could go a long way to making things feel a bit more put together.&quot;</li></ul></td></tr></tbody></table></div></section><section aria-labelledby="gates-step-3" class="mt-8"><h2 id="gates-step-3" tabindex="-1" class="t-section mb-3">Shown during step 3<span class="t-label ml-2">1</span></h2><p class="mb-2">&quot;There&#39;s no helping it, then!&quot;</p><div data-tools><table class="dt"><caption class="sr-only">Shown during step 3: Boarish Bonfire</caption><thead><tr><th scope="col">Name</th><th scope="col">Unlock criteria</th></tr></thead><tbody><tr data-text="act 1 - boarish bonfire combat during boarish bonfire, step 3: &quot;there's no helping it, then!&quot;"><td class="lead" data-label="Name"><img src="/melvor-2-database/img/icons/quests.t.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/combat-area/quest-boarish-bonfire/">Act 1 - Boarish Bonfire</a></td><td data-label="Unlock criteria"><ul class="plain"><li>During <a href="/melvor-2-database/quest/mq3/">Boarish Bonfire</a>, step 3: &quot;There&#39;s no helping it, then!&quot;</li></ul></td></tr></tbody></table></div></section><section aria-labelledby="gates-after" class="mt-8"><h2 id="gates-after" tabindex="-1" class="t-section mb-3">After the quest<span class="t-label ml-2">1</span></h2><div data-tools><table class="dt"><caption class="sr-only">After the quest: Boarish Bonfire</caption><thead><tr><th scope="col">Name</th><th scope="col">Unlock criteria</th></tr></thead><tbody><tr data-text="misty reconnaissance quests complete the quest boarish bonfire"><td class="lead" data-label="Name"><a href="/melvor-2-database/quest/mq4/">Misty Reconnaissance</a></td><td data-label="Unlock criteria"><ul class="plain"><li>Complete the quest <a href="/melvor-2-database/quest/mq3/">Boarish Bonfire</a></li></ul></td></tr></tbody></table></div></section><section aria-labelledby="memberships" class="mt-8" data-view="data"><h2 id="memberships" tabindex="-1" class="t-section mb-3">Lists that name this<span class="t-label ml-2">1</span></h2><p class="t-label mb-2">The game's EntityConfig lists that name this thing. Being named in one is what makes a thing reachable in the game.</p><table class="dt"><caption class="sr-only">EntityConfig lists that name Boarish Bonfire</caption><thead><tr><th scope="col">Skill or system</th><th scope="col">List</th><th scope="col" class="num">Priority</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Skill or system"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="List"><code class="break-all">Quests</code></td><td data-label="Priority" class="md:text-right md:tabular-nums">0</td><td data-label="Found at"><code class="t-label break-all">$.EntityConfig[&#39;MelvorBase:Quests&#39;].Quests[2]</code></td></tr></tbody></table></section><section aria-labelledby="refs-out" class="mt-8" data-view="data"><h2 id="refs-out" tabindex="-1" class="t-section mb-3">Points to<span class="t-label ml-2">40</span></h2><p class="t-label mb-2">Things that this thing&#39;s data names.</p><details class="fold"><summary class="tap">Quest category<code class="t-label">QuestCategory</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Quest category</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/quest-category/act1/">Act 1</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Category</code></td><td data-label="Path"><code class="break-all">.Category</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Category</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Character<code class="t-label">NPC</code><span class="t-label tabular-nums">28</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Character</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/isher-famn/">Isher Famn</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/isher-famn/">Isher Famn</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/isher-famn/">Isher Famn</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/isher-famn/">Isher Famn</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[2].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[2].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[2].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[2].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[2].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[2].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[2].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.CompletionDialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].CompletionDialogue[0].Npc</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Woodcutting recipe<code class="t-label">WoodcuttingRecipe</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Woodcutting recipe</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/woodcutting-recipe/wood-debris/">Wood Debris</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/woodcutting/">Woodcutting</a></td><td data-label="Relation"><code class="break-all">Recipe</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Goals[].Data.Recipe</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].TasksInOrder[0].Goals[0].Data.Recipe</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Mining recipe<code class="t-label">MiningRecipe</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Mining recipe</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/mining-recipe/stone-debris/">Stone Debris</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/mining/">Mining</a></td><td data-label="Relation"><code class="break-all">Recipe</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Goals[].Data.Recipe</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[0].TasksInOrder[0].Goals[1].Data.Recipe</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Item<span class="t-label tabular-nums">6</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Item</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/mackerel-bait.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/mackerel-bait/">Mackerel Bait</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].TasksInOrder[0].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/raw-trout.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/raw-trout/">Raw Trout</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Goals[].Data.Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[1].TasksInOrder[1].Goals[0].Data.Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/trout.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/trout/">Trout</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Rewards.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Rewards.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/bird-nest.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/bird-nest/">Bird Nest</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Rewards.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Rewards.Items[1].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/geode.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/geode/">Geode</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Rewards.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Rewards.Items[2].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/oak-tree-seed.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-tree-seed/">Oak Tree Seed</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Rewards.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Rewards.Items[3].Item</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Monster<code class="t-label">Enemy</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Monster</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/enemy/enraged-boar/">Enraged Boar</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/combat/">Combat</a></td><td data-label="Relation"><code class="break-all">Enemy</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Goals[].Data.Enemy</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Steps[2].TasksInOrder[0].Goals[0].Data.Enemy</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Currency<span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Currency</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Rewards.Currency[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Rewards.Currency[0].Currency</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Quest<span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Quest</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/quest/mq2/">Fishin&#39; for Trouble</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Quest</code></td><td data-label="Path"><code class="break-all">.Requirements[].Data.Quest</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[12].Requirements[0].Data.Quest</code></td></tr></tbody></table></div></details></section><section aria-labelledby="refs-in" class="mt-8" data-view="data"><h2 id="refs-in" tabindex="-1" class="t-section mb-3">Pointed to by<span class="t-label ml-2">5</span></h2><p class="t-label mb-2">Things whose data names this one.</p><details class="fold"><summary class="tap">Combat area<code class="t-label">CombatArea</code><span class="t-label tabular-nums">2</span></summary><div class="body"><table class="dt"><caption class="sr-only">Pointed to by: Combat area</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/combat-area/quest-boarish-bonfire/">Act 1 - Boarish Bonfire</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/combat/">Combat</a></td><td data-label="Relation"><code class="break-all">Quest</code></td><td data-label="Path"><code class="break-all">.UnlockRequirements[].Data.Quest</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.CombatArea[53].UnlockRequirements[0].Data.Quest</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/combat-area/quest-boarish-bonfire/">Act 1 - Boarish Bonfire</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/combat/">Combat</a></td><td data-label="Relation"><code class="break-all">Quest</code></td><td data-label="Path"><code class="break-all">.DisplayRequirements[].Data.Quest</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.CombatArea[53].DisplayRequirements[0].Data.Quest</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Mining recipe<code class="t-label">MiningRecipe</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Pointed to by: Mining recipe</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/mining-recipe/stone-debris/">Stone Debris</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/mining/">Mining</a></td><td data-label="Relation"><code class="break-all">Quest</code></td><td data-label="Path"><code class="break-all">.DisplayRequirements[].Data.Quest</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.MiningRecipe[25].DisplayRequirements[0].Data.Quest</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Quest<span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Pointed to by: Quest</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/quest/mq4/">Misty Reconnaissance</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Quest</code></td><td data-label="Path"><code class="break-all">.Requirements[].Data.Quest</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[13].Requirements[0].Data.Quest</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Woodcutting recipe<code class="t-label">WoodcuttingRecipe</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Pointed to by: Woodcutting recipe</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/woodcutting-recipe/wood-debris/">Wood Debris</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/woodcutting/">Woodcutting</a></td><td data-label="Relation"><code class="break-all">Quest</code></td><td data-label="Path"><code class="break-all">.DisplayRequirements[].Data.Quest</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.WoodcuttingRecipe[15].DisplayRequirements[0].Data.Quest</code></td></tr></tbody></table></div></details></section><section aria-labelledby="found-at" class="mt-8" data-view="data"><h2 id="found-at" tabindex="-1" class="t-section mb-3">Found at</h2><dl class="kv"><dt>Place in the data file</dt><dd><code>$.Objects.Quest[12]</code></dd><dt>Data file</dt><dd><code>res://Data/Packages/MelvorBase.json</code></dd><dt>Read from</dt><dd><code>C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2\Melvor2.exe</code></dd><dt>Kind of file</dt><dd><code>Godot PCK v4 embedded in executable</code></dd><dt>sha256</dt><dd><code>9f9af1e006bc26c66a3e07dbaf93c72b5ff95e7622435a12f4223855e0ec0e04</code></dd><dt>Reachable in the game</dt><dd>named in an EntityConfig list</dd></dl></section><section aria-labelledby="raw" class="mt-8" data-view="data"><h2 id="raw" tabindex="-1" class="t-section mb-3">Raw data</h2><details class="fold"><summary class="tap">Show this thing exactly as the game's data file has it</summary><div class="body"><pre class="json" tabindex="0">{
+  &quot;Id&quot;: &quot;MQ3&quot;,
+  &quot;DisplayName&quot;: &quot;Boarish Bonfire&quot;,
+  &quot;Description&quot;: &quot;Azamire has slowly but surely begun to get back onto its feet, and that&#39;s cause for celebration. The town&#39;s impromptu mayor, Hapren, has thought of just the thing to get folks together, a bit of warmth and food in the center of town.&quot;,
+  &quot;Category&quot;: &quot;MelvorBase:Act1&quot;,
+  &quot;Steps&quot;: [
+    {
+      &quot;Id&quot;: &quot;0&quot;,
+      &quot;Description&quot;: &quot;A little cleanup could go a long way to making things feel a bit more put together.&quot;,
+      &quot;CompletedDescription&quot;: &quot;Looking a lot nicer.&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;A handful of people you haven&#39;t seen before walk past, likely another group of refugees from one of the nearby villages that fared even worse than Azamire, attacked around the same time. The town&#39;s new mayor - the son of the previous mayor that was lost in the attack - welcomes them and directs them towards one of the newly repaired buildings that they were using to shelter people before more buildings could be made to house them. Once he wraps up, he sets his eyes on you and [Companion Name].&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Hey there, you two. I hope that things have been as good as they can be, considering...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Everything?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Exactly... There&#39;s no easy way to put such a tragedy, huh?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;There really isn&#39;t. You inherited quite the mess, didn&#39;t you?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Don&#39;t suppose either of you would be willing to take over, would you?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Afraid not. Never had the decorum to fit into a role like that. &quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Didn&#39;t figure. Well, would you two mind helping me out with a little project, then?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;What do you have in mind, exactly?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;Hapren brings the two of you over to the center of town, which has been piled with debris from Azamire&#39;s cleanup efforts. He talks about how he&#39;d love to throw a little gathering for the town, just so folks can get to know one another and feel a bit of normalcy despite how hard the last while has been. A few people try their best to break down the rubble into movable chunks, but progress is slow, and Hapren asks for help before starting to work on the pile himself.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [
+            {
+              &quot;Type&quot;: &quot;MelvorBase:WoodcuttingCutTree&quot;,
+              &quot;Data&quot;: {
+                &quot;Id&quot;: &quot;0&quot;,
+                &quot;MaxProgress&quot;: 1,
+                &quot;Conditions&quot;: null,
+                &quot;Component&quot;: {
+                  &quot;Entity&quot;: &quot;MelvorBase:Woodcutting&quot;,
+                  &quot;Component&quot;: &quot;Action&quot;
+                },
+                &quot;Recipe&quot;: &quot;MelvorBase:WoodDebris&quot;
+              }
+            },
+            {
+              &quot;Type&quot;: &quot;MelvorBase:MiningMineRock&quot;,
+              &quot;Data&quot;: {
+                &quot;Id&quot;: &quot;1&quot;,
+                &quot;MaxProgress&quot;: 1,
+                &quot;Conditions&quot;: null,
+                &quot;Component&quot;: {
+                  &quot;Entity&quot;: &quot;MelvorBase:Mining&quot;,
+                  &quot;Component&quot;: &quot;Action&quot;
+                },
+                &quot;Category&quot;: null,
+                &quot;Recipe&quot;: &quot;MelvorBase:StoneDebris&quot;
+              }
+            }
+          ],
+          &quot;Costs&quot;: null,
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;1&quot;,
+      &quot;Description&quot;: &quot;Nothing too flashy, just gotta pull up enough fish to show them how it&#39;s done.&quot;,
+      &quot;CompletedDescription&quot;: &quot;Huh, there really is a lot of junk in the water. Wonder where it&#39;s coming from?&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;With you and [Companion Name]&#39;s help, you manage to break up the debris in short order, and Hapren directs much of the salvageable materials to be stored for reconstruction efforts, and the wood that is too mangled to be used to be left in the square to be used for the bonfire.\n\nJust as you set your tools down, a few tired looking folks make their way into the center of town, fishing gear in hand.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:IsherFamn&quot;,
+          &quot;DialogueText&quot;: &quot;If I couldn&#39;t see them swimming around, I&#39;d swear the stock of fish had run dry.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:IsherFamn&quot;,
+          &quot;DialogueText&quot;: &quot;Feels like we&#39;re pullin&#39; more junk out of the water than fish.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Rough day?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:IsherFamn&quot;,
+          &quot;DialogueText&quot;: &quot;You could say that. I see that the town square is just about ready, but I&#39;m sorry... It&#39;ll take us a week to have enough fish at this rate.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Wait, you&#39;re using Mackerel Bait, right? Only way I&#39;ve managed to pull anything out of there.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:IsherFamn&quot;,
+          &quot;DialogueText&quot;: &quot;...No. Honestly, don&#39;t think I&#39;ve ever used much more than a worm, really.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Well, you don&#39;t need it, but it sure doesn&#39;t hurt.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Since we&#39;re just about done here... While we get things set up, would you mind lending them a hand?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;[Companion Name] looks to you and searches your face, trying to gauge your reaction. You shrug, and then offer to help. Getting together a bit of bait to help the fishers out, then showing them how to work with the river shouldn&#39;t take too long, and it&#39;d be nice for the town to be able to keep itself fed.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:MackerelBait&quot;,
+                &quot;Quantity&quot;: 50
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        },
+        {
+          &quot;Id&quot;: &quot;1&quot;,
+          &quot;Goals&quot;: [
+            {
+              &quot;Type&quot;: &quot;MelvorBase:ActionGainItem&quot;,
+              &quot;Data&quot;: {
+                &quot;Id&quot;: &quot;0&quot;,
+                &quot;MaxProgress&quot;: 15,
+                &quot;Conditions&quot;: null,
+                &quot;Component&quot;: {
+                  &quot;Entity&quot;: &quot;MelvorBase:Fishing&quot;,
+                  &quot;Component&quot;: &quot;Action&quot;
+                },
+                &quot;Item&quot;: &quot;MelvorBase:RawTrout&quot;
+              }
+            }
+          ],
+          &quot;Costs&quot;: null,
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;2&quot;,
+      &quot;Description&quot;: &quot;There&#39;s no helping it, then!&quot;,
+      &quot;CompletedDescription&quot;: &quot;Maybe Hapren would appreciate the meat?&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You all spend awhile on the pebble bank, sitting and waiting for a fish to bite, as one typically does while fishing. You and [Companion Name] talk to the fishermen for a while and learn that they used to be able to pull out enough fish to feed half the town, even without the bait. When you dump bait in the water, and start using some on your hooks, things pick up, but it&#39;s still rather slow. You watch even more junk float by. Bits of tree branches, huge clumps of soil, and then, a dead Golbin. The fishers point out that it&#39;s been like this for a few days, minus the Golbins at least.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Something must be going on up river, this is just odd.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;You all can keep fishing. Try not to reel in... anything green.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;You&#39;re going to go check it out, aren&#39;t you?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Of course we are. You&#39;re coming too, obviously. Unless you want to see me floating by, next?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;I haven&#39;t shown them how I usually tie my hooks yet, I really-&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;They stop their protesting as you grab their shoulder and pull them behind you. You know from all your time together they&#39;d never really let you go by yourself, but as they grumble behind you, it&#39;s clear they&#39;re not pleased about running off to find... whatever is, up river.\n\nAfter a few minute jaunt upstream, you see it. A massive boar standing over a group of dead Golbins. It pulls against ropes that had been tied to trees along the river, and then thrown over the top of the beast. As you approach it catches sight of you both, assumes and breaks the last of its restrains as it charges towards you!&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [
+            {
+              &quot;Type&quot;: &quot;MelvorBase:CombatKillEnemy&quot;,
+              &quot;Data&quot;: {
+                &quot;Id&quot;: &quot;0&quot;,
+                &quot;MaxProgress&quot;: 1,
+                &quot;Conditions&quot;: null,
+                &quot;Component&quot;: {
+                  &quot;Entity&quot;: &quot;MelvorBase:Combat&quot;,
+                  &quot;Component&quot;: &quot;Action&quot;
+                },
+                &quot;Enemy&quot;: &quot;MelvorBase:EnragedBoar&quot;,
+                &quot;PlayerCombatStyle&quot;: null,
+                &quot;PlayerStance&quot;: null
+              }
+            }
+          ],
+          &quot;Costs&quot;: null,
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    }
+  ],
+  &quot;CompletionDialogue&quot;: [
+    {
+      &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+      &quot;DialogueText&quot;: &quot;With the help of some villagers and their carts, you manage to bring back the Golbin&#39;s pet taming project. Hapren is shocked, then pleased, as he realizes that this is a far better catch than a few fish from the river.\n\nAs the sun sets, the wooden debris from the square is burnt and thick slabs of boar are grilled and given out to everyone in attendance. More and more curious folks poke their heads into the square and are met with warmth and light conversation.  A few folks even start up with light songs as the night progresses and Azamire&#39;s paltry stores of booze are enjoyed by those who indulge.\n\nAzamire&#39;s attack is far from forgotten, but this quiet moment amongst the survivors does well to begin healing the towns aching wounds.&quot;
+    }
+  ],
+  &quot;Rewards&quot;: {
+    &quot;Items&quot;: [
+      {
+        &quot;Item&quot;: &quot;MelvorBase:Trout&quot;,
+        &quot;Quantity&quot;: 150
+      },
+      {
+        &quot;Item&quot;: &quot;MelvorBase:BirdNest&quot;,
+        &quot;Quantity&quot;: 15
+      },
+      {
+        &quot;Item&quot;: &quot;MelvorBase:Geode&quot;,
+        &quot;Quantity&quot;: 15
+      },
+      {
+        &quot;Item&quot;: &quot;MelvorBase:OakTreeSeed&quot;,
+        &quot;Quantity&quot;: 5
+      }
+    ],
+    &quot;Currency&quot;: [
+      {
+        &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+        &quot;Quantity&quot;: 10000
+      }
+    ],
+    &quot;CustomRewards&quot;: null
+  },
+  &quot;Requirements&quot;: [
+    {
+      &quot;Type&quot;: &quot;MelvorBase:QuestComplete&quot;,
+      &quot;Data&quot;: {
+        &quot;IsOr&quot;: false,
+        &quot;Component&quot;: {
+          &quot;Entity&quot;: &quot;MelvorBase:Quests&quot;,
+          &quot;Component&quot;: &quot;Quests&quot;
+        },
+        &quot;Quest&quot;: &quot;MelvorBase:MQ2&quot;
+      }
+    }
+  ],
+  &quot;DisplayRequirements&quot;: [],
+  &quot;IgnoreCompletion&quot;: false,
+  &quot;VisualOnlyRequiredRequirements&quot;: {
+    &quot;Conditions&quot;: [
+      {
+        &quot;Type&quot;: &quot;MelvorBase:Level&quot;,
+        &quot;Data&quot;: {
+          &quot;IsOr&quot;: false,
+          &quot;Component&quot;: {
+            &quot;Entity&quot;: &quot;MelvorBase:Woodcutting&quot;,
+            &quot;Component&quot;: &quot;Experience&quot;
+          },
+          &quot;Level&quot;: 10
+        }
+      },
+      {
+        &quot;Type&quot;: &quot;MelvorBase:Level&quot;,
+        &quot;Data&quot;: {
+          &quot;IsOr&quot;: false,
+          &quot;Component&quot;: {
+            &quot;Entity&quot;: &quot;MelvorBase:Mining&quot;,
+            &quot;Component&quot;: &quot;Experience&quot;
+          },
+          &quot;Level&quot;: 10
+        }
+      },
+      {
+        &quot;Type&quot;: &quot;MelvorBase:Level&quot;,
+        &quot;Data&quot;: {
+          &quot;IsOr&quot;: false,
+          &quot;Component&quot;: {
+            &quot;Entity&quot;: &quot;MelvorBase:Fishing&quot;,
+            &quot;Component&quot;: &quot;Experience&quot;
+          },
+          &quot;Level&quot;: 23
+        }
+      }
+    ],
+    &quot;CustomConditions&quot;: [
+      &quot;Must be able to defeat a [color=#FFD16D]Combat Level 8[/color] Enemy&quot;
+    ]
+  },
+  &quot;VisualOnlyRecommendedRequirements&quot;: {
+    &quot;Conditions&quot;: [
+      {
+        &quot;Type&quot;: &quot;MelvorBase:Level&quot;,
+        &quot;Data&quot;: {
+          &quot;IsOr&quot;: false,
+          &quot;Component&quot;: {
+            &quot;Entity&quot;: &quot;MelvorBase:Cooking&quot;,
+            &quot;Component&quot;: &quot;Experience&quot;
+          },
+          &quot;Level&quot;: 27
+        }
+      }
+    ],
+    &quot;CustomConditions&quot;: null
+  }
+}</pre></div></details></section></main></div><footer class="border-t border-divider"><p class="mx-auto max-w-[82rem] px-4 py-4 t-label">Everything here comes from Melvor Idle 2's own files. Sentences and estimates are the explorer's. This is an unofficial fan site. The game's pictures, names and text belong to its developer.</p></footer><script type="module" src="/melvor-2-database/_astro/Layout.astro_astro_type_script_index_0_lang.BO0PKP-y.js"></script></body></html>

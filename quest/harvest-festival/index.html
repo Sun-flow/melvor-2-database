@@ -1,0 +1,425 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Harvest Festival · Melvor Idle 2 Explorer</title><link rel="icon" type="image/svg+xml" href="/melvor-2-database/favicon.svg"><!-- Applies the saved theme and view before the first paint, so the page never flashes. --><script>
+      (function () {
+        var theme = null, view = null;
+        try { theme = localStorage.getItem('theme'); view = localStorage.getItem('m2explorer.view'); } catch (e) {}
+        if (theme === 'light') document.documentElement.classList.add('light');
+        if (view === 'data') document.documentElement.dataset.view = 'data';
+      })();
+    </script><link rel="stylesheet" href="/melvor-2-database/_astro/Layout.DIx0z24U.css"></head><body class="t-body"><script>
+      if (document.documentElement.dataset.view === 'data') document.body.classList.add('view-data');
+    </script><a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-40 btn tap">Skip to main content</a><header class="z-20 border-b border-divider bg-surface md:sticky md:top-0"><div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2"><a href="/melvor-2-database/" class="tap whitespace-nowrap font-semibold text-body no-underline">Melvor Idle 2 Explorer</a><!-- On a phone the links and switches fold behind this button, so the header stays short. --><button type="button" id="menu-toggle" class="btn tap ml-auto md:hidden" aria-expanded="false" aria-controls="menu" hidden>Menu</button><div class="relative order-2 w-full md:order-none md:w-auto md:max-w-md md:flex-1" role="search"><label for="q" class="sr-only">Search everything</label><input id="q" type="search" autocomplete="off" spellcheck="false" class="field tap w-full justify-start" placeholder="Search items, monsters, skills… (press /)" role="combobox" aria-controls="q-results" aria-expanded="false" aria-autocomplete="list" data-index="/melvor-2-database/search.json"><div id="q-results" class="results" role="listbox" aria-label="Search results" hidden></div></div><div id="menu" class="menu order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-1 md:contents"><nav aria-label="Main" class="flex flex-wrap items-center gap-1"><a href="/melvor-2-database/skills/" class="tap nav-link">Skills</a><a href="/melvor-2-database/items/" class="tap nav-link">Items</a><a href="/melvor-2-database/categories/" class="tap nav-link">Categories</a><a href="/melvor-2-database/monsters/" class="tap nav-link">Monsters</a><a href="/melvor-2-database/compare/" class="tap nav-link">Compare</a><a href="/melvor-2-database/shop/" class="tap nav-link">Shop</a><a href="/melvor-2-database/bonuses/" class="tap nav-link">Bonuses</a><a href="/melvor-2-database/graph/" class="tap nav-link">Graph</a><a href="/melvor-2-database/glossary/" class="tap nav-link">Glossary</a><a href="/melvor-2-database/data-quality/" class="tap nav-link">Data quality</a></nav><div class="flex flex-wrap items-center gap-2 md:ml-auto"><div class="switch" role="group" aria-label="How much detail to show"><button type="button" class="tap" data-view-mode="player" aria-pressed="true" title="Plain words, the essentials">Player view</button><button type="button" class="tap" data-view-mode="data" aria-pressed="false" title="Adds ids, raw names and where each fact was read from">Data view</button></div><button type="button" id="theme-toggle" class="btn tap whitespace-nowrap" aria-pressed="false">Light theme</button></div></div></div></header><div class="mx-auto max-w-[82rem] px-4 pb-16 pt-4 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-6"><aside class="mb-4 lg:mb-0"><!-- Open beside the page on wide screens, a tap away on narrow ones (tenet 35). --><details class="card lg:sticky lg:top-16 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" id="toc"><summary class="tap cursor-pointer justify-start t-label">Contents</summary><nav aria-label="On this page"><ul class="plain"><li><a href="#costs" class="tap toc-link" data-toc="costs"><span>Costs</span><span class="t-label tabular-nums">8</span></a></li><li><a href="#steps" class="tap toc-link" data-toc="steps"><span>Steps</span><span class="t-label tabular-nums">4</span></a></li><li><a href="#output" class="tap toc-link" data-toc="output"><span>Rewards</span><span class="t-label tabular-nums">1</span></a></li><li data-view="data"><a href="#refs-out" class="tap toc-link" data-toc="refs-out"><span>Points to</span><span class="t-label tabular-nums">68</span></a></li><li data-view="data"><a href="#found-at" class="tap toc-link" data-toc="found-at"><span>Found at</span></a></li><li data-view="data"><a href="#raw" class="tap toc-link" data-toc="raw"><span>Raw data</span></a></li></ul></nav></details></aside><main id="main" tabindex="-1" class="min-w-0 outline-none"><div class="pagehead"><div class="min-w-0"><h1 class="t-title">Harvest Festival</h1><p class="t-label mt-1">Quest · <a href="/melvor-2-database/quest-category/side-quests/">Side Quests</a> · <a href="/melvor-2-database/skill/quests/">Quests</a><span class="flag ml-2">not reachable in the game</span><code data-view="data"> MelvorBase:HarvestFestival</code></p></div></div><p class="mt-3">The Harvest Festival - Azamire&#39;s Annual Harvest Festival is right around the corner, and everyone is doing their part to help make it as great as it can be. Of course, the town will need your help to make it happen!</p><p class="t-label mt-2" data-view="data">How "part of" was decided: derived: every other Quest belongs to this entity<span class="flag ml-2">worked out</span></p><section aria-labelledby="costs" class="mt-8"><h2 id="costs" tabindex="-1" class="t-section mb-3">Costs<span class="t-label ml-2">8</span></h2><div><ul class="plain"><li class="py-1">1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul></div></section><section aria-labelledby="steps" class="mt-8"><h2 id="steps" tabindex="-1" class="t-section mb-3">Steps<span class="t-label ml-2">4</span></h2><ol class="plain quest-steps"><li class="card"><h3 class="t-key">Step 1</h3><p class="mt-1">I&#39;m not too sure how much they&#39;ll need... let&#39;s get quite a bit.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>I hope this is enough.</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">17 lines</span></summary><div class="body dialogue"><p class="narration">On one of your many frequent outings to Lira&#39;s tavern, Hapren sets his sights on you, and immediately beelines over to where you&#39;re seated in the corner. He pushes your books aside and flags Lira down, who immediately catches your eye and gives you a sheepish look. She waves away a serving girl who started to walk over, and takes a seat next to you.</p><p><b class="speaker">Hapren</b>Well well well, isn&#39;t it funny running into you here?</p><p><b class="speaker">You</b>When I&#39;m not training or adventuring, I&#39;m basically always here, studying a bit... Why would it be funny to run into me here...</p><p><b class="speaker">You</b>Wait, I actually just came in like... two minutes ago. Have you been followin-</p><p><b class="speaker">Hapren</b>The specifics aren&#39;t important!</p><p><b class="speaker">Hapren</b>What is important is that you deeply care for this town, just like me, right?</p><p><b class="speaker">You</b>...What do you want?</p><p><b class="speaker">Hapren</b>The Harvest Festival is coming up, and we&#39;re behind. Please?</p><p><b class="speaker">You</b>...You could have just asked.</p><p><b class="speaker">Hapren</b>But where&#39;s the fun in that?</p><p><b class="speaker">Hapren</b>Plus... it&#39;s kinda a lot. Lira needs help too.</p><p><b class="speaker">Lira</b>I was kinda the one who told him when you come in here... sorry.</p><p><b class="speaker">You</b>It&#39;s okay, but when this is all done, I want enough ale that I cannot walk out of here. Or hear Hapren begging for more assistance.</p><p><b class="speaker">Hapren</b>I don&#39;t ask th-</p><p><b class="speaker">Lira</b>Done.</p><p><b class="speaker">You</b>Alright, what do you need?</p><p class="narration">The two of them go through a whirlwind of planning, talking about decor, food, games, and more while you struggle to both keep up and see your part in it all. Eventually you just settle into the corner and continue pouring over a map you bought off a local surveyor some time ago, until finally, Hapren asks if you caught all of that.
+
+You shake yourself from your stupor and Lira asks if you could bring them enough maple logs to keep the bonfire going, and cook the food for festival. You nod and head out, happy to be away from their prattling.</p></div></details></li><li class="card"><h3 class="t-key">Step 2</h3><p class="mt-1">I&#39;m going to need you to grow... a bit faster.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>They haven&#39;t been being very specific about how much stuff they want...</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">16 lines</span></summary><div class="body dialogue"><p class="narration">As you drop off the last load of wood, Hapren claps his hands and pats you on the shoulder, pleased with your work.</p><p><b class="speaker">Hapren</b>Well done! It&#39;s genuinely kind of startling just how much you can accomplish.</p><p><b class="speaker">You</b>Well, if it&#39;s for Lira and the festival, I&#39;m happy to do it.</p><p><b class="speaker">Hapren</b>And for me..?</p><p><b class="speaker">You</b>...</p><p><b class="speaker">You</b>...Where&#39;s Lira at?</p><p><b class="speaker">Lira</b>Right over here, just checking out what you dropped off! These will be great for the food.</p><p><b class="speaker">You</b>Yeah? I can&#39;t say I&#39;ve experimented much with the logs I use...</p><p><b class="speaker">Lira</b>For some dishes, I&#39;d argue it&#39;s even more important than the spices you use. These maple logs will give our dish a sweet, smoky flavor.</p><p><b class="speaker">You</b>Speaking of this dish, I assume we&#39;re making Azabuns this year?</p><p><b class="speaker">Lira</b>Well of course! We might as well not have the festival at all without &#39;em! But... we&#39;re missing something.</p><p><b class="speaker">You</b>What&#39;s that?</p><p><b class="speaker">Lira</b>Well, our Harvest Festival is to celebrate... you guessed it, Azamire&#39;s harvest, but just like in my pantry, some food has gone missing. But I can&#39;t be fussed with that right now.</p><p><b class="speaker">Lira</b>We need a fair bit more corn. I&#39;ve seen you tending the fields from time to time, is that something you can handle?</p><p><b class="speaker">You</b>I&#39;ll be back before you know it!</p><p class="narration">You set off for the fields, ready to bolster the last bit of Azamire&#39;s harvest for the year, with a bit of your own hard work. Hapren looks on expectantly, waiting to see if you say anything about helping him as well, then turns to Lira with a sad face. She only shakes her head and walks away.</p></div></details></li><li class="card"><h3 class="t-key">Step 3</h3><p class="mt-1">Take one, cook it, pass it on. Take on, cook it, pass it on...</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>I think that&#39;s almost all of them.</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">11 lines</span></summary><div class="body dialogue"><p class="narration">You enter the tavern and sling several sacks of corn onto the bar, to which Lira immediately jumps up from her stool, inspects several ears, and nods positively towards you. Without a word, she pushes a tankard of ale into your hands, and waits for you to drink it down.</p><p><b class="speaker">You</b>Thank you, but what&#39;s this for?</p><p><b class="speaker">Lira</b>The start of that payment we talked about.</p><p><b class="speaker">Lira</b>You know, you ask for ale as payment... often... I know I&#39;m a tavern keeper, but I care for you. Is everything okay at home?</p><p><b class="speaker">You</b>What..? Yes, of course! Your ale is just to die for, and you know I like the house blend more than anything.</p><p><b class="speaker">You</b>What do you even put in it?</p><p><b class="speaker">Lira</b>Well, a bit of coriander, hibiscus, juniper berries, orange peel... But I can&#39;t tell you the rest of course, I don&#39;t want to lose my leverage over you.</p><p><b class="speaker">Lira</b>But, speaking of recipes, this corn was the last thing we needed for the Melvor-famous Azabuns!</p><p><b class="speaker">Lira</b>I&#39;ll be calling in some people to help assemble them, but I&#39;ll need your help cooking them.</p><p><b class="speaker">Lira</b>I don&#39;t trust these vagabonds to not burn the food, or themselves, but I know you&#39;re capable.</p><p class="narration">Lira lets out a loud whistle, and like a well-oiled machine the entire tavern pushes the tables together and drapes several clean cloths over them. It&#39;d look like the start of a banquet if it wasn&#39;t for the crates of raw ingredients starting to be distributed among the patrons and the couple dozen more citizens that have started filtering in. 
+
+The townsfolk crack open the boxes and barrels of raw food and water and get to work in a show of efficency that shocks you. You wonder if Lira has access to some form of magic to make them work with such a fervor. But as you start to guess at her powers, you see tankards distributed and filled as Lira walks around checking progress. Seems you&#39;re not the only one taking drinks as payment.</p></div></details></li><li class="card"><h3 class="t-key">Step 4</h3><p class="mt-1">I hope these turn out nicely.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>Let&#39;s see what Hapren thinks.</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">13 lines</span></summary><div class="body dialogue"><p class="narration">With a good chunk of the town working on them, and a few of Lira&#39;s staff helping cook the buns, the work goes faster than expected. It certainly helps that the townsfolk keep the atmosphere lively with several songs while they work and drink, though most of them would be more applicable to working in fields or mines, instead of assembling cute buns.
+
+As you finish, Lira tops off your tankard before she notices someone off near the edge of the tavern. She quickly grabs a tankard from someone nearby who knows better than to argue, and then thrusts it into your hands, then hurries away. You down your fresh drink first, wondering why she gave you another, until-</p><p><b class="speaker">Hapren</b>Hello there! How goes the assembly line? Are you free for a second or several?</p><p><b class="speaker">You</b>...Thanks Lira.</p><p><b class="speaker">Hapren</b>Hmm?</p><p><b class="speaker">You</b>Nothing, nothing. Think we&#39;re about finished up here, what else do you need?</p><p><b class="speaker">Hapren</b>I&#39;ve got a lovely idea to light up the town square. I hope to fill some lanterns with some gems from the town&#39;s treasury, and when they&#39;re lit... I hope it&#39;ll glitter beautifully.</p><p><b class="speaker">You</b>That&#39;s actually... a pretty good idea. Are you worried about thieves at all, though? Sounds like a lot of loot to be leaving out.</p><p><b class="speaker">Hapren</b>They&#39;ll be under watch, don&#39;t you worry. I&#39;ve already signed off on the gems being used, but there&#39;s just one thing...</p><p><b class="speaker">You</b>You don&#39;t have the lanterns and want me to make them?</p><p><b class="speaker">Hapren</b>This is why I always come to you for help! You&#39;re always one step ahead of everyone else.</p><p><b class="speaker">You</b>...I&#39;ll try to be a little less competent in the future.</p><p><b class="speaker">Hapren</b>Last thing, I promise. For this event, that is.</p><p class="narration">You leave the assembly line behind as they begin to tidy up and return the tavern back to its usual configuration. Hapren calls out several thank yous as you leave, but you don&#39;t turn, lest he throw on another task or two should you pay him any further mind.</p></div></details></li></ol><details class="fold mt-3"><summary class="tap">Dialogue when the quest is finished<span class="t-label">1 line</span></summary><div class="body dialogue"><p class="narration">Hapren happily takes the lanterns from you, passing them down a line where a few of Azamire&#39;s guards-headed by Jass-drop gemstones into the lanterns and get them hung up. People begin filtering into the square as the sun slowly slips below the horizon. You can&#39;t help but start getting swept up in the excitement as more and more of the modest town square is filled with decor, food, and life.
+
+People from all walks of life stop by, many from Azamire, but some from the surrounding villages, bringing plenty of their own special dishes, songs, and traditional garb. Many are just variations on one another, but the differences really stand out between each other.
+
+You dance late into the night and-of course-enjoy your fill of Azabuns and other regional delicacies, pleased with your contributions to the festival, even if you really think Hapren should enlist some more help next time.</p></div></details><p class="t-label mt-3">Step text and dialogue are the game's own words. Names in square brackets, such as [Companion Name], are filled in by the game.</p></section><section aria-labelledby="output" class="mt-8"><h2 id="output" tabindex="-1" class="t-section mb-3">Rewards<span class="t-label ml-2">1</span></h2><ul class="plain mb-3"><li class="py-1">69 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul></section><section aria-labelledby="refs-out" class="mt-8" data-view="data"><h2 id="refs-out" tabindex="-1" class="t-section mb-3">Points to<span class="t-label ml-2">68</span></h2><p class="t-label mb-2">Things that this thing&#39;s data names.</p><details class="fold"><summary class="tap">Quest category<code class="t-label">QuestCategory</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Quest category</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/quest-category/side-quests/">Side Quests</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Category</code></td><td data-label="Path"><code class="break-all">.Category</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Category</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Character<code class="t-label">NPC</code><span class="t-label tabular-nums">58</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Character</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].Dialogue[16].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/hapren/">Hapren</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.CompletionDialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].CompletionDialogue[0].Npc</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Item<span class="t-label tabular-nums">8</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Item</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].TasksInOrder[0].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[0].TasksInOrder[1].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].TasksInOrder[0].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[1].TasksInOrder[1].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].TasksInOrder[0].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[2].TasksInOrder[1].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].TasksInOrder[0].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Steps[3].TasksInOrder[1].Costs.Items[0].Item</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Currency<span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Currency</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Rewards.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[5].Rewards.Currencies[0].Currency</code></td></tr></tbody></table></div></details></section><section aria-labelledby="found-at" class="mt-8" data-view="data"><h2 id="found-at" tabindex="-1" class="t-section mb-3">Found at</h2><dl class="kv"><dt>Place in the data file</dt><dd><code>$.Objects.Quest[5]</code></dd><dt>Data file</dt><dd><code>res://Data/Packages/MelvorBase.json</code></dd><dt>Read from</dt><dd><code>C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2\Melvor2.exe</code></dd><dt>Kind of file</dt><dd><code>Godot PCK v4 embedded in executable</code></dd><dt>sha256</dt><dd><code>9f9af1e006bc26c66a3e07dbaf93c72b5ff95e7622435a12f4223855e0ec0e04</code></dd><dt>Reachable in the game</dt><dd></dd></dl></section><section aria-labelledby="raw" class="mt-8" data-view="data"><h2 id="raw" tabindex="-1" class="t-section mb-3">Raw data</h2><details class="fold"><summary class="tap">Show this thing exactly as the game's data file has it</summary><div class="body"><pre class="json" tabindex="0">{
+  &quot;Id&quot;: &quot;HarvestFestival&quot;,
+  &quot;DisplayName&quot;: &quot;Harvest Festival&quot;,
+  &quot;Description&quot;: &quot;The Harvest Festival - Azamire&#39;s Annual Harvest Festival is right around the corner, and everyone is doing their part to help make it as great as it can be. Of course, the town will need your help to make it happen!&quot;,
+  &quot;Category&quot;: &quot;MelvorBase:SideQuests&quot;,
+  &quot;Steps&quot;: [
+    {
+      &quot;Id&quot;: &quot;0&quot;,
+      &quot;Description&quot;: &quot;I&#39;m not too sure how much they&#39;ll need... let&#39;s get quite a bit.&quot;,
+      &quot;CompletedDescription&quot;: &quot;I hope this is enough.&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;On one of your many frequent outings to Lira&#39;s tavern, Hapren sets his sights on you, and immediately beelines over to where you&#39;re seated in the corner. He pushes your books aside and flags Lira down, who immediately catches your eye and gives you a sheepish look. She waves away a serving girl who started to walk over, and takes a seat next to you.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Well well well, isn&#39;t it funny running into you here?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;When I&#39;m not training or adventuring, I&#39;m basically always here, studying a bit... Why would it be funny to run into me here...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Wait, I actually just came in like... two minutes ago. Have you been followin-&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;The specifics aren&#39;t important!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;What is important is that you deeply care for this town, just like me, right?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...What do you want?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;The Harvest Festival is coming up, and we&#39;re behind. Please?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...You could have just asked.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;But where&#39;s the fun in that?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Plus... it&#39;s kinda a lot. Lira needs help too.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;I was kinda the one who told him when you come in here... sorry.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;It&#39;s okay, but when this is all done, I want enough ale that I cannot walk out of here. Or hear Hapren begging for more assistance.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;I don&#39;t ask th-&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;Done.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Alright, what do you need?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;The two of them go through a whirlwind of planning, talking about decor, food, games, and more while you struggle to both keep up and see your part in it all. Eventually you just settle into the corner and continue pouring over a map you bought off a local surveyor some time ago, until finally, Hapren asks if you caught all of that.\n\nYou shake yourself from your stupor and Lira asks if you could bring them enough maple logs to keep the bonfire going, and cook the food for festival. You nod and head out, happy to be away from their prattling.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:NormalLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        },
+        {
+          &quot;Id&quot;: &quot;1&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:OakLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;1&quot;,
+      &quot;Description&quot;: &quot;I&#39;m going to need you to grow... a bit faster.&quot;,
+      &quot;CompletedDescription&quot;: &quot;They haven&#39;t been being very specific about how much stuff they want...&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;As you drop off the last load of wood, Hapren claps his hands and pats you on the shoulder, pleased with your work.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Well done! It&#39;s genuinely kind of startling just how much you can accomplish.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Well, if it&#39;s for Lira and the festival, I&#39;m happy to do it.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;And for me..?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...Where&#39;s Lira at?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;Right over here, just checking out what you dropped off! These will be great for the food.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Yeah? I can&#39;t say I&#39;ve experimented much with the logs I use...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;For some dishes, I&#39;d argue it&#39;s even more important than the spices you use. These maple logs will give our dish a sweet, smoky flavor.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Speaking of this dish, I assume we&#39;re making Azabuns this year?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;Well of course! We might as well not have the festival at all without &#39;em! But... we&#39;re missing something.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;What&#39;s that?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;Well, our Harvest Festival is to celebrate... you guessed it, Azamire&#39;s harvest, but just like in my pantry, some food has gone missing. But I can&#39;t be fussed with that right now.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;We need a fair bit more corn. I&#39;ve seen you tending the fields from time to time, is that something you can handle?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;ll be back before you know it!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You set off for the fields, ready to bolster the last bit of Azamire&#39;s harvest for the year, with a bit of your own hard work. Hapren looks on expectantly, waiting to see if you say anything about helping him as well, then turns to Lira with a sad face. She only shakes her head and walks away.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:NormalLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        },
+        {
+          &quot;Id&quot;: &quot;1&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:OakLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;2&quot;,
+      &quot;Description&quot;: &quot;Take one, cook it, pass it on. Take on, cook it, pass it on...&quot;,
+      &quot;CompletedDescription&quot;: &quot;I think that&#39;s almost all of them.&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You enter the tavern and sling several sacks of corn onto the bar, to which Lira immediately jumps up from her stool, inspects several ears, and nods positively towards you. Without a word, she pushes a tankard of ale into your hands, and waits for you to drink it down.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Thank you, but what&#39;s this for?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;The start of that payment we talked about.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;You know, you ask for ale as payment... often... I know I&#39;m a tavern keeper, but I care for you. Is everything okay at home?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;What..? Yes, of course! Your ale is just to die for, and you know I like the house blend more than anything.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;What do you even put in it?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;Well, a bit of coriander, hibiscus, juniper berries, orange peel... But I can&#39;t tell you the rest of course, I don&#39;t want to lose my leverage over you.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;But, speaking of recipes, this corn was the last thing we needed for the Melvor-famous Azabuns!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;ll be calling in some people to help assemble them, but I&#39;ll need your help cooking them.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;I don&#39;t trust these vagabonds to not burn the food, or themselves, but I know you&#39;re capable.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;Lira lets out a loud whistle, and like a well-oiled machine the entire tavern pushes the tables together and drapes several clean cloths over them. It&#39;d look like the start of a banquet if it wasn&#39;t for the crates of raw ingredients starting to be distributed among the patrons and the couple dozen more citizens that have started filtering in. \n\nThe townsfolk crack open the boxes and barrels of raw food and water and get to work in a show of efficency that shocks you. You wonder if Lira has access to some form of magic to make them work with such a fervor. But as you start to guess at her powers, you see tankards distributed and filled as Lira walks around checking progress. Seems you&#39;re not the only one taking drinks as payment.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:NormalLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        },
+        {
+          &quot;Id&quot;: &quot;1&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:OakLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;3&quot;,
+      &quot;Description&quot;: &quot;I hope these turn out nicely.&quot;,
+      &quot;CompletedDescription&quot;: &quot;Let&#39;s see what Hapren thinks.&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;With a good chunk of the town working on them, and a few of Lira&#39;s staff helping cook the buns, the work goes faster than expected. It certainly helps that the townsfolk keep the atmosphere lively with several songs while they work and drink, though most of them would be more applicable to working in fields or mines, instead of assembling cute buns.\n\nAs you finish, Lira tops off your tankard before she notices someone off near the edge of the tavern. She quickly grabs a tankard from someone nearby who knows better than to argue, and then thrusts it into your hands, then hurries away. You down your fresh drink first, wondering why she gave you another, until-&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Hello there! How goes the assembly line? Are you free for a second or several?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...Thanks Lira.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Hmm?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Nothing, nothing. Think we&#39;re about finished up here, what else do you need?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;ve got a lovely idea to light up the town square. I hope to fill some lanterns with some gems from the town&#39;s treasury, and when they&#39;re lit... I hope it&#39;ll glitter beautifully.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;That&#39;s actually... a pretty good idea. Are you worried about thieves at all, though? Sounds like a lot of loot to be leaving out.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;They&#39;ll be under watch, don&#39;t you worry. I&#39;ve already signed off on the gems being used, but there&#39;s just one thing...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;You don&#39;t have the lanterns and want me to make them?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;This is why I always come to you for help! You&#39;re always one step ahead of everyone else.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...I&#39;ll try to be a little less competent in the future.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Hapren&quot;,
+          &quot;DialogueText&quot;: &quot;Last thing, I promise. For this event, that is.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You leave the assembly line behind as they begin to tidy up and return the tavern back to its usual configuration. Hapren calls out several thank yous as you leave, but you don&#39;t turn, lest he throw on another task or two should you pay him any further mind.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:NormalLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        },
+        {
+          &quot;Id&quot;: &quot;1&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:OakLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    }
+  ],
+  &quot;Rewards&quot;: {
+    &quot;Items&quot;: [],
+    &quot;Currencies&quot;: [
+      {
+        &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+        &quot;Quantity&quot;: 69
+      }
+    ],
+    &quot;Currency&quot;: [],
+    &quot;CustomRewards&quot;: null
+  },
+  &quot;Requirements&quot;: [],
+  &quot;DisplayRequirements&quot;: [],
+  &quot;CompletionDialogue&quot;: [
+    {
+      &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+      &quot;DialogueText&quot;: &quot;Hapren happily takes the lanterns from you, passing them down a line where a few of Azamire&#39;s guards-headed by Jass-drop gemstones into the lanterns and get them hung up. People begin filtering into the square as the sun slowly slips below the horizon. You can&#39;t help but start getting swept up in the excitement as more and more of the modest town square is filled with decor, food, and life.\n\nPeople from all walks of life stop by, many from Azamire, but some from the surrounding villages, bringing plenty of their own special dishes, songs, and traditional garb. Many are just variations on one another, but the differences really stand out between each other.\n\nYou dance late into the night and-of course-enjoy your fill of Azabuns and other regional delicacies, pleased with your contributions to the festival, even if you really think Hapren should enlist some more help next time.&quot;
+    }
+  ],
+  &quot;IgnoreCompletion&quot;: false,
+  &quot;VisualOnlyRequiredRequirements&quot;: null,
+  &quot;VisualOnlyRecommendedRequirements&quot;: null
+}</pre></div></details></section></main></div><footer class="border-t border-divider"><p class="mx-auto max-w-[82rem] px-4 py-4 t-label">Everything here comes from Melvor Idle 2's own files. Sentences and estimates are the explorer's. This is an unofficial fan site. The game's pictures, names and text belong to its developer.</p></footer><script type="module" src="/melvor-2-database/_astro/Layout.astro_astro_type_script_index_0_lang.BO0PKP-y.js"></script></body></html>

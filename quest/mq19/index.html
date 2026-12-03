@@ -1,0 +1,563 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MQ19 · Melvor Idle 2 Explorer</title><link rel="icon" type="image/svg+xml" href="/melvor-2-database/favicon.svg"><!-- Applies the saved theme and view before the first paint, so the page never flashes. --><script>
+      (function () {
+        var theme = null, view = null;
+        try { theme = localStorage.getItem('theme'); view = localStorage.getItem('m2explorer.view'); } catch (e) {}
+        if (theme === 'light') document.documentElement.classList.add('light');
+        if (view === 'data') document.documentElement.dataset.view = 'data';
+      })();
+    </script><link rel="stylesheet" href="/melvor-2-database/_astro/Layout.DIx0z24U.css"></head><body class="t-body"><script>
+      if (document.documentElement.dataset.view === 'data') document.body.classList.add('view-data');
+    </script><a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-40 btn tap">Skip to main content</a><header class="z-20 border-b border-divider bg-surface md:sticky md:top-0"><div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2"><a href="/melvor-2-database/" class="tap whitespace-nowrap font-semibold text-body no-underline">Melvor Idle 2 Explorer</a><!-- On a phone the links and switches fold behind this button, so the header stays short. --><button type="button" id="menu-toggle" class="btn tap ml-auto md:hidden" aria-expanded="false" aria-controls="menu" hidden>Menu</button><div class="relative order-2 w-full md:order-none md:w-auto md:max-w-md md:flex-1" role="search"><label for="q" class="sr-only">Search everything</label><input id="q" type="search" autocomplete="off" spellcheck="false" class="field tap w-full justify-start" placeholder="Search items, monsters, skills… (press /)" role="combobox" aria-controls="q-results" aria-expanded="false" aria-autocomplete="list" data-index="/melvor-2-database/search.json"><div id="q-results" class="results" role="listbox" aria-label="Search results" hidden></div></div><div id="menu" class="menu order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-1 md:contents"><nav aria-label="Main" class="flex flex-wrap items-center gap-1"><a href="/melvor-2-database/skills/" class="tap nav-link">Skills</a><a href="/melvor-2-database/items/" class="tap nav-link">Items</a><a href="/melvor-2-database/categories/" class="tap nav-link">Categories</a><a href="/melvor-2-database/monsters/" class="tap nav-link">Monsters</a><a href="/melvor-2-database/compare/" class="tap nav-link">Compare</a><a href="/melvor-2-database/shop/" class="tap nav-link">Shop</a><a href="/melvor-2-database/bonuses/" class="tap nav-link">Bonuses</a><a href="/melvor-2-database/graph/" class="tap nav-link">Graph</a><a href="/melvor-2-database/glossary/" class="tap nav-link">Glossary</a><a href="/melvor-2-database/data-quality/" class="tap nav-link">Data quality</a></nav><div class="flex flex-wrap items-center gap-2 md:ml-auto"><div class="switch" role="group" aria-label="How much detail to show"><button type="button" class="tap" data-view-mode="player" aria-pressed="true" title="Plain words, the essentials">Player view</button><button type="button" class="tap" data-view-mode="data" aria-pressed="false" title="Adds ids, raw names and where each fact was read from">Data view</button></div><button type="button" id="theme-toggle" class="btn tap whitespace-nowrap" aria-pressed="false">Light theme</button></div></div></div></header><div class="mx-auto max-w-[82rem] px-4 pb-16 pt-4 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-6"><aside class="mb-4 lg:mb-0"><!-- Open beside the page on wide screens, a tap away on narrow ones (tenet 35). --><details class="card lg:sticky lg:top-16 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" id="toc"><summary class="tap cursor-pointer justify-start t-label">Contents</summary><nav aria-label="On this page"><ul class="plain"><li><a href="#costs" class="tap toc-link" data-toc="costs"><span>Costs</span><span class="t-label tabular-nums">4</span></a></li><li><a href="#steps" class="tap toc-link" data-toc="steps"><span>Steps</span><span class="t-label tabular-nums">4</span></a></li><li><a href="#output" class="tap toc-link" data-toc="output"><span>Rewards</span><span class="t-label tabular-nums">1</span></a></li><li data-view="data"><a href="#refs-out" class="tap toc-link" data-toc="refs-out"><span>Points to</span><span class="t-label tabular-nums">105</span></a></li><li data-view="data"><a href="#found-at" class="tap toc-link" data-toc="found-at"><span>Found at</span></a></li><li data-view="data"><a href="#raw" class="tap toc-link" data-toc="raw"><span>Raw data</span></a></li></ul></nav></details></aside><main id="main" tabindex="-1" class="min-w-0 outline-none"><div class="pagehead"><div class="min-w-0"><h1 class="t-title">MQ19</h1><p class="t-label mt-1">Quest · <a href="/melvor-2-database/quest-category/main-quests/">Main Quests</a> · <a href="/melvor-2-database/skill/quests/">Quests</a><span class="flag ml-2">not reachable in the game</span><code data-view="data"> MelvorBase:MQ19</code></p></div></div><p class="mt-3">The Price of Paradise - Little by little, Respite has begun to show you what it took to build, yet, you&#39;ve only scratched the surface of what summoning has wrought upon the land.</p><p class="t-label mt-2" data-view="data">How "part of" was decided: derived: every other Quest belongs to this entity<span class="flag ml-2">worked out</span></p><section aria-labelledby="costs" class="mt-8"><h2 id="costs" tabindex="-1" class="t-section mb-3">Costs<span class="t-label ml-2">4</span></h2><div><ul class="plain"><li class="py-1">1 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li><li class="py-1">1 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li><li class="py-1">1 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li><li class="py-1">1 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul></div></section><section aria-labelledby="steps" class="mt-8"><h2 id="steps" tabindex="-1" class="t-section mb-3">Steps<span class="t-label ml-2">4</span></h2><ol class="plain quest-steps"><li class="card"><h3 class="t-key">Step 1</h3><p class="mt-1">Damn him.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/currencies/gold-pieces.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>That should be enough.</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">21 lines</span></summary><div class="body dialogue"><p class="narration">You feel... wrong. The body you inhabited was doubtlessly Talm&#39;s, though untold centuries past. What... how could someone be so driven to do something they know is so horrifically wrong. You felt his very being recoil as he carved into the gemstone, but... it didn&#39;t stop him.
+
+You need to know.
+
+You leave the room and [Companion Name] behind you, who still seems lost within her own mind.
+
+The halls are lined with endless murals and depictions of the world, but you hardly see them as you&#39;re driven forward with righteous purpose. You find yourself outside. The monster you seek sits far out in the field of grey grass, in front of a set of two white flowers.
+
+The path through the grass is well-worn, seemingly travelled countless times.</p><p><b class="speaker">You</b>...What did you do?</p><p><b class="speaker">Talm</b>I&#39;m afraid you&#39;ll need to be a bit more specific than that.</p><p><b class="speaker">You</b>The floating city. The gemstone. I saw it.</p><p><b class="speaker">Talm</b>Ah. And here I thought you&#39;d be a bit more interested in why I tried to kill you.</p><p><b class="speaker">You</b>We&#39;ll get to that.</p><p><b class="speaker">Talm</b>I can&#39;t even recall the name of the city anymore.</p><p><b class="speaker">Talm</b>But the people, the Brazi...</p><p><b class="speaker">Talm</b>Amongst the dozens of clans my people fought, none were more... through in their eradication on the Lifebinders.</p><p><b class="speaker">Talm</b>You&#39;ve seen what I&#39;ve done for Era, back in the tower. My people were exceptional healers.</p><p><b class="speaker">Talm</b>Lifebinders focused more on the body than the Soulsmiths, who focus more on the... Well. You can puzzle that one out.</p><p><b class="speaker">Talm</b>But our control of one&#39;s spirit was quite impressive as well. These skills made us incredibly sought after allies in the calamity.</p><p><b class="speaker">You</b>Get to the point.</p><p><b class="speaker">Talm</b>Better yet. How about you ask my people yourself?</p><p><b class="speaker">Talm</b>After all this time, I&#39;m sure they&#39;re quite tired of having me as their sole point of contact with the outside world.</p><p><b class="speaker">You</b>...what?</p><p><b class="speaker">Talm</b>You want to learn, don&#39;t you?</p><p><b class="speaker">Talm</b>I&#39;ll tell you whatever you want to know after you speak to the Dreamers.</p><p><b class="speaker">Talm</b>I don&#39;t want to do this, but I doubt you&#39;ll listen to me otherwise...</p><p><b class="speaker">Talm</b>Sit.</p><p class="narration">All thoughts of resistance vanish as you find yourself dropping to your knees against your will after Talm snaps his fingers, the muscles in your legs giving out completely. Talm slowly cups one of the white flowers in front of him and plucks several petals from it with a mix of reverence and practiced effort, as though he&#39;s done it a million times before. He waves you off, telling you to go gather as many as wish. Just as you consider telling him to do it himself, he sighs, saying that it&#39;s &#39;for your own good&#39;.</p></div></details></li><li class="card"><h3 class="t-key">Step 2</h3><p class="mt-1">The Dreamers... what can they teach me?</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/currencies/gold-pieces.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>...</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">8 lines</span></summary><div class="body dialogue"><p class="narration">You thought multiple times about ripping the flowers from the ground as you delicately plucked a few petals from each, but felt like you&#39;d look more like a rebelling child than properly offering any form of legitimate resistance. You move throughout the fields efficiently, taking care not to step on any of the flowers, and return once you&#39;ve gathered a sizeable number of petals.</p><p><b class="speaker">You</b>There. What do you want these for?</p><p><b class="speaker">Talm</b>I told you. To speak with the Dreamers.</p><p><b class="speaker">Talm</b>Take my hand, I&#39;ll show you.</p><p><b class="speaker">You</b>...</p><p><b class="speaker">Talm</b>Please?</p><p><b class="speaker">You</b>...</p><p class="narration">Talm raises his hand once again, preparing to snap, but you begrudgingly sigh and take the man&#39;s hand. He slowly walks you through the process of... bringing Dreamers forth from the petals. Talm does so in seconds, and a pale, wispy silhouette of a young girl dances forth from one of the petals he took from you. She greets Talm warmly, asking how long it&#39;s been for him since the last she awoke. The two go back and forth for a time until the girl notices you, and she excitedly runs through more questions than you can possibly keep up with, all before you even get your name out.
+
+Talm calms her, saying that you&#39;re there to learn about the Dreamers, and to tell the others within the Dream to prepare themselves. Her silhouette dissipates a second later.
+
+The man walks you through the process, and you find it very similar to summoning creatures, but a lot harder than anything you&#39;ve done before. Talm&#39;s effortless display earlier clearly came from an untold amount of practice.</p></div></details></li><li class="card"><h3 class="t-key">Step 3</h3><p class="mt-1">[Exclusive Content Agility] X/X [Exclusive Content Agility]</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/currencies/gold-pieces.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>[Exclusive Content Agility] X/X [Exclusive Content Agility]</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">29 lines</span></summary><div class="body dialogue"><p class="narration">The last petal withers away in your hand, the last Dreamer you spoke with having left to go check on her child somewhere deep within the Dream. You feel... exhausted. You&#39;re unsure of just how long passed, as time within Respite doesn&#39;t seem to move like it does in the real world. You feel no hunger, no fatigue, but time does seem to pass. At the very least, the sky changes colors, though not in any pattern you were able to notice. It could have been hours, or it could have been months since you started talking to the Dreamers, you simply don&#39;t know or have any way of telling.
+
+The Dreamers you spoke with all shared the same initial excitement the first girl had at seeing a stranger, and countless questions about what the world was like. Like Talm had said, it&#39;d seem that he&#39;s the only one they&#39;ve talked to outside of the dream since they first entered. [Companion Name] eventually came out to join some of the conversations, and then once she was shown the process, have her own. Not everyone was from the Lifebinders... dozens of names were given, all in-line with some different discipline or school of thought, all joined the Lifebinders here in Respite to escape.
+
+They told you what Era and Talm couldn&#39;t. What they lived through.
+
+The Titan Wars.
+
+That was the calamity they spoke of.
+
+Titans were beasts that dwarved even the Ivory Athenaeum by several magnitudes of size. What the Dreamers described sounded more like forces of nature or vengeful Gods rather than anything a group of people could bring forth. When the Titans of two rival summoning clans fought, it was heard across the continent. Mountains were crushed to dust, a quarter of the mainland was buried under water, lakes of fire rose from the ground and killed thousands... 
+
+Clans that did not raise their own Titan for protection were quickly destroyed by those that did. Each clan saw one another as a threat that could generate a world-changing force, and the only way to stay alive was to have your own and use it against the others, or create a plane of existence like Respite and lose the metaphorical key.
+
+Talm approaches quietly as the last Dreamer fades away.</p><p><b class="speaker">You</b>I... I don&#39;t know what to say.</p><p><b class="speaker">You</b>Assuming this isn&#39;t all one horrid trick... that each of these people truly are... somewhere... in this Dream.</p><p><b class="speaker">Talm</b>I know.</p><p><b class="speaker">Talm</b>The calamity was so horrid, and the dangers of the outside world so prevalent, my people decided to never face it again.</p><p><b class="speaker">Talm</b>No living summoner from my time can speak of it, but you know what we faced. We couldn&#39;t compete. We wouldn&#39;t have wanted to even if we could.</p><p><b class="speaker">Talm</b>And so, the Dream was born.</p><p><b class="speaker">Talm</b>The book from the Archive is a history book. How Respite came to be and... the Dream we were building towards.</p><p><b class="speaker">Talm</b>A world without war. Without death. Without wondering if we&#39;d make it through the next year. That book let kids hold onto hope for a better future.</p><p><b class="speaker">You</b>The city you attacked... they had people that wished for the same, I&#39;m sure.</p><p><b class="speaker">Talm</b>I know that. Do you think for a moment that I don&#39;t know that?</p><p><b class="speaker">Talm</b>There&#39;s never a night where my actions don&#39;t haunt me.</p><p><b class="speaker">You</b>Then how could you do it?</p><p><b class="speaker">Talm</b>Their souls.</p><p><b class="speaker">Talm</b>I needed a source of power to enact the ritual that let my people enter the Dream.</p><p><b class="speaker">Talm</b>Other clans got their power in other ways, but it always came from somewhere.</p><p><b class="speaker">Talm</b>A forest clan, the Vieshar, when they brought forth their... you know.</p><p><b class="speaker">Talm</b>The energy it required caused all of the plant-life across half the continent to wither and die. Millions starved when their plants couldn&#39;t grow as the ground was fallow for a decade.</p><p><b class="speaker">You</b>That doesn&#39;t mean-</p><p><b class="speaker">Talm</b>My people gave so much to create Respite, but it wasn&#39;t enough. There&#39;s a reason we have that beast at the front. We were still pursued by those who sought our power.</p><p><b class="speaker">Talm</b>We tried so hard to be left in peace. My people needed a place where they could never be hurt again.</p><p><b class="speaker">Talm</b>...I killed thousands all those years ago. I will never not feel the weight of what I did.</p><p><b class="speaker">Talm</b>But now, my people, my kids, are safe. So are thousands of others. Each and every single one of these flowers was a person saved through what I did that day.</p><p><b class="speaker">Talm</b>...I don&#39;t expect you to understand. But I do want you to know that what I did was hardly even a footnote in history.</p><p><b class="speaker">You</b>...</p><p><b class="speaker">You</b>Why did you and Era bring us here, Talm?</p><p><b class="speaker">Talm</b>Go ask Era yourselves. She&#39;ll be waiting where you entered. There&#39;s nothing more for us to show you.</p><p><b class="speaker">Talm</b>I mean this sincerely, good luck.</p><p class="narration">Talm takes a shaky breath and waves you and [Companion Name] off, looking back down at the two flowers you first saw him tending to. The two of you look to each other, not even knowing where to begin with everything dropped on you. [Companion Name] brings you to a tower that stretches endlessly into the sky, and once you enter, you realize the circular platform was the one you fought Era and Talm on.
+
+After a ride to the top, the horrid, fleshy hallway you were chased in stretches out in front of you. Only one way out, it&#39;d seem.</p></div></details></li><li class="card"><h3 class="t-key">Step 4</h3><p class="mt-1">This &#39;ought to be good!</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/currencies/gold-pieces.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>That&#39;s the best I&#39;ve felt in a while.</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">40 lines</span></summary><div class="body dialogue"><p class="narration">The fetid hallway offers more resistance than it did before. Arms of twisted, mottled flesh grasp at the pair of you as you run by, narrow passages threaten to crush you as you pass. No beast chases you this time, but the urgency you feel to leave is no lesser for it.
+
+True to Talm&#39;s word, Era waits for you by the exit with a sad smile.</p><p><b class="speaker">Era</b>I saw that you two and Talm talked...</p><p><b class="speaker">Era</b>I trust that you&#39;re ready to leave?</p><p><b class="speaker">Companion</b>Yes. We learned of... The Titan Wars, and bringing forth the Dreamers was... enlightening when it came to practicing Summoning.</p><p><b class="speaker">Companion</b>Though I don&#39;t know if I want anything to do with it after... all of this.</p><p><b class="speaker">Companion</b>Running from your pet was great for cardio, and when you ran me through with your claws, I learned an important lesson about never trusting summoners again.</p><p><b class="speaker">Companion</b>What we don&#39;t get is... why. Why all of this? If you fought so hard to bring us here, why are you just... letting us go?</p><p><b class="speaker">Era</b>To prepare you.</p><p><b class="speaker">Era</b>I&#39;ve seen what you two must face as you continue to face off against the Soulsmiths.</p><p><b class="speaker">Era</b>What was... described to you by the Dreamers is nothing compared to what the Fateseekers saw all those years ago, at the end of the calamity.</p><p><b class="speaker">You</b>Going off of what Talm was saying...</p><p><b class="speaker">You</b>Bringing forth a Titan comes at an enormous cost to the world, but it wouldn&#39;t outright end it.</p><p><b class="speaker">Era</b>This is true... if the Soulsmiths intended to stop there.</p><p><b class="speaker">Era</b>They will go further than any clan of my time ever could, as there are none who can keep them in check.</p><p><b class="speaker">Era</b>The calamity my people lived through shaped the world into what it is today. Despite the devastation, there was a delicate balance between the clans.</p><p><b class="speaker">Era</b>Each had clan a... the same level of power. After decades of war, the world was nearly uninhabitable.</p><p><b class="speaker">Era</b>To prevent their own extinction, those that remained released their...</p><p><b class="speaker">You</b>Titans...</p><p><b class="speaker">Era</b>Yes. Back to the world. Plants grew again. The winds blew through the trees. Rain fell anew. The world began to heal with its natural power restored.</p><p><b class="speaker">You</b>...But what does this have to do with us?</p><p><b class="speaker">You</b>[Companion Name] and I... We came to the capitol chasing after ghosts, wanting to know why our home was burnt to the ground by the Soulsmiths. To make them pay, and return our people if they still lived.</p><p><b class="speaker">You</b>Why did you and Talm test us? To what end?</p><p><b class="speaker">Era</b>Your people will be used as fuel for the Soulsmith&#39;s beast. Like thousands... no... millions, of others will be.</p><p><b class="speaker">Era</b>The two of you are the first new summoners to learn the art within centuries, outside of the Soulsmiths themselves.</p><p><b class="speaker">Companion</b>How and why could we ever hope to stop them? Why does this fall on us, and not you and Talm?</p><p><b class="speaker">Era</b>Talm and I have been around for centuries, child.</p><p><b class="speaker">Era</b>In the few years the two of you have existed on this world in comparison, you&#39;ve already long-since exceeded our potential.</p><p><b class="speaker">Era</b>I will never expect you to understand or forgive our appearent betrayal, but I promise you...</p><p><b class="speaker">Era</b>This was the fastest, most effective way we could see to help you continue to surpass us.</p><p><b class="speaker">Companion</b>...We didn&#39;t ask for this.</p><p><b class="speaker">Era</b>I wish with all my heart that this was not your burden to bare.</p><p><b class="speaker">Era</b>But the world is unkind to us all, some more than others.</p><p><b class="speaker">You</b>...What if we just... stopped? What then? Went back to Azamire, settled down, and never thought about any of this ever again?</p><p><b class="speaker">Era</b>Could you, knowing that there&#39;s even a sliver of a chance I&#39;m correct?</p><p><b class="speaker">You</b>...</p><p><b class="speaker">Companion</b>...Where would we even begin, without you and Talm?</p><p><b class="speaker">Era</b>Far to the west are the Perilous Peaks, as I&#39;m sure you know. Deep within, the Nalidasi Dwarves maintain archives that far predate even the oldest human civilizations.</p><p><b class="speaker">Era</b>...That&#39;s where I would start.</p><p><b class="speaker">Era</b>For what it&#39;s worth, I&#39;m sorry that this what Talm and I could offer you. I wish we had more time to do this the right way.</p><p class="narration">[Companion Name] seems like she may have more to say, but turns a second later and reaches upward. The moment her hand touches the still, reflected pool of water that brought you into Respite, she bolts upward and out of the plane. You look to Era for only a moment before following after her.
+
+The trek back to the mainland is much calmer than the one here, especially now with experience. You and [Companion Name] hardly share a word the entire trip back.
+
+You sail further south than Tidebreak, heading back towards the capitol, unsure of what to do or where to go. Both of you go through the motions as you arrive at port, register your vessel, and pay for it to remain docked for some time. Checking with locals and accounting for travel to and from Gloomstone, it&#39;d seem you were only in Respite for an hour, but you know it was much longer than that, and you guess that time moves differently there.
+
+You wander the streets for a while before [Companion Name] suggests a nearby tavern. The two of you share a room, feeling a bit too unsteady to be apart for now. You don&#39;t even know where to begin, and your best friend seems to feel similarly, until she tosses your weapon to you. She&#39;s determined not to let anyone get the best of her again, and wants to spar. You smile for the first time in a while.</p></div></details></li></ol><details class="fold mt-3"><summary class="tap">Dialogue when the quest is finished<span class="t-label">1 line</span></summary><div class="body dialogue"><p class="narration">Your time in Respite left you shaken and unsure of yourself. You definitely grew in the untold amount of time you stayed there, but if you were to follow the path laid out for you, is there any amount of growth that&#39;d prepare you for what&#39;s to come? These thoughts come and go as you clash with [Companion Name]. As the two of you duel into the night, doubtlessly disturbing the other guests, you slowly let your time in Respite wash away from your mind.
+
+Whatever tomorrow brings will be tomorrow&#39;s problem. For now, [Companion Name] is safe, alive, and so are you.
+
+And for now, that&#39;s enough.</p></div></details><p class="t-label mt-3">Step text and dialogue are the game's own words. Names in square brackets, such as [Companion Name], are filled in by the game.</p></section><section aria-labelledby="output" class="mt-8"><h2 id="output" tabindex="-1" class="t-section mb-3">Rewards<span class="t-label ml-2">1</span></h2><ul class="plain mb-3"><li class="py-1">69 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul></section><section aria-labelledby="refs-out" class="mt-8" data-view="data"><h2 id="refs-out" tabindex="-1" class="t-section mb-3">Points to<span class="t-label ml-2">105</span></h2><p class="t-label mb-2">Things that this thing&#39;s data names.</p><details class="fold"><summary class="tap">Quest category<code class="t-label">QuestCategory</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Quest category</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/quest-category/main-quests/">Main Quests</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Category</code></td><td data-label="Path"><code class="break-all">.Category</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Category</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Character<code class="t-label">NPC</code><span class="t-label tabular-nums">99</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Character</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[16].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[17].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[18].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[19].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].Dialogue[20].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[1].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[1].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[1].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[1].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[1].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[1].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[1].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[1].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[16].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[17].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[18].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[19].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[20].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[21].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[22].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[23].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[24].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[25].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[26].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/talm/">Talm</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[27].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].Dialogue[28].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[16].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[17].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[18].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[19].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[20].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[21].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[22].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[23].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[24].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[25].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[26].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[27].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[28].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[29].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[30].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[31].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[32].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[33].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[34].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[35].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[36].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[37].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/era/">Era</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[38].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].Dialogue[39].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.CompletionDialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].CompletionDialogue[0].Npc</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Currency<span class="t-label tabular-nums">5</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Currency</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[0].TasksInOrder[0].Costs.Currencies[0].Currency</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[1].TasksInOrder[0].Costs.Currencies[0].Currency</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[2].TasksInOrder[0].Costs.Currencies[0].Currency</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Steps[3].TasksInOrder[0].Costs.Currencies[0].Currency</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Rewards.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[28].Rewards.Currencies[0].Currency</code></td></tr></tbody></table></div></details></section><section aria-labelledby="found-at" class="mt-8" data-view="data"><h2 id="found-at" tabindex="-1" class="t-section mb-3">Found at</h2><dl class="kv"><dt>Place in the data file</dt><dd><code>$.Objects.Quest[28]</code></dd><dt>Data file</dt><dd><code>res://Data/Packages/MelvorBase.json</code></dd><dt>Read from</dt><dd><code>C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2\Melvor2.exe</code></dd><dt>Kind of file</dt><dd><code>Godot PCK v4 embedded in executable</code></dd><dt>sha256</dt><dd><code>9f9af1e006bc26c66a3e07dbaf93c72b5ff95e7622435a12f4223855e0ec0e04</code></dd><dt>Reachable in the game</dt><dd></dd></dl></section><section aria-labelledby="raw" class="mt-8" data-view="data"><h2 id="raw" tabindex="-1" class="t-section mb-3">Raw data</h2><details class="fold"><summary class="tap">Show this thing exactly as the game's data file has it</summary><div class="body"><pre class="json" tabindex="0">{
+  &quot;Id&quot;: &quot;MQ19&quot;,
+  &quot;DisplayName&quot;: &quot;MQ19&quot;,
+  &quot;Description&quot;: &quot;The Price of Paradise - Little by little, Respite has begun to show you what it took to build, yet, you&#39;ve only scratched the surface of what summoning has wrought upon the land.&quot;,
+  &quot;Category&quot;: &quot;MelvorBase:MainQuests&quot;,
+  &quot;Steps&quot;: [
+    {
+      &quot;Id&quot;: &quot;0&quot;,
+      &quot;Description&quot;: &quot;Damn him.&quot;,
+      &quot;CompletedDescription&quot;: &quot;That should be enough.&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You feel... wrong. The body you inhabited was doubtlessly Talm&#39;s, though untold centuries past. What... how could someone be so driven to do something they know is so horrifically wrong. You felt his very being recoil as he carved into the gemstone, but... it didn&#39;t stop him.\n\nYou need to know.\n\nYou leave the room and [Companion Name] behind you, who still seems lost within her own mind.\n\nThe halls are lined with endless murals and depictions of the world, but you hardly see them as you&#39;re driven forward with righteous purpose. You find yourself outside. The monster you seek sits far out in the field of grey grass, in front of a set of two white flowers.\n\nThe path through the grass is well-worn, seemingly travelled countless times.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...What did you do?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;m afraid you&#39;ll need to be a bit more specific than that.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;The floating city. The gemstone. I saw it.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Ah. And here I thought you&#39;d be a bit more interested in why I tried to kill you.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;We&#39;ll get to that.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;I can&#39;t even recall the name of the city anymore.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;But the people, the Brazi...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Amongst the dozens of clans my people fought, none were more... through in their eradication on the Lifebinders.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;You&#39;ve seen what I&#39;ve done for Era, back in the tower. My people were exceptional healers.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Lifebinders focused more on the body than the Soulsmiths, who focus more on the... Well. You can puzzle that one out.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;But our control of one&#39;s spirit was quite impressive as well. These skills made us incredibly sought after allies in the calamity.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Get to the point.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Better yet. How about you ask my people yourself?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;After all this time, I&#39;m sure they&#39;re quite tired of having me as their sole point of contact with the outside world.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...what? &quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;You want to learn, don&#39;t you?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;ll tell you whatever you want to know after you speak to the Dreamers.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;I don&#39;t want to do this, but I doubt you&#39;ll listen to me otherwise...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Sit.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;All thoughts of resistance vanish as you find yourself dropping to your knees against your will after Talm snaps his fingers, the muscles in your legs giving out completely. Talm slowly cups one of the white flowers in front of him and plucks several petals from it with a mix of reverence and practiced effort, as though he&#39;s done it a million times before. He waves you off, telling you to go gather as many as wish. Just as you consider telling him to do it himself, he sighs, saying that it&#39;s &#39;for your own good&#39;.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [],
+            &quot;Currencies&quot;: [
+              {
+                &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ]
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;1&quot;,
+      &quot;Description&quot;: &quot;The Dreamers... what can they teach me?&quot;,
+      &quot;CompletedDescription&quot;: &quot;...&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You thought multiple times about ripping the flowers from the ground as you delicately plucked a few petals from each, but felt like you&#39;d look more like a rebelling child than properly offering any form of legitimate resistance. You move throughout the fields efficiently, taking care not to step on any of the flowers, and return once you&#39;ve gathered a sizeable number of petals.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;There. What do you want these for?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;I told you. To speak with the Dreamers.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Take my hand, I&#39;ll show you.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Please?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;Talm raises his hand once again, preparing to snap, but you begrudgingly sigh and take the man&#39;s hand. He slowly walks you through the process of... bringing Dreamers forth from the petals. Talm does so in seconds, and a pale, wispy silhouette of a young girl dances forth from one of the petals he took from you. She greets Talm warmly, asking how long it&#39;s been for him since the last she awoke. The two go back and forth for a time until the girl notices you, and she excitedly runs through more questions than you can possibly keep up with, all before you even get your name out.\n\nTalm calms her, saying that you&#39;re there to learn about the Dreamers, and to tell the others within the Dream to prepare themselves. Her silhouette dissipates a second later.\n\nThe man walks you through the process, and you find it very similar to summoning creatures, but a lot harder than anything you&#39;ve done before. Talm&#39;s effortless display earlier clearly came from an untold amount of practice.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [],
+            &quot;Currencies&quot;: [
+              {
+                &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ]
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;2&quot;,
+      &quot;Description&quot;: &quot;[Exclusive Content Agility] X/X [Exclusive Content Agility]&quot;,
+      &quot;CompletedDescription&quot;: &quot;[Exclusive Content Agility] X/X [Exclusive Content Agility]&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;The last petal withers away in your hand, the last Dreamer you spoke with having left to go check on her child somewhere deep within the Dream. You feel... exhausted. You&#39;re unsure of just how long passed, as time within Respite doesn&#39;t seem to move like it does in the real world. You feel no hunger, no fatigue, but time does seem to pass. At the very least, the sky changes colors, though not in any pattern you were able to notice. It could have been hours, or it could have been months since you started talking to the Dreamers, you simply don&#39;t know or have any way of telling.\n\nThe Dreamers you spoke with all shared the same initial excitement the first girl had at seeing a stranger, and countless questions about what the world was like. Like Talm had said, it&#39;d seem that he&#39;s the only one they&#39;ve talked to outside of the dream since they first entered. [Companion Name] eventually came out to join some of the conversations, and then once she was shown the process, have her own. Not everyone was from the Lifebinders... dozens of names were given, all in-line with some different discipline or school of thought, all joined the Lifebinders here in Respite to escape.\n\nThey told you what Era and Talm couldn&#39;t. What they lived through.\n\nThe Titan Wars.\n\nThat was the calamity they spoke of.\n\nTitans were beasts that dwarved even the Ivory Athenaeum by several magnitudes of size. What the Dreamers described sounded more like forces of nature or vengeful Gods rather than anything a group of people could bring forth. When the Titans of two rival summoning clans fought, it was heard across the continent. Mountains were crushed to dust, a quarter of the mainland was buried under water, lakes of fire rose from the ground and killed thousands... \n\nClans that did not raise their own Titan for protection were quickly destroyed by those that did. Each clan saw one another as a threat that could generate a world-changing force, and the only way to stay alive was to have your own and use it against the others, or create a plane of existence like Respite and lose the metaphorical key.\n\nTalm approaches quietly as the last Dreamer fades away.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I... I don&#39;t know what to say.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Assuming this isn&#39;t all one horrid trick... that each of these people truly are... somewhere... in this Dream.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;I know.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;The calamity was so horrid, and the dangers of the outside world so prevalent, my people decided to never face it again.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;No living summoner from my time can speak of it, but you know what we faced. We couldn&#39;t compete. We wouldn&#39;t have wanted to even if we could.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;And so, the Dream was born.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;The book from the Archive is a history book. How Respite came to be and... the Dream we were building towards.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;A world without war. Without death. Without wondering if we&#39;d make it through the next year. That book let kids hold onto hope for a better future.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;The city you attacked... they had people that wished for the same, I&#39;m sure.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;I know that. Do you think for a moment that I don&#39;t know that?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;There&#39;s never a night where my actions don&#39;t haunt me.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Then how could you do it?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Their souls.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;I needed a source of power to enact the ritual that let my people enter the Dream.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Other clans got their power in other ways, but it always came from somewhere.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;A forest clan, the Vieshar, when they brought forth their... you know.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;The energy it required caused all of the plant-life across half the continent to wither and die. Millions starved when their plants couldn&#39;t grow as the ground was fallow for a decade.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;That doesn&#39;t mean-&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;My people gave so much to create Respite, but it wasn&#39;t enough. There&#39;s a reason we have that beast at the front. We were still pursued by those who sought our power.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;We tried so hard to be left in peace. My people needed a place where they could never be hurt again.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;...I killed thousands all those years ago. I will never not feel the weight of what I did.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;But now, my people, my kids, are safe. So are thousands of others. Each and every single one of these flowers was a person saved through what I did that day.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;...I don&#39;t expect you to understand. But I do want you to know that what I did was hardly even a footnote in history.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Why did you and Era bring us here, Talm?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;Go ask Era yourselves. She&#39;ll be waiting where you entered. There&#39;s nothing more for us to show you.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Talm&quot;,
+          &quot;DialogueText&quot;: &quot;I mean this sincerely, good luck.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;Talm takes a shaky breath and waves you and [Companion Name] off, looking back down at the two flowers you first saw him tending to. The two of you look to each other, not even knowing where to begin with everything dropped on you. [Companion Name] brings you to a tower that stretches endlessly into the sky, and once you enter, you realize the circular platform was the one you fought Era and Talm on.\n\nAfter a ride to the top, the horrid, fleshy hallway you were chased in stretches out in front of you. Only one way out, it&#39;d seem.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [],
+            &quot;Currencies&quot;: [
+              {
+                &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ]
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;3&quot;,
+      &quot;Description&quot;: &quot;This &#39;ought to be good!&quot;,
+      &quot;CompletedDescription&quot;: &quot;That&#39;s the best I&#39;ve felt in a while.&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;The fetid hallway offers more resistance than it did before. Arms of twisted, mottled flesh grasp at the pair of you as you run by, narrow passages threaten to crush you as you pass. No beast chases you this time, but the urgency you feel to leave is no lesser for it.\n\nTrue to Talm&#39;s word, Era waits for you by the exit with a sad smile.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;I saw that you two and Talm talked...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;I trust that you&#39;re ready to leave?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Yes. We learned of... The Titan Wars, and bringing forth the Dreamers was... enlightening when it came to practicing Summoning.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Though I don&#39;t know if I want anything to do with it after... all of this.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Running from your pet was great for cardio, and when you ran me through with your claws, I learned an important lesson about never trusting summoners again.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;What we don&#39;t get is... why. Why all of this? If you fought so hard to bring us here, why are you just... letting us go?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;To prepare you.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;ve seen what you two must face as you continue to face off against the Soulsmiths.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;What was... described to you by the Dreamers is nothing compared to what the Fateseekers saw all those years ago, at the end of the calamity.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Going off of what Talm was saying...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Bringing forth a Titan comes at an enormous cost to the world, but it wouldn&#39;t outright end it. &quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;This is true... if the Soulsmiths intended to stop there.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;They will go further than any clan of my time ever could, as there are none who can keep them in check.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;The calamity my people lived through shaped the world into what it is today. Despite the devastation, there was a delicate balance between the clans.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;Each had clan a... the same level of power. After decades of war, the world was nearly uninhabitable.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;To prevent their own extinction, those that remained released their...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Titans...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;Yes. Back to the world. Plants grew again. The winds blew through the trees. Rain fell anew. The world began to heal with its natural power restored.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...But what does this have to do with us?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;[Companion Name] and I... We came to the capitol chasing after ghosts, wanting to know why our home was burnt to the ground by the Soulsmiths. To make them pay, and return our people if they still lived.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Why did you and Talm test us? To what end?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;Your people will be used as fuel for the Soulsmith&#39;s beast. Like thousands... no... millions, of others will be.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;The two of you are the first new summoners to learn the art within centuries, outside of the Soulsmiths themselves.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;How and why could we ever hope to stop them? Why does this fall on us, and not you and Talm?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;Talm and I have been around for centuries, child.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;In the few years the two of you have existed on this world in comparison, you&#39;ve already long-since exceeded our potential.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;I will never expect you to understand or forgive our appearent betrayal, but I promise you...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;This was the fastest, most effective way we could see to help you continue to surpass us.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;...We didn&#39;t ask for this.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;I wish with all my heart that this was not your burden to bare.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;But the world is unkind to us all, some more than others.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...What if we just... stopped? What then? Went back to Azamire, settled down, and never thought about any of this ever again?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;Could you, knowing that there&#39;s even a sliver of a chance I&#39;m correct?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;...Where would we even begin, without you and Talm?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;Far to the west are the Perilous Peaks, as I&#39;m sure you know. Deep within, the Nalidasi Dwarves maintain archives that far predate even the oldest human civilizations.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;...That&#39;s where I would start.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Era&quot;,
+          &quot;DialogueText&quot;: &quot;For what it&#39;s worth, I&#39;m sorry that this what Talm and I could offer you. I wish we had more time to do this the right way.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;[Companion Name] seems like she may have more to say, but turns a second later and reaches upward. The moment her hand touches the still, reflected pool of water that brought you into Respite, she bolts upward and out of the plane. You look to Era for only a moment before following after her.\n\nThe trek back to the mainland is much calmer than the one here, especially now with experience. You and [Companion Name] hardly share a word the entire trip back.\n\nYou sail further south than Tidebreak, heading back towards the capitol, unsure of what to do or where to go. Both of you go through the motions as you arrive at port, register your vessel, and pay for it to remain docked for some time. Checking with locals and accounting for travel to and from Gloomstone, it&#39;d seem you were only in Respite for an hour, but you know it was much longer than that, and you guess that time moves differently there.\n\nYou wander the streets for a while before [Companion Name] suggests a nearby tavern. The two of you share a room, feeling a bit too unsteady to be apart for now. You don&#39;t even know where to begin, and your best friend seems to feel similarly, until she tosses your weapon to you. She&#39;s determined not to let anyone get the best of her again, and wants to spar. You smile for the first time in a while.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [],
+            &quot;Currencies&quot;: [
+              {
+                &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ]
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    }
+  ],
+  &quot;CompletionDialogue&quot;: [
+    {
+      &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+      &quot;DialogueText&quot;: &quot;Your time in Respite left you shaken and unsure of yourself. You definitely grew in the untold amount of time you stayed there, but if you were to follow the path laid out for you, is there any amount of growth that&#39;d prepare you for what&#39;s to come? These thoughts come and go as you clash with [Companion Name]. As the two of you duel into the night, doubtlessly disturbing the other guests, you slowly let your time in Respite wash away from your mind.\n\nWhatever tomorrow brings will be tomorrow&#39;s problem. For now, [Companion Name] is safe, alive, and so are you.\n\nAnd for now, that&#39;s enough.&quot;
+    }
+  ],
+  &quot;Rewards&quot;: {
+    &quot;Items&quot;: [],
+    &quot;Currencies&quot;: [
+      {
+        &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+        &quot;Quantity&quot;: 69
+      }
+    ],
+    &quot;Currency&quot;: [],
+    &quot;CustomRewards&quot;: null
+  },
+  &quot;Requirements&quot;: [],
+  &quot;DisplayRequirements&quot;: [],
+  &quot;IgnoreCompletion&quot;: true,
+  &quot;VisualOnlyRequiredRequirements&quot;: null,
+  &quot;VisualOnlyRecommendedRequirements&quot;: null
+}</pre></div></details></section></main></div><footer class="border-t border-divider"><p class="mx-auto max-w-[82rem] px-4 py-4 t-label">Everything here comes from Melvor Idle 2's own files. Sentences and estimates are the explorer's. This is an unofficial fan site. The game's pictures, names and text belong to its developer.</p></footer><script type="module" src="/melvor-2-database/_astro/Layout.astro_astro_type_script_index_0_lang.BO0PKP-y.js"></script></body></html>

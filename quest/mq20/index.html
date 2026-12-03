@@ -1,0 +1,407 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MQ20 · Melvor Idle 2 Explorer</title><link rel="icon" type="image/svg+xml" href="/melvor-2-database/favicon.svg"><!-- Applies the saved theme and view before the first paint, so the page never flashes. --><script>
+      (function () {
+        var theme = null, view = null;
+        try { theme = localStorage.getItem('theme'); view = localStorage.getItem('m2explorer.view'); } catch (e) {}
+        if (theme === 'light') document.documentElement.classList.add('light');
+        if (view === 'data') document.documentElement.dataset.view = 'data';
+      })();
+    </script><link rel="stylesheet" href="/melvor-2-database/_astro/Layout.DIx0z24U.css"></head><body class="t-body"><script>
+      if (document.documentElement.dataset.view === 'data') document.body.classList.add('view-data');
+    </script><a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-40 btn tap">Skip to main content</a><header class="z-20 border-b border-divider bg-surface md:sticky md:top-0"><div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2"><a href="/melvor-2-database/" class="tap whitespace-nowrap font-semibold text-body no-underline">Melvor Idle 2 Explorer</a><!-- On a phone the links and switches fold behind this button, so the header stays short. --><button type="button" id="menu-toggle" class="btn tap ml-auto md:hidden" aria-expanded="false" aria-controls="menu" hidden>Menu</button><div class="relative order-2 w-full md:order-none md:w-auto md:max-w-md md:flex-1" role="search"><label for="q" class="sr-only">Search everything</label><input id="q" type="search" autocomplete="off" spellcheck="false" class="field tap w-full justify-start" placeholder="Search items, monsters, skills… (press /)" role="combobox" aria-controls="q-results" aria-expanded="false" aria-autocomplete="list" data-index="/melvor-2-database/search.json"><div id="q-results" class="results" role="listbox" aria-label="Search results" hidden></div></div><div id="menu" class="menu order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-1 md:contents"><nav aria-label="Main" class="flex flex-wrap items-center gap-1"><a href="/melvor-2-database/skills/" class="tap nav-link">Skills</a><a href="/melvor-2-database/items/" class="tap nav-link">Items</a><a href="/melvor-2-database/categories/" class="tap nav-link">Categories</a><a href="/melvor-2-database/monsters/" class="tap nav-link">Monsters</a><a href="/melvor-2-database/compare/" class="tap nav-link">Compare</a><a href="/melvor-2-database/shop/" class="tap nav-link">Shop</a><a href="/melvor-2-database/bonuses/" class="tap nav-link">Bonuses</a><a href="/melvor-2-database/graph/" class="tap nav-link">Graph</a><a href="/melvor-2-database/glossary/" class="tap nav-link">Glossary</a><a href="/melvor-2-database/data-quality/" class="tap nav-link">Data quality</a></nav><div class="flex flex-wrap items-center gap-2 md:ml-auto"><div class="switch" role="group" aria-label="How much detail to show"><button type="button" class="tap" data-view-mode="player" aria-pressed="true" title="Plain words, the essentials">Player view</button><button type="button" class="tap" data-view-mode="data" aria-pressed="false" title="Adds ids, raw names and where each fact was read from">Data view</button></div><button type="button" id="theme-toggle" class="btn tap whitespace-nowrap" aria-pressed="false">Light theme</button></div></div></div></header><div class="mx-auto max-w-[82rem] px-4 pb-16 pt-4 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-6"><aside class="mb-4 lg:mb-0"><!-- Open beside the page on wide screens, a tap away on narrow ones (tenet 35). --><details class="card lg:sticky lg:top-16 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" id="toc"><summary class="tap cursor-pointer justify-start t-label">Contents</summary><nav aria-label="On this page"><ul class="plain"><li><a href="#costs" class="tap toc-link" data-toc="costs"><span>Costs</span><span class="t-label tabular-nums">4</span></a></li><li><a href="#steps" class="tap toc-link" data-toc="steps"><span>Steps</span><span class="t-label tabular-nums">4</span></a></li><li><a href="#output" class="tap toc-link" data-toc="output"><span>Rewards</span><span class="t-label tabular-nums">1</span></a></li><li data-view="data"><a href="#refs-out" class="tap toc-link" data-toc="refs-out"><span>Points to</span><span class="t-label tabular-nums">73</span></a></li><li data-view="data"><a href="#found-at" class="tap toc-link" data-toc="found-at"><span>Found at</span></a></li><li data-view="data"><a href="#raw" class="tap toc-link" data-toc="raw"><span>Raw data</span></a></li></ul></nav></details></aside><main id="main" tabindex="-1" class="min-w-0 outline-none"><div class="pagehead"><div class="min-w-0"><h1 class="t-title">MQ20</h1><p class="t-label mt-1">Quest · <a href="/melvor-2-database/quest-category/main-quests/">Main Quests</a> · <a href="/melvor-2-database/skill/quests/">Quests</a><span class="flag ml-2">not reachable in the game</span><code data-view="data"> MelvorBase:MQ20</code></p></div></div><p class="mt-3">Path to the Peaks - The next leg of your journey has been laid out before you. The Perilous Peaks lay far to the north, the surrounding lands mostly untouched by civilization, but with no better leads, it remains your best path forward.</p><p class="t-label mt-2" data-view="data">How "part of" was decided: derived: every other Quest belongs to this entity<span class="flag ml-2">worked out</span></p><section aria-labelledby="costs" class="mt-8"><h2 id="costs" tabindex="-1" class="t-section mb-3">Costs<span class="t-label ml-2">4</span></h2><div><ul class="plain"><li class="py-1">1 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li><li class="py-1">1 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li><li class="py-1">1 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li><li class="py-1">1 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul></div></section><section aria-labelledby="steps" class="mt-8"><h2 id="steps" tabindex="-1" class="t-section mb-3">Steps<span class="t-label ml-2">4</span></h2><ol class="plain quest-steps"><li class="card"><h3 class="t-key">Step 1</h3><p class="mt-1">I&#39;ve got first watch, I suppose.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/currencies/gold-pieces.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>Something&#39;s out there!</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">20 lines</span></summary><div class="body dialogue"><p class="narration">Stocked up on provisions and as mentally prepared as you can be, you and [Companion Name], set off, leaving the capitol far behind. Things remain in this strange state of... flux, where the both of you try your best to pretend the weight of everything that happened in Respite hasn&#39;t been weighing on your shoulders.
+
+As you sit by this night&#39;s campfire, several days into your journey now, [Companion Name] drives her hatchet into a log she was splitting for kindling and turns to face you.</p><p><b class="speaker">Companion</b>I loathe this, [Player Name].</p><p><b class="speaker">You</b>I don&#39;t mind splitting the wood tonight, just give me a sec-</p><p><b class="speaker">Companion</b>You know that&#39;s not what I mean.</p><p><b class="speaker">Companion</b>This whole... funk. It&#39;s like we both died a little in Respite and have been little walking corpses ever since.</p><p><b class="speaker">Companion</b>I haven&#39;t been me, and you... haven&#39;t been you.</p><p><b class="speaker">You</b>...I know.</p><p><b class="speaker">You</b>I don&#39;t know... how we&#39;re meant to act, now.</p><p><b class="speaker">You</b>I feel so deep in over my head. We came out here to find a couple people from Azamire and now we&#39;re...</p><p><b class="speaker">You</b>What, heading to the home of the Dwarves to learn about Summoning? To what end?</p><p><b class="speaker">You</b>I always knew that you&#39;d leave Azamire and do something great, but me?</p><p><b class="speaker">Companion</b>You&#39;ve gone through everything I have, and I&#39;d argue more.</p><p><b class="speaker">Companion</b>I have no idea if what Era says is true. I truly hope it isn&#39;t.</p><p><b class="speaker">Companion</b>But... Despite how stupid their little test was, and how much I wish they would have just been honest from the get go...</p><p><b class="speaker">Companion</b>Era is right, at least about needing to help. I&#39;ve seen too much to just... go back home.</p><p><b class="speaker">You</b>I mean, how could we? I feel that our days back in Azamire, even before the attack, are so far behind us.</p><p><b class="speaker">You</b>I just... don&#39;t know where we belong anymore.</p><p><b class="speaker">Companion</b>Believe me, I&#39;m in the same boat...</p><p><b class="speaker">Companion</b>I don&#39;t want to lose ourselves while we figure out where that is.</p><p class="narration">You leave it there as [Companion Name] sits beside you on your log-turned-seat and rests her head on your shoulder. You feel... lighter, and only hope that you find your place in all this mess. You shift a bit, getting ready to stand before you hear [Companion Name] start to snore.</p></div></details></li><li class="card"><h3 class="t-key">Step 2</h3><p class="mt-1">It looks like a whole pack has come out to greet us.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/currencies/gold-pieces.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>We&#39;re gonna have to move camp.</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">5 lines</span></summary><div class="body dialogue"><p class="narration">Your mind wasn&#39;t playing tricks on you. The small snap of a branch here, something disturbing the underbrush there. It&#39;s always difficult to differentiate between the general comings and goings of creatures in the night, and when something is actively stalking you.
+
+Unfortunately, this is the later. You bolt upright and draw your weapon, waking [Companion Name] in the process as a particularly large Rockwolf charges right for you.</p><p><b class="speaker">Companion</b>Ughhh, what... are you doing?</p><p><b class="speaker">You</b>[Companion Name] wake up!</p><p><b class="speaker">You</b>Dinner came to us tonight, it looks like.</p><p class="narration">Seeing you prepared for it, the beast diverts its charge and instead runs past you, and darting back into the woods, outside of the light of your campfire.
+
+Just outside of the clearing you can see the firelight reflect off of eyes. Lots of eyes.</p></div></details></li><li class="card"><h3 class="t-key">Step 3</h3><p class="mt-1">This is some of the toughest meat I&#39;ve worked with...</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/currencies/gold-pieces.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>This smells and looks way better than expected.</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">25 lines</span></summary><div class="body dialogue"><p class="narration">Huffing and puffing the cool night air, you hold your weapon aloft, challenging more of the beasts to come out. Far fewer of the pack remain, and those that do decide that they&#39;ve bitten off more than they can chew once the biggest of them lies dead at your feet and dart off into the trees, but not before one grabs your pack of provisions out of the tree it was hung up in. No one had said anything about wolves about the size of horses, so you didn&#39;t think to hang your food that high.</p><p><b class="speaker">You</b>Well... good morning, [Companion Name].</p><p><b class="speaker">Companion</b>You know how I always told you I wanted a dog?</p><p><b class="speaker">Companion</b>I might get a cat instead.</p><p><b class="speaker">You</b>Don&#39;t bring that evil on us, I know there&#39;s some scary kitties up in the Peaks.</p><p><b class="speaker">You</b>Knowing our luck, we&#39;d wake up with one nibbling one of our arms.</p><p><b class="speaker">Companion</b>A girl can dream.</p><p><b class="speaker">Companion</b>Wolves took our food, didn&#39;t they?</p><p><b class="speaker">You</b>If they just wanted that, they could have grabbed it and been gone without trying to go for our throats.</p><p><b class="speaker">You</b>I think they just took it as a consolation prize.</p><p><b class="speaker">Companion</b>They&#39;ll need some consoling after eating it. Hardtack and some... absolutely foul pemmican isn&#39;t exactly the height of camping food.</p><p><b class="speaker">You</b>Well, we do still have to eat something. Nothing stopping us from having them, right?</p><p><b class="speaker">You</b>Gotta do something with the bodies.</p><p><b class="speaker">Companion</b>I&#39;ve never had wolf before, but they have to be stringy right?</p><p><b class="speaker">Companion</b>And I don&#39;t know how keen I am on eating something that has maybe eaten a person before.</p><p><b class="speaker">You</b>It&#39;s a rare day someone comes this far north, I&#39;d say the odds they&#39;ve eaten someone are low.</p><p><b class="speaker">Companion</b>That doesn&#39;t sound like zero.</p><p><b class="speaker">Companion</b>But well, when in Emor.</p><p><b class="speaker">You</b>...Where&#39;s that?</p><p><b class="speaker">Companion</b>...Dunno. Something I heard people in the capitol saying.</p><p><b class="speaker">Companion</b>You get some rest, I&#39;ll work on getting all these bodies prepared.</p><p><b class="speaker">Companion</b>Surely nothing will get attracted by all the corpses.</p><p><b class="speaker">You</b>Surely.</p><p><b class="speaker">You</b>I&#39;ll feed you to them first, if you just jinxed us.</p><p class="narration">I will never expect you to understand or forgive our apparent betrayal, but I promise you...</p></div></details></li><li class="card"><h3 class="t-key">Step 4</h3><p class="mt-1">It&#39;s almost like they don&#39;t want people coming up here!</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/currencies/gold-pieces.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>Surely they&#39;ll be glad to see us.</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">16 lines</span></summary><div class="body dialogue"><p class="narration">The magic-enhanced tools you picked up back in the capitol help you make quick work of the pile, at least compared to what it&#39;d usually take you. [Companion Name] takes the freshly cooked steaks as you finish with them and gives them a bit of extra love and seasoning once you&#39;re done. With fresh food and better spirits, you pack up camp and head further towards the peaks.
+
+The two of you nibble smoked strips of rockwolf as you walk. It&#39;s very crunchy.</p><p><b class="speaker">Companion</b>Wow, this is... really good!</p><p><b class="speaker">You</b>I think every meal is made a little better if it tried to eat you first.</p><p><b class="speaker">Companion</b>I mean, really, it&#39;s only fair when you think about it. Spite tastes good.</p><p><b class="speaker">You</b>Though, these herbs you found definitely help.</p><p><b class="speaker">Companion</b>The forest provides. Makes me wonder what other kinds of creatures taste like.</p><p><b class="speaker">Companion</b>I really liked that Stonehopper back in the Broken Pass, too.</p><p><b class="speaker">You</b>Well, both these and the wolves are pretty much just bigger, scarier versions of creatures we already know.</p><p><b class="speaker">You</b>I didn&#39;t expect to like the wolf this much, but what about some weird stuff?</p><p><b class="speaker">Companion</b>Like... Slimes?</p><p><b class="speaker">You</b>Ooo, that&#39;s interesting. Maybe they&#39;d be like some kind of... gelatin?</p><p><b class="speaker">Companion</b>...I hope so.</p><p><b class="speaker">Companion</b>If we run out of food, maybe we go check out a dungeon and see what kind of creatures we can find?</p><p><b class="speaker">You</b>Might be delicious, might poison us and we die horribly.</p><p><b class="speaker">You</b>I&#39;m down.</p><p class="narration">As you travel onward, the dense forest gives way to rocky slopes. Little by little you find yourselves walking less and scrambling more, until the journey has turned into an outright climb. The entrance to the Dwarves&#39; home is not one they wanted visitors to get to easily, it&#39;d seem.</p></div></details></li></ol><details class="fold mt-3"><summary class="tap">Dialogue when the quest is finished<span class="t-label">1 line</span></summary><div class="body dialogue"><p class="narration">You and [Companion Name] take turns lugging your gear up the mountainside. You&#39;re sure you were told the entrance to the dwarven capitol was somewhere around here, but &quot;lower eastern side of those mountains over there&quot; weren&#39;t exactly prime directions from a group of what seemed to be well-meaning schoolkids. They said the entrance was hidden, and that those seeking the dwarves would likely have to climb for days or weeks, to find the entrance. Nevertheless, blissfully far from the peak but still not easy to access, a large gate carved into the stone stands before you, presumably leading deeper into the mountain. On a low wall flanking either side of the gate, a squat dwarf with a short-trimmed blond beard naps soundly, resting his chin on the pommel of his large maul in what appears to be a heavily practiced position.
+
+You clear your throat a couple of times, trying to get his attention, but to no avail. So, you walk up and his helmet with your knuckle, just barely able to reach him atop the wall. He wakes with a shout, wide-eyed and startled by your presence, so much so that he careens backward off the wall. You quickly scramble after him and find the dwarf unconscious - but breathing - on the other side.
+
+You don&#39;t know how you&#39;re going to explain this to the rest of the dwarves.</p></div></details><p class="t-label mt-3">Step text and dialogue are the game's own words. Names in square brackets, such as [Companion Name], are filled in by the game.</p></section><section aria-labelledby="output" class="mt-8"><h2 id="output" tabindex="-1" class="t-section mb-3">Rewards<span class="t-label ml-2">1</span></h2><ul class="plain mb-3"><li class="py-1">69 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul></section><section aria-labelledby="refs-out" class="mt-8" data-view="data"><h2 id="refs-out" tabindex="-1" class="t-section mb-3">Points to<span class="t-label ml-2">73</span></h2><p class="t-label mb-2">Things that this thing&#39;s data names.</p><details class="fold"><summary class="tap">Quest category<code class="t-label">QuestCategory</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Quest category</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/quest-category/main-quests/">Main Quests</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Category</code></td><td data-label="Path"><code class="break-all">.Category</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Category</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Character<code class="t-label">NPC</code><span class="t-label tabular-nums">67</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Character</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[16].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[17].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[18].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].Dialogue[19].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[1].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[1].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[1].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[1].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[1].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[16].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[17].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[18].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[19].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[20].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[21].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[22].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[23].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].Dialogue[24].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/companion/">Companion</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.CompletionDialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].CompletionDialogue[0].Npc</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Currency<span class="t-label tabular-nums">5</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Currency</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[0].TasksInOrder[0].Costs.Currencies[0].Currency</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[1].TasksInOrder[0].Costs.Currencies[0].Currency</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[2].TasksInOrder[0].Costs.Currencies[0].Currency</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Steps[3].TasksInOrder[0].Costs.Currencies[0].Currency</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Rewards.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[29].Rewards.Currencies[0].Currency</code></td></tr></tbody></table></div></details></section><section aria-labelledby="found-at" class="mt-8" data-view="data"><h2 id="found-at" tabindex="-1" class="t-section mb-3">Found at</h2><dl class="kv"><dt>Place in the data file</dt><dd><code>$.Objects.Quest[29]</code></dd><dt>Data file</dt><dd><code>res://Data/Packages/MelvorBase.json</code></dd><dt>Read from</dt><dd><code>C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2\Melvor2.exe</code></dd><dt>Kind of file</dt><dd><code>Godot PCK v4 embedded in executable</code></dd><dt>sha256</dt><dd><code>9f9af1e006bc26c66a3e07dbaf93c72b5ff95e7622435a12f4223855e0ec0e04</code></dd><dt>Reachable in the game</dt><dd></dd></dl></section><section aria-labelledby="raw" class="mt-8" data-view="data"><h2 id="raw" tabindex="-1" class="t-section mb-3">Raw data</h2><details class="fold"><summary class="tap">Show this thing exactly as the game's data file has it</summary><div class="body"><pre class="json" tabindex="0">{
+  &quot;Id&quot;: &quot;MQ20&quot;,
+  &quot;DisplayName&quot;: &quot;MQ20&quot;,
+  &quot;Description&quot;: &quot;Path to the Peaks - The next leg of your journey has been laid out before you. The Perilous Peaks lay far to the north, the surrounding lands mostly untouched by civilization, but with no better leads, it remains your best path forward.&quot;,
+  &quot;Category&quot;: &quot;MelvorBase:MainQuests&quot;,
+  &quot;Steps&quot;: [
+    {
+      &quot;Id&quot;: &quot;0&quot;,
+      &quot;Description&quot;: &quot;I&#39;ve got first watch, I suppose.&quot;,
+      &quot;CompletedDescription&quot;: &quot;Something&#39;s out there!&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;Stocked up on provisions and as mentally prepared as you can be, you and [Companion Name], set off, leaving the capitol far behind. Things remain in this strange state of... flux, where the both of you try your best to pretend the weight of everything that happened in Respite hasn&#39;t been weighing on your shoulders.\n\nAs you sit by this night&#39;s campfire, several days into your journey now, [Companion Name] drives her hatchet into a log she was splitting for kindling and turns to face you.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;I loathe this, [Player Name].&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I don&#39;t mind splitting the wood tonight, just give me a sec-&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;You know that&#39;s not what I mean.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;This whole... funk. It&#39;s like we both died a little in Respite and have been little walking corpses ever since.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;I haven&#39;t been me, and you... haven&#39;t been you.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...I know.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I don&#39;t know... how we&#39;re meant to act, now.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I feel so deep in over my head. We came out here to find a couple people from Azamire and now we&#39;re...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;What, heading to the home of the Dwarves to learn about Summoning? To what end?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I always knew that you&#39;d leave Azamire and do something great, but me?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;You&#39;ve gone through everything I have, and I&#39;d argue more. &quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;I have no idea if what Era says is true. I truly hope it isn&#39;t.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;But... Despite how stupid their little test was, and how much I wish they would have just been honest from the get go...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Era is right, at least about needing to help. I&#39;ve seen too much to just... go back home.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I mean, how could we? I feel that our days back in Azamire, even before the attack, are so far behind us.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I just... don&#39;t know where we belong anymore.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Believe me, I&#39;m in the same boat...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;I don&#39;t want to lose ourselves while we figure out where that is.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You leave it there as [Companion Name] sits beside you on your log-turned-seat and rests her head on your shoulder. You feel... lighter, and only hope that you find your place in all this mess. You shift a bit, getting ready to stand before you hear [Companion Name] start to snore.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [],
+            &quot;Currencies&quot;: [
+              {
+                &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ]
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;1&quot;,
+      &quot;Description&quot;: &quot;It looks like a whole pack has come out to greet us.&quot;,
+      &quot;CompletedDescription&quot;: &quot;We&#39;re gonna have to move camp.&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;Your mind wasn&#39;t playing tricks on you. The small snap of a branch here, something disturbing the underbrush there. It&#39;s always difficult to differentiate between the general comings and goings of creatures in the night, and when something is actively stalking you.\n\nUnfortunately, this is the later. You bolt upright and draw your weapon, waking [Companion Name] in the process as a particularly large Rockwolf charges right for you.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Ughhh, what... are you doing?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;[Companion Name] wake up!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Dinner came to us tonight, it looks like.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;Seeing you prepared for it, the beast diverts its charge and instead runs past you, and darting back into the woods, outside of the light of your campfire.\n\nJust outside of the clearing you can see the firelight reflect off of eyes. Lots of eyes.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [],
+            &quot;Currencies&quot;: [
+              {
+                &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ]
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;2&quot;,
+      &quot;Description&quot;: &quot;This is some of the toughest meat I&#39;ve worked with...&quot;,
+      &quot;CompletedDescription&quot;: &quot;This smells and looks way better than expected.&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;Huffing and puffing the cool night air, you hold your weapon aloft, challenging more of the beasts to come out. Far fewer of the pack remain, and those that do decide that they&#39;ve bitten off more than they can chew once the biggest of them lies dead at your feet and dart off into the trees, but not before one grabs your pack of provisions out of the tree it was hung up in. No one had said anything about wolves about the size of horses, so you didn&#39;t think to hang your food that high.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Well... good morning, [Companion Name].&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;You know how I always told you I wanted a dog?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;I might get a cat instead.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Don&#39;t bring that evil on us, I know there&#39;s some scary kitties up in the Peaks.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Knowing our luck, we&#39;d wake up with one nibbling one of our arms.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;A girl can dream.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Wolves took our food, didn&#39;t they?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;If they just wanted that, they could have grabbed it and been gone without trying to go for our throats.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I think they just took it as a consolation prize.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;They&#39;ll need some consoling after eating it. Hardtack and some... absolutely foul pemmican isn&#39;t exactly the height of camping food.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Well, we do still have to eat something. Nothing stopping us from having them, right?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Gotta do something with the bodies.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;ve never had wolf before, but they have to be stringy right?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;And I don&#39;t know how keen I am on eating something that has maybe eaten a person before.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;It&#39;s a rare day someone comes this far north, I&#39;d say the odds they&#39;ve eaten someone are low.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;That doesn&#39;t sound like zero.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;But well, when in Emor.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...Where&#39;s that?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;...Dunno. Something I heard people in the capitol saying.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;You get some rest, I&#39;ll work on getting all these bodies prepared.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Surely nothing will get attracted by all the corpses.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Surely.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;ll feed you to them first, if you just jinxed us.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;I will never expect you to understand or forgive our apparent betrayal, but I promise you...&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [],
+            &quot;Currencies&quot;: [
+              {
+                &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ]
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;3&quot;,
+      &quot;Description&quot;: &quot;It&#39;s almost like they don&#39;t want people coming up here!&quot;,
+      &quot;CompletedDescription&quot;: &quot;Surely they&#39;ll be glad to see us.&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;The magic-enhanced tools you picked up back in the capitol help you make quick work of the pile, at least compared to what it&#39;d usually take you. [Companion Name] takes the freshly cooked steaks as you finish with them and gives them a bit of extra love and seasoning once you&#39;re done. With fresh food and better spirits, you pack up camp and head further towards the peaks.\n\nThe two of you nibble smoked strips of rockwolf as you walk. It&#39;s very crunchy.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Wow, this is... really good!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I think every meal is made a little better if it tried to eat you first.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;I mean, really, it&#39;s only fair when you think about it. Spite tastes good.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Though, these herbs you found definitely help. &quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;The forest provides. Makes me wonder what other kinds of creatures taste like.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;I really liked that Stonehopper back in the Broken Pass, too.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Well, both these and the wolves are pretty much just bigger, scarier versions of creatures we already know.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I didn&#39;t expect to like the wolf this much, but what about some weird stuff?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;Like... Slimes?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Ooo, that&#39;s interesting. Maybe they&#39;d be like some kind of... gelatin?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;...I hope so.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Companion&quot;,
+          &quot;DialogueText&quot;: &quot;If we run out of food, maybe we go check out a dungeon and see what kind of creatures we can find?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Might be delicious, might poison us and we die horribly.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;m down.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;As you travel onward, the dense forest gives way to rocky slopes. Little by little you find yourselves walking less and scrambling more, until the journey has turned into an outright climb. The entrance to the Dwarves&#39; home is not one they wanted visitors to get to easily, it&#39;d seem.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [],
+            &quot;Currencies&quot;: [
+              {
+                &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ]
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    }
+  ],
+  &quot;CompletionDialogue&quot;: [
+    {
+      &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+      &quot;DialogueText&quot;: &quot;You and [Companion Name] take turns lugging your gear up the mountainside. You&#39;re sure you were told the entrance to the dwarven capitol was somewhere around here, but \&quot;lower eastern side of those mountains over there\&quot; weren&#39;t exactly prime directions from a group of what seemed to be well-meaning schoolkids. They said the entrance was hidden, and that those seeking the dwarves would likely have to climb for days or weeks, to find the entrance. Nevertheless, blissfully far from the peak but still not easy to access, a large gate carved into the stone stands before you, presumably leading deeper into the mountain. On a low wall flanking either side of the gate, a squat dwarf with a short-trimmed blond beard naps soundly, resting his chin on the pommel of his large maul in what appears to be a heavily practiced position.\n\nYou clear your throat a couple of times, trying to get his attention, but to no avail. So, you walk up and his helmet with your knuckle, just barely able to reach him atop the wall. He wakes with a shout, wide-eyed and startled by your presence, so much so that he careens backward off the wall. You quickly scramble after him and find the dwarf unconscious - but breathing - on the other side.\n\nYou don&#39;t know how you&#39;re going to explain this to the rest of the dwarves.&quot;
+    }
+  ],
+  &quot;Rewards&quot;: {
+    &quot;Items&quot;: [],
+    &quot;Currencies&quot;: [
+      {
+        &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+        &quot;Quantity&quot;: 69
+      }
+    ],
+    &quot;Currency&quot;: [],
+    &quot;CustomRewards&quot;: null
+  },
+  &quot;Requirements&quot;: [],
+  &quot;DisplayRequirements&quot;: [],
+  &quot;IgnoreCompletion&quot;: true,
+  &quot;VisualOnlyRequiredRequirements&quot;: null,
+  &quot;VisualOnlyRecommendedRequirements&quot;: null
+}</pre></div></details></section></main></div><footer class="border-t border-divider"><p class="mx-auto max-w-[82rem] px-4 py-4 t-label">Everything here comes from Melvor Idle 2's own files. Sentences and estimates are the explorer's. This is an unofficial fan site. The game's pictures, names and text belong to its developer.</p></footer><script type="module" src="/melvor-2-database/_astro/Layout.astro_astro_type_script_index_0_lang.BO0PKP-y.js"></script></body></html>

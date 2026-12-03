@@ -1,0 +1,533 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A Glittering Trap · Melvor Idle 2 Explorer</title><link rel="icon" type="image/svg+xml" href="/melvor-2-database/favicon.svg"><!-- Applies the saved theme and view before the first paint, so the page never flashes. --><script>
+      (function () {
+        var theme = null, view = null;
+        try { theme = localStorage.getItem('theme'); view = localStorage.getItem('m2explorer.view'); } catch (e) {}
+        if (theme === 'light') document.documentElement.classList.add('light');
+        if (view === 'data') document.documentElement.dataset.view = 'data';
+      })();
+    </script><link rel="stylesheet" href="/melvor-2-database/_astro/Layout.DIx0z24U.css"></head><body class="t-body"><script>
+      if (document.documentElement.dataset.view === 'data') document.body.classList.add('view-data');
+    </script><a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-40 btn tap">Skip to main content</a><header class="z-20 border-b border-divider bg-surface md:sticky md:top-0"><div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2"><a href="/melvor-2-database/" class="tap whitespace-nowrap font-semibold text-body no-underline">Melvor Idle 2 Explorer</a><!-- On a phone the links and switches fold behind this button, so the header stays short. --><button type="button" id="menu-toggle" class="btn tap ml-auto md:hidden" aria-expanded="false" aria-controls="menu" hidden>Menu</button><div class="relative order-2 w-full md:order-none md:w-auto md:max-w-md md:flex-1" role="search"><label for="q" class="sr-only">Search everything</label><input id="q" type="search" autocomplete="off" spellcheck="false" class="field tap w-full justify-start" placeholder="Search items, monsters, skills… (press /)" role="combobox" aria-controls="q-results" aria-expanded="false" aria-autocomplete="list" data-index="/melvor-2-database/search.json"><div id="q-results" class="results" role="listbox" aria-label="Search results" hidden></div></div><div id="menu" class="menu order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-1 md:contents"><nav aria-label="Main" class="flex flex-wrap items-center gap-1"><a href="/melvor-2-database/skills/" class="tap nav-link">Skills</a><a href="/melvor-2-database/items/" class="tap nav-link">Items</a><a href="/melvor-2-database/categories/" class="tap nav-link">Categories</a><a href="/melvor-2-database/monsters/" class="tap nav-link">Monsters</a><a href="/melvor-2-database/compare/" class="tap nav-link">Compare</a><a href="/melvor-2-database/shop/" class="tap nav-link">Shop</a><a href="/melvor-2-database/bonuses/" class="tap nav-link">Bonuses</a><a href="/melvor-2-database/graph/" class="tap nav-link">Graph</a><a href="/melvor-2-database/glossary/" class="tap nav-link">Glossary</a><a href="/melvor-2-database/data-quality/" class="tap nav-link">Data quality</a></nav><div class="flex flex-wrap items-center gap-2 md:ml-auto"><div class="switch" role="group" aria-label="How much detail to show"><button type="button" class="tap" data-view-mode="player" aria-pressed="true" title="Plain words, the essentials">Player view</button><button type="button" class="tap" data-view-mode="data" aria-pressed="false" title="Adds ids, raw names and where each fact was read from">Data view</button></div><button type="button" id="theme-toggle" class="btn tap whitespace-nowrap" aria-pressed="false">Light theme</button></div></div></div></header><div class="mx-auto max-w-[82rem] px-4 pb-16 pt-4 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:gap-6"><aside class="mb-4 lg:mb-0"><!-- Open beside the page on wide screens, a tap away on narrow ones (tenet 35). --><details class="card lg:sticky lg:top-16 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto" id="toc"><summary class="tap cursor-pointer justify-start t-label">Contents</summary><nav aria-label="On this page"><ul class="plain"><li><a href="#costs" class="tap toc-link" data-toc="costs"><span>Costs</span><span class="t-label tabular-nums">8</span></a></li><li><a href="#steps" class="tap toc-link" data-toc="steps"><span>Steps</span><span class="t-label tabular-nums">4</span></a></li><li><a href="#output" class="tap toc-link" data-toc="output"><span>Rewards</span><span class="t-label tabular-nums">1</span></a></li><li data-view="data"><a href="#refs-out" class="tap toc-link" data-toc="refs-out"><span>Points to</span><span class="t-label tabular-nums">95</span></a></li><li data-view="data"><a href="#found-at" class="tap toc-link" data-toc="found-at"><span>Found at</span></a></li><li data-view="data"><a href="#raw" class="tap toc-link" data-toc="raw"><span>Raw data</span></a></li></ul></nav></details></aside><main id="main" tabindex="-1" class="min-w-0 outline-none"><div class="pagehead"><div class="min-w-0"><h1 class="t-title">A Glittering Trap</h1><p class="t-label mt-1">Quest · <a href="/melvor-2-database/quest-category/side-quests/">Side Quests</a> · <a href="/melvor-2-database/skill/quests/">Quests</a><span class="flag ml-2">not reachable in the game</span><code data-view="data"> MelvorBase:AGlitteringTrap</code></p></div></div><p class="mt-3">A Glittering Trap - Gol has been tasked with taking down a beast near Azamire, and what good would a battle be without a friend by your side?</p><p class="t-label mt-2" data-view="data">How "part of" was decided: derived: every other Quest belongs to this entity<span class="flag ml-2">worked out</span></p><section aria-labelledby="costs" class="mt-8"><h2 id="costs" tabindex="-1" class="t-section mb-3">Costs<span class="t-label ml-2">8</span></h2><div><ul class="plain"><li class="py-1">1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li class="py-1">1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul></div></section><section aria-labelledby="steps" class="mt-8"><h2 id="steps" tabindex="-1" class="t-section mb-3">Steps<span class="t-label ml-2">4</span></h2><ol class="plain quest-steps"><li class="card"><h3 class="t-key">Step 1</h3><p class="mt-1">Let&#39;s make sure these are sturdy enough to handle... whatever we&#39;re fighting. [Provide] X/X [Rune Spear] - [Fletching Tab Link]</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>These look good, let&#39;s get Gol. [Talk]</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">25 lines</span></summary><div class="body dialogue"><p class="narration">A small crowd has gathered around in a tight semi-circle near the front of The Spiced Honey Tavern. There are folks cheering, exclaiming for more or begging to be let into the &#39;act&#39;. Never one to sit out an exciting moment, you make your way into the throngs of people and find Gol, a towering man with more muscles than sense. He sits under a table and hoists it into the air while several tipsy patrons delicately balance on top of it. He laughs as one of them pours a tankard in his mouth from above, then gently lowers the table back down to the ground. He flexes for the crowd as more people climb onto the table, but he stops mid-pose as his eyes meet yours.</p><p><b class="speaker">Gol</b>Gol must cease his entertainment for now, good people, for Gol has found his friend!</p><p><b class="speaker">You</b>Me?</p><p><b class="speaker">Gol</b>Of course! You&#39;ve been instrumental in Gol&#39;s rise from a coinless pauper to what he has become today!</p><p><b class="speaker">You</b>I will say, you are looking a bit more... put together than last time.</p><p><b class="speaker">Gol</b>That he is! After Gol&#39;s travels, he has found many a coin, armed himself better than before, and is now ready to lead his friend to the same riches!</p><p><b class="speaker">You</b>Well... I can&#39;t say that I&#39;m not a little interested in what you had in mind, but really, that&#39;s not necessary. I&#39;m just happy to see you on your feet, and a bit more clothed than last time.</p><p><b class="speaker">Gol</b>Gol must insist! Gol has been tasked with slaying a beast just a short jaunt from here, and with your assistance, Gol is sure to be successful once again!</p><p><b class="speaker">Gol</b>You may not help Gol fight the creature directly, but setting up a site to fight it is very okay!</p><p><b class="speaker">You</b>Oh? And what might it be?</p><p><b class="speaker">Gol</b>Why remember silly details like the beast&#39;s name? Gol only remembers where the beast resides, along with its penchant for gems and shiny things.</p><p><b class="speaker">You</b>...I&#39;m slightly surprised you used penchant successfully...</p><p><b class="speaker">You</b>Depending on the day, I’m not sure I’d use that correctly myself.</p><p><b class="speaker">Gol</b>Gol is smarter than he looks The brain is a muscle just like all others, and should be exercised to keep it sharp.</p><p><b class="speaker">Gol</b>To become smart like Gol, every day, you must split a log with nothing but your head.</p><p><b class="speaker">Gol</b>Your vision may go fuzzy... and your sense of smell may never be the same. But nothing beats the first time you&#39;re able to stoke a fire with wood you&#39;ve splintered with your own body.</p><p><b class="speaker">Gol</b>Do you understand?</p><p><b class="speaker">You</b>More and more by the minute.</p><p><b class="speaker">You</b>But... concerning training aside, it really is good to see you well, Gol. I&#39;m down for your adventure. What do we need?</p><p><b class="speaker">Gol</b>Gol knew you would be! Gol will lead the way, his sense of direction has been honed as well.</p><p><b class="speaker">Gol</b>But before we depart, Gol would like spears, and many of them.</p><p><b class="speaker">Gol</b>The beast Gol has been entrusted to slay is a slippery one, and we will need to prepare an arena to fight it in.</p><p><b class="speaker">You</b>What&#39;ll you be doing in the meantime?</p><p><b class="speaker">Gol</b>He will consult with the locals to ensure the best path to the beast. Best of luck, friend.</p><p class="narration">You watch as Gol dusts himself off and waves to the crowd that has lingered, likely hoping for a bit more amusement before they get on with their days. He calls for Lira with a bit more warmth and familiarity than you were expecting, then the door to the tavern swings shut.</p></div></details></li><li class="card"><h3 class="t-key">Step 2</h3><p class="mt-1">I feel like I&#39;m arming Gol for war, I hope whatever it is goes down quickly. [Provide] X/X [Rune Javelin] - [Fletching Tab Link]</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>We&#39;ll have a problem if this isn&#39;t enough. [Talk]</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">28 lines</span></summary><div class="body dialogue"><p class="narration">With your rune spears in tow, you enter the Spiced Honey Tavern and find Gol with several maps laid out in front of him, with a surprisingly methodical route planned out for your journey. Lira comes by and tops off his tankard.</p><p><b class="speaker">Lira</b>Ah, and here&#39;s your friend now! You two stay safe, okay?</p><p><b class="speaker">Gol</b>Gol is always safe, but he will also ensure his friend&#39;s safety as well. You have Gol&#39;s word.</p><p><b class="speaker">Lira</b>I&#39;ll hold you to that. Best of luck!</p><p><b class="speaker">You</b>You two seem to get along nicely.</p><p><b class="speaker">Gol</b>Lira appreciates Gol&#39;s humor and physique in equal measure, along with his ability to drink as much as half her tavern.</p><p><b class="speaker">Gol</b>Gol also helps move things around, from time to time.</p><p><b class="speaker">You</b>I feel as if you could help her relocate the whole building if you set your mind to it.</p><p><b class="speaker">Gol</b>The flimsy building would not hold up to Gol&#39;s might. Trust Gol. He has tried before.</p><p><b class="speaker">You</b>You impress and terrify me.</p><p><b class="speaker">Gol</b>Are you a building?</p><p><b class="speaker">You</b>...No?</p><p><b class="speaker">Gol</b>Than you have nothing to fear, friend!</p><p><b class="speaker">Gol</b>Gol&#39;s only enemies are beasts, monsters, and taxes.</p><p><b class="speaker">You</b>Not the people that robbed you when we first met?</p><p><b class="speaker">You</b>How&#39;d they pull one over on you, anyway? You&#39;re a mountain of a man.</p><p><b class="speaker">Gol</b>Nay. Gol refuses to fight people unless his life depends on it.</p><p><b class="speaker">Gol</b>Gol has spilled enough blood of his countrymen, Gol wishes to do so no longer.</p><p><b class="speaker">You</b>Lucky them, I&#39;d say.</p><p><b class="speaker">Gol</b>Indeed. But this talk has excited Gol. Have you got the spears?</p><p><b class="speaker">You</b>That I have!</p><p><b class="speaker">Gol</b>Excellent. These look good, but...</p><p><b class="speaker">Gol</b>Would you be willing to make some that are also... smaller?</p><p><b class="speaker">You</b>Hmmm, you mean like javelins?</p><p><b class="speaker">Gol</b>Gol is not familiar.</p><p><b class="speaker">You</b>They&#39;re... somewhere between bolts and spears, I&#39;d say.</p><p><b class="speaker">Gol</b>Then yes, that is what Gol desires! Gol will meet you on the outskirts of town when you are done.</p><p class="narration">You set off to procure some javelins as well, wondering what kind of beast might need both to take down. You hear a couple passerby call out to Gol, asking if he can spare a moment to help them right an overturned wagon, to which he laughs and asks them to lead the way.</p></div></details></li><li class="card"><h3 class="t-key">Step 3</h3><p class="mt-1">Let&#39;s hope that payout is as good as he claims.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>This should be enough to fill a chest or two. [Talk]</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">18 lines</span></summary><div class="body dialogue"><p class="narration">The javelins have a good heft, and feel solid enough for whatever Gol intends. You wish-not for the first time-that you had more information about what you&#39;d be fighting, but shockingly feel that Gol has the situation handled. The man&#39;s... unique, but certainly capable.
+
+When you meet him, he takes the javelins from you and seems pleased, then leads the way deep into the woods. He seems confident about his heading and leads you to a large outcropping that juts from the sand.</p><p><b class="speaker">Gol</b>This will be an excellent place to lure the sea beast to!</p><p><b class="speaker">Gol</b>The sand will dry it out, and the rock will give us solid ground to fight upon, as long as the tide is low.</p><p><b class="speaker">You</b>Oh, you were being literal when you mentioned it being a slippery beast?</p><p><b class="speaker">Gol</b>Aye, so Gol was told, at least. A slimy one at that.</p><p><b class="speaker">Gol</b>Out of water, its eyesight is poor, and the beast is said to be quite daft. Gol hopes to lure it up here from the water after preparing a battleground of sorts.</p><p><b class="speaker">You</b>I&#39;ll leave the spears with you then, I&#39;m sure you&#39;ve got something in mind?</p><p><b class="speaker">Gol</b>Gol is something of a visionary when it comes to these kinds of things.</p><p><b class="speaker">Gol</b>Gol has fallen for many a trap in his day, he knows how to think like these beasts.</p><p><b class="speaker">You</b>You mentioned it likes shiny things too, hm?</p><p><b class="speaker">Gol</b>That it does! Again, much like Gol. The beast has good tastes.</p><p><b class="speaker">Gol</b>We will make it seem as if a ship carrying riches has run aground, and spilled forth its plunder.</p><p><b class="speaker">Gol</b>There are many wrecks along the coast here, we shall bring them here when the tide rises.</p><p><b class="speaker">You</b>I uh... Don&#39;t think I can move whole chunks of ship, Gol.</p><p><b class="speaker">Gol</b>No, no, of course not. You are better for the finer details, friend, Gol will handle the heavy lifting.</p><p><b class="speaker">Gol</b>Could you get the gems while Gol finishes up here?</p><p><b class="speaker">You</b>Sounds like a plan to me! See you soon.</p><p class="narration">As you head off, Gol sets to work on relocating some of the coastal debris. He sinks his fingers into the spongy wood of the back quarter of a wrecked schooner. It&#39;s far from a full boat, sure, but even Gol looks small next to it. His feet sink into the sand as he begins to push, and sure enough, the wreck begins to move-slowly but surely-across the sand.</p></div></details></li><li class="card"><h3 class="t-key">Step 4</h3><p class="mt-1">I&#39;ll make this extra messy, so it glows even brighter.</p><ul class="plain mt-2"><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></li><li><span class="t-label mr-2">Hand over</span>1 × <img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></li></ul><p class="mt-2"><span class="t-label mr-2">When done</span>This should be everything we need. - [Complete Quest Button]</p><details class="fold mt-3"><summary class="tap">Dialogue<span class="t-label">13 lines</span></summary><div class="body dialogue"><p class="narration">You return to the ambush site with enough gems to fill a small chest and find Gol perched on top of his handiwork. The tide is higher than before, sea foam curls and retreats just over the edge of the outcrop. Gol&#39;s scene is extraordinarily convincing, with the wreckage arranged to look as though a ship washed ashore and was split on the rocky outcrop. He even seems to have relocated the mast of another ship and propped it up on the wreck, allowing the tattered sail to tangle itself nicely amongst the debris. You carefully wade through the waist-deep water, avoiding the spears jutting out of the sand, and clamber onto the rocky platform.</p><p><b class="speaker">You</b>Gol... this is scarily good. You&#39;ve really outdone yourself!</p><p><b class="speaker">Gol</b>What can Gol say? He has a knack for setting a good scene.</p><p><b class="speaker">Gol</b>The gems look lovely as well. If Gol hadn&#39;t assembled this himself, Gol may even wander into this ambush.</p><p><b class="speaker">You</b>Well, do your best not to. You mentioned that the beast had a bounty on its head, yeah?</p><p><b class="speaker">Gol</b>That it does! It has been tearing through ships like Gol does ale. That&#39;s why Gol had this idea in the first place.</p><p><b class="speaker">You</b>Good line of reasoning, I&#39;d say. So... will the gems be enough, do you think?</p><p><b class="speaker">Gol</b>Our hook is good, but Gol thinks we lack bait, still.</p><p><b class="speaker">Gol</b>Gol is a bit more keen on the... pugilistic arts, and rarely has the patience for fishing.</p><p><b class="speaker">Gol</b>Gol wonders if you know a good way to lure the creature into our ambush.</p><p><b class="speaker">You</b>If I were to take some Glowfin and cut them up, I&#39;d say the bait would be pretty convincing for a sea-based monster.</p><p><b class="speaker">Gol</b>This does sound promising. Gol will put the finishing touches on our battleground while you handle the bait?</p><p class="narration">You nod and set off to gather enough Glowfin bait to lure whatever creature this may be to shore. Gol immediately gets to work on the finer details, putting a surprising amount of care into perfecting the wreck, making it truly look natural.</p></div></details></li></ol><details class="fold mt-3"><summary class="tap">Dialogue when the quest is finished<span class="t-label">1 line</span></summary><div class="body dialogue"><p class="narration">Gol seems positively buzzing with energy, pleased to see the plan come together. Gol did a phenomenal job making the wreck look natural, which was only further helped by the tide coming through and helping the wreckage sink into the sand. 
+
+You do your best to squeeze the glowfin bait&#39;s juice all around the chest before tucking it in amongst the gemstones. In the twilight, the chest looks like a burning beacon, with the glowfin juice refracting off the gemstones radiantly.
+
+Gol leads you away from the chest and you scrub your hands in the water, careful to avoid impaling yourself on the spears tucked into the sand all around your ambush site. After an hour or so of waiting in the water, a wet, hulking monster slowly lifts itself out of the sea and half walks, half slithers towards the gem-filled chest. 
+
+Gol slaps your shoulder hard enough to dislocate it, silently yelling in excitment before leaping out of the water and towards the beast, who hardly knows what to make out of the golith running towards it. Gol tosses javelin after javelin, their rune blades sinking into the creature&#39;s slimy flesh. He narrowly tucks its large, snapping maw as it turns to retreat towards the water. Like a fish on a barb, the angled spears it walked over now impale it and it shrieks, tearing off long, writhing tail in the process. Gol tries his best to keep hold of the creature, but its thick slime coats him entirely, and it just manages to slip back into the ocean, but not unscathed.
+
+Gol is pleased regardless, claiming that the tail is enough to show most of you twos&#39; efforts. True to his word, he finds you in Azamire several days later with your half of the payout, and you feel it was well-worth the time... but part of you wonders if there&#39;s a way to track the beast down and take it out once and for all.</p></div></details><p class="t-label mt-3">Step text and dialogue are the game's own words. Names in square brackets, such as [Companion Name], are filled in by the game.</p></section><section aria-labelledby="output" class="mt-8"><h2 id="output" tabindex="-1" class="t-section mb-3">Rewards<span class="t-label ml-2">1</span></h2><ul class="plain mb-3"><li class="py-1">69 <a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></li></ul></section><section aria-labelledby="refs-out" class="mt-8" data-view="data"><h2 id="refs-out" tabindex="-1" class="t-section mb-3">Points to<span class="t-label ml-2">95</span></h2><p class="t-label mb-2">Things that this thing&#39;s data names.</p><details class="fold"><summary class="tap">Quest category<code class="t-label">QuestCategory</code><span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Quest category</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/quest-category/side-quests/">Side Quests</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Category</code></td><td data-label="Path"><code class="break-all">.Category</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Category</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Character<code class="t-label">NPC</code><span class="t-label tabular-nums">85</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Character</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[16].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[17].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[18].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[19].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[20].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[21].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[22].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[23].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].Dialogue[24].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/lira/">Lira</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[16].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[17].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[18].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[19].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[20].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[21].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[22].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[23].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[24].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[25].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[26].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].Dialogue[27].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[13].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[14].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[15].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[16].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].Dialogue[17].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[0].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[1].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[2].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[3].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[4].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[5].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[6].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[7].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[8].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[9].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/player/">You</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[10].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/gol/">Gol</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[11].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.Steps[].Dialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].Dialogue[12].Npc</code></td></tr><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/npc/system/">System</a></td><td data-label="Part of"><a href="/melvor-2-database/skill/quests/">Quests</a></td><td data-label="Relation"><code class="break-all">Npc</code></td><td data-label="Path"><code class="break-all">.CompletionDialogue[].Npc</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].CompletionDialogue[0].Npc</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Item<span class="t-label tabular-nums">8</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Item</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].TasksInOrder[0].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[0].TasksInOrder[1].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].TasksInOrder[0].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[1].TasksInOrder[1].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].TasksInOrder[0].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[2].TasksInOrder[1].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/normal-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/normal-log/">Normal Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].TasksInOrder[0].Costs.Items[0].Item</code></td></tr><tr><td class="lead" data-label="Thing"><img src="/melvor-2-database/img/items/oak-log.webp" alt="" width="24" height="24" loading="lazy" decoding="async" class="pic pic-inline"><a href="/melvor-2-database/item/oak-log/">Oak Log</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Item</code></td><td data-label="Path"><code class="break-all">.Steps[].TasksInOrder[].Costs.Items[].Item</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Steps[3].TasksInOrder[1].Costs.Items[0].Item</code></td></tr></tbody></table></div></details><details class="fold"><summary class="tap">Currency<span class="t-label tabular-nums">1</span></summary><div class="body"><table class="dt"><caption class="sr-only">Points to: Currency</caption><thead><tr><th scope="col">Thing</th><th scope="col">Part of</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead><tbody><tr><td class="lead" data-label="Thing"><a href="/melvor-2-database/currency/gold-pieces/">Gold Pieces</a></td><td data-label="Part of" class="blank"></td><td data-label="Relation"><code class="break-all">Currency</code></td><td data-label="Path"><code class="break-all">.Rewards.Currencies[].Currency</code></td><td data-label="Found at"><code class="t-label break-all">$.Objects.Quest[7].Rewards.Currencies[0].Currency</code></td></tr></tbody></table></div></details></section><section aria-labelledby="found-at" class="mt-8" data-view="data"><h2 id="found-at" tabindex="-1" class="t-section mb-3">Found at</h2><dl class="kv"><dt>Place in the data file</dt><dd><code>$.Objects.Quest[7]</code></dd><dt>Data file</dt><dd><code>res://Data/Packages/MelvorBase.json</code></dd><dt>Read from</dt><dd><code>C:\Program Files (x86)\Steam\steamapps\common\Melvor Idle 2\Melvor2.exe</code></dd><dt>Kind of file</dt><dd><code>Godot PCK v4 embedded in executable</code></dd><dt>sha256</dt><dd><code>9f9af1e006bc26c66a3e07dbaf93c72b5ff95e7622435a12f4223855e0ec0e04</code></dd><dt>Reachable in the game</dt><dd></dd></dl></section><section aria-labelledby="raw" class="mt-8" data-view="data"><h2 id="raw" tabindex="-1" class="t-section mb-3">Raw data</h2><details class="fold"><summary class="tap">Show this thing exactly as the game's data file has it</summary><div class="body"><pre class="json" tabindex="0">{
+  &quot;Id&quot;: &quot;AGlitteringTrap&quot;,
+  &quot;DisplayName&quot;: &quot;A Glittering Trap&quot;,
+  &quot;Description&quot;: &quot;A Glittering Trap - Gol has been tasked with taking down a beast near Azamire, and what good would a battle be without a friend by your side?&quot;,
+  &quot;Category&quot;: &quot;MelvorBase:SideQuests&quot;,
+  &quot;Steps&quot;: [
+    {
+      &quot;Id&quot;: &quot;0&quot;,
+      &quot;Description&quot;: &quot;Let&#39;s make sure these are sturdy enough to handle... whatever we&#39;re fighting. [Provide] X/X [Rune Spear] - [Fletching Tab Link]&quot;,
+      &quot;CompletedDescription&quot;: &quot;These look good, let&#39;s get Gol. [Talk]&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;A small crowd has gathered around in a tight semi-circle near the front of The Spiced Honey Tavern. There are folks cheering, exclaiming for more or begging to be let into the &#39;act&#39;. Never one to sit out an exciting moment, you make your way into the throngs of people and find Gol, a towering man with more muscles than sense. He sits under a table and hoists it into the air while several tipsy patrons delicately balance on top of it. He laughs as one of them pours a tankard in his mouth from above, then gently lowers the table back down to the ground. He flexes for the crowd as more people climb onto the table, but he stops mid-pose as his eyes meet yours.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol must cease his entertainment for now, good people, for Gol has found his friend!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Me?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Of course! You&#39;ve been instrumental in Gol&#39;s rise from a coinless pauper to what he has become today!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I will say, you are looking a bit more... put together than last time.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;That he is! After Gol&#39;s travels, he has found many a coin, armed himself better than before, and is now ready to lead his friend to the same riches!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Well... I can&#39;t say that I&#39;m not a little interested in what you had in mind, but really, that&#39;s not necessary. I&#39;m just happy to see you on your feet, and a bit more clothed than last time.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol must insist! Gol has been tasked with slaying a beast just a short jaunt from here, and with your assistance, Gol is sure to be successful once again!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;You may not help Gol fight the creature directly, but setting up a site to fight it is very okay!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Oh? And what might it be?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Why remember silly details like the beast&#39;s name? Gol only remembers where the beast resides, along with its penchant for gems and shiny things.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...I&#39;m slightly surprised you used penchant successfully...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Depending on the day, I’m not sure I’d use that correctly myself.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol is smarter than he looks The brain is a muscle just like all others, and should be exercised to keep it sharp.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;To become smart like Gol, every day, you must split a log with nothing but your head.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Your vision may go fuzzy... and your sense of smell may never be the same. But nothing beats the first time you&#39;re able to stoke a fire with wood you&#39;ve splintered with your own body.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Do you understand?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;More and more by the minute.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;But... concerning training aside, it really is good to see you well, Gol. I&#39;m down for your adventure. What do we need?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol knew you would be! Gol will lead the way, his sense of direction has been honed as well.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;But before we depart, Gol would like spears, and many of them.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;The beast Gol has been entrusted to slay is a slippery one, and we will need to prepare an arena to fight it in.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;What&#39;ll you be doing in the meantime?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;He will consult with the locals to ensure the best path to the beast. Best of luck, friend.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You watch as Gol dusts himself off and waves to the crowd that has lingered, likely hoping for a bit more amusement before they get on with their days. He calls for Lira with a bit more warmth and familiarity than you were expecting, then the door to the tavern swings shut.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:NormalLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        },
+        {
+          &quot;Id&quot;: &quot;1&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:OakLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;1&quot;,
+      &quot;Description&quot;: &quot;I feel like I&#39;m arming Gol for war, I hope whatever it is goes down quickly. [Provide] X/X [Rune Javelin] - [Fletching Tab Link]&quot;,
+      &quot;CompletedDescription&quot;: &quot;We&#39;ll have a problem if this isn&#39;t enough. [Talk]&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;With your rune spears in tow, you enter the Spiced Honey Tavern and find Gol with several maps laid out in front of him, with a surprisingly methodical route planned out for your journey. Lira comes by and tops off his tankard.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;Ah, and here&#39;s your friend now! You two stay safe, okay?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol is always safe, but he will also ensure his friend&#39;s safety as well. You have Gol&#39;s word.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Lira&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;ll hold you to that. Best of luck!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;You two seem to get along nicely.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Lira appreciates Gol&#39;s humor and physique in equal measure, along with his ability to drink as much as half her tavern.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol also helps move things around, from time to time.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I feel as if you could help her relocate the whole building if you set your mind to it.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;The flimsy building would not hold up to Gol&#39;s might. Trust Gol. He has tried before.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;You impress and terrify me.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Are you a building?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;...No?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Than you have nothing to fear, friend!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol&#39;s only enemies are beasts, monsters, and taxes.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Not the people that robbed you when we first met?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;How&#39;d they pull one over on you, anyway? You&#39;re a mountain of a man.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Nay. Gol refuses to fight people unless his life depends on it.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol has spilled enough blood of his countrymen, Gol wishes to do so no longer.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Lucky them, I&#39;d say.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Indeed. But this talk has excited Gol. Have you got the spears?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;That I have!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Excellent. These look good, but...&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Would you be willing to make some that are also... smaller?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Hmmm, you mean like javelins?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol is not familiar.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;They&#39;re... somewhere between bolts and spears, I&#39;d say.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Then yes, that is what Gol desires! Gol will meet you on the outskirts of town when you are done.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You set off to procure some javelins as well, wondering what kind of beast might need both to take down. You hear a couple passerby call out to Gol, asking if he can spare a moment to help them right an overturned wagon, to which he laughs and asks them to lead the way.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:NormalLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        },
+        {
+          &quot;Id&quot;: &quot;1&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:OakLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;2&quot;,
+      &quot;Description&quot;: &quot;Let&#39;s hope that payout is as good as he claims.&quot;,
+      &quot;CompletedDescription&quot;: &quot;This should be enough to fill a chest or two. [Talk]&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;The javelins have a good heft, and feel solid enough for whatever Gol intends. You wish-not for the first time-that you had more information about what you&#39;d be fighting, but shockingly feel that Gol has the situation handled. The man&#39;s... unique, but certainly capable.\n\nWhen you meet him, he takes the javelins from you and seems pleased, then leads the way deep into the woods. He seems confident about his heading and leads you to a large outcropping that juts from the sand. &quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;This will be an excellent place to lure the sea beast to!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;The sand will dry it out, and the rock will give us solid ground to fight upon, as long as the tide is low.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Oh, you were being literal when you mentioned it being a slippery beast?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Aye, so Gol was told, at least. A slimy one at that.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Out of water, its eyesight is poor, and the beast is said to be quite daft. Gol hopes to lure it up here from the water after preparing a battleground of sorts.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I&#39;ll leave the spears with you then, I&#39;m sure you&#39;ve got something in mind?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol is something of a visionary when it comes to these kinds of things.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol has fallen for many a trap in his day, he knows how to think like these beasts.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;You mentioned it likes shiny things too, hm?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;That it does! Again, much like Gol. The beast has good tastes.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;We will make it seem as if a ship carrying riches has run aground, and spilled forth its plunder.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;There are many wrecks along the coast here, we shall bring them here when the tide rises.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;I uh... Don&#39;t think I can move whole chunks of ship, Gol.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;No, no, of course not. You are better for the finer details, friend, Gol will handle the heavy lifting.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Could you get the gems while Gol finishes up here?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Sounds like a plan to me! See you soon.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;As you head off, Gol sets to work on relocating some of the coastal debris. He sinks his fingers into the spongy wood of the back quarter of a wrecked schooner. It&#39;s far from a full boat, sure, but even Gol looks small next to it. His feet sink into the sand as he begins to push, and sure enough, the wreck begins to move-slowly but surely-across the sand.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:NormalLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        },
+        {
+          &quot;Id&quot;: &quot;1&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:OakLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    },
+    {
+      &quot;Id&quot;: &quot;3&quot;,
+      &quot;Description&quot;: &quot;I&#39;ll make this extra messy, so it glows even brighter.&quot;,
+      &quot;CompletedDescription&quot;: &quot;This should be everything we need. - [Complete Quest Button]&quot;,
+      &quot;Dialogue&quot;: [
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You return to the ambush site with enough gems to fill a small chest and find Gol perched on top of his handiwork. The tide is higher than before, sea foam curls and retreats just over the edge of the outcrop. Gol&#39;s scene is extraordinarily convincing, with the wreckage arranged to look as though a ship washed ashore and was split on the rocky outcrop. He even seems to have relocated the mast of another ship and propped it up on the wreck, allowing the tattered sail to tangle itself nicely amongst the debris. You carefully wade through the waist-deep water, avoiding the spears jutting out of the sand, and clamber onto the rocky platform.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Gol... this is scarily good. You&#39;ve really outdone yourself!&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;What can Gol say? He has a knack for setting a good scene.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;The gems look lovely as well. If Gol hadn&#39;t assembled this himself, Gol may even wander into this ambush.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Well, do your best not to. You mentioned that the beast had a bounty on its head, yeah?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;That it does! It has been tearing through ships like Gol does ale. That&#39;s why Gol had this idea in the first place.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;Good line of reasoning, I&#39;d say. So... will the gems be enough, do you think?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Our hook is good, but Gol thinks we lack bait, still.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol is a bit more keen on the... pugilistic arts, and rarely has the patience for fishing.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;Gol wonders if you know a good way to lure the creature into our ambush.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Player&quot;,
+          &quot;DialogueText&quot;: &quot;If I were to take some Glowfin and cut them up, I&#39;d say the bait would be pretty convincing for a sea-based monster.&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:Gol&quot;,
+          &quot;DialogueText&quot;: &quot;This does sound promising. Gol will put the finishing touches on our battleground while you handle the bait?&quot;
+        },
+        {
+          &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+          &quot;DialogueText&quot;: &quot;You nod and set off to gather enough Glowfin bait to lure whatever creature this may be to shore. Gol immediately gets to work on the finer details, putting a surprising amount of care into perfecting the wreck, making it truly look natural.&quot;
+        }
+      ],
+      &quot;TasksInOrder&quot;: [
+        {
+          &quot;Id&quot;: &quot;0&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:NormalLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        },
+        {
+          &quot;Id&quot;: &quot;1&quot;,
+          &quot;Goals&quot;: [],
+          &quot;Costs&quot;: {
+            &quot;Items&quot;: [
+              {
+                &quot;Item&quot;: &quot;MelvorBase:OakLog&quot;,
+                &quot;Quantity&quot;: 1
+              }
+            ],
+            &quot;Currencies&quot;: []
+          },
+          &quot;ConditionGoals&quot;: null
+        }
+      ]
+    }
+  ],
+  &quot;Rewards&quot;: {
+    &quot;Items&quot;: [],
+    &quot;Currencies&quot;: [
+      {
+        &quot;Currency&quot;: &quot;MelvorBase:GoldPieces&quot;,
+        &quot;Quantity&quot;: 69
+      }
+    ],
+    &quot;Currency&quot;: [],
+    &quot;CustomRewards&quot;: null
+  },
+  &quot;Requirements&quot;: [],
+  &quot;DisplayRequirements&quot;: [],
+  &quot;CompletionDialogue&quot;: [
+    {
+      &quot;Npc&quot;: &quot;MelvorBase:System&quot;,
+      &quot;DialogueText&quot;: &quot;Gol seems positively buzzing with energy, pleased to see the plan come together. Gol did a phenomenal job making the wreck look natural, which was only further helped by the tide coming through and helping the wreckage sink into the sand. \n\nYou do your best to squeeze the glowfin bait&#39;s juice all around the chest before tucking it in amongst the gemstones. In the twilight, the chest looks like a burning beacon, with the glowfin juice refracting off the gemstones radiantly.\n\nGol leads you away from the chest and you scrub your hands in the water, careful to avoid impaling yourself on the spears tucked into the sand all around your ambush site. After an hour or so of waiting in the water, a wet, hulking monster slowly lifts itself out of the sea and half walks, half slithers towards the gem-filled chest. \n\nGol slaps your shoulder hard enough to dislocate it, silently yelling in excitment before leaping out of the water and towards the beast, who hardly knows what to make out of the golith running towards it. Gol tosses javelin after javelin, their rune blades sinking into the creature&#39;s slimy flesh. He narrowly tucks its large, snapping maw as it turns to retreat towards the water. Like a fish on a barb, the angled spears it walked over now impale it and it shrieks, tearing off long, writhing tail in the process. Gol tries his best to keep hold of the creature, but its thick slime coats him entirely, and it just manages to slip back into the ocean, but not unscathed.\n\nGol is pleased regardless, claiming that the tail is enough to show most of you twos&#39; efforts. True to his word, he finds you in Azamire several days later with your half of the payout, and you feel it was well-worth the time... but part of you wonders if there&#39;s a way to track the beast down and take it out once and for all.&quot;
+    }
+  ],
+  &quot;IgnoreCompletion&quot;: false,
+  &quot;VisualOnlyRequiredRequirements&quot;: null,
+  &quot;VisualOnlyRecommendedRequirements&quot;: null
+}</pre></div></details></section></main></div><footer class="border-t border-divider"><p class="mx-auto max-w-[82rem] px-4 py-4 t-label">Everything here comes from Melvor Idle 2's own files. Sentences and estimates are the explorer's. This is an unofficial fan site. The game's pictures, names and text belong to its developer.</p></footer><script type="module" src="/melvor-2-database/_astro/Layout.astro_astro_type_script_index_0_lang.BO0PKP-y.js"></script></body></html>
