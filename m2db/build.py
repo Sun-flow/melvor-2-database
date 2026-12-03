@@ -1285,6 +1285,10 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
         db.executemany(f"INSERT INTO {table} VALUES (NULL,{','.join('?' * n)})", L.rows[table])
     # shop category comes from the subcategory object where the file gives one
     db.commit()
+    # The tags table reads the tables above (and the explorer's rules over them), so it comes last.
+    from . import tags
+    tags.build(db)
+    db.commit()
     db.execute("VACUUM")
     db.close()
     try:
@@ -1300,7 +1304,7 @@ def report(db_path):
     lines = []
     for t in ("objects", "entities", "items", "monsters", "recipes", "shop_purchases", "drop_tables",
               "item_sources", "item_uses", "requirements", "modifiers", "edges", "unresolved_refs",
-              "skill_links"):
+              "skill_links", "tags"):
         lines.append(f"{t:18} {db.execute(f'SELECT count(*) FROM {t}').fetchone()[0]}")
     unknown = db.execute("SELECT count(*) FROM items i WHERE NOT EXISTS "
                          "(SELECT 1 FROM item_sources s WHERE s.item_uid=i.object_uid)").fetchone()[0]

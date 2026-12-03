@@ -1,0 +1,150 @@
+"""The tags table holds the same memberships as the tables and rules it is made from."""
+import collections
+import os
+import unittest
+
+from m2db import boosts, categories, server, tags
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB = os.path.join(ROOT, "data", "melvor2.db")
+
+# Rows per relation in the current game data. A game update changes these; check the new
+# counts against the source tables before pinning them again.
+COUNTS = {
+    "type": 10948, "owned_by": 8726, "about": 42, "listed_by": 8525, "found_in": 2639, "used_in": 1005,
+    "boosts": 785, "gives_bonus": 2598,
+    "unlocked_by.level": 3361, "unlocked_by.astrology_node": 16, "unlocked_by.shop_purchase": 289,
+    "unlocked_by.guild_rank": 227, "unlocked_by.toolbelt": 28, "unlocked_by.statistic": 227,
+    "unlocked_by.quest_complete": 30, "unlocked_by.species": 7, "unlocked_by.quest_step": 36,
+    "unlocked_by.combat_style": 1, "unlocked_by.technique": 19, "unlocked_by.equipped": 25,
+    "unlocked_by.farming_recipe": 2,
+    "shown_when.quest_step": 146, "shown_when.quest_complete": 10, "shown_when.demo": 1, "shown_when.level": 1,
+    "shown_when.shop_purchase": 10,
+    "feature_needs.guild_rank": 17, "feature_needs.shop_purchase": 87, "feature_needs.level": 53,
+    "feature_needs.technique_count": 4, "feature_needs.statistic": 20, "feature_needs.action_active": 23,
+    "feature_needs.stance": 8, "feature_needs.combat_style": 2, "feature_needs.prayer_active": 1,
+    "feature_needs.slayer_task": 1,
+    "produces.craft": 1062, "produces.dungeon_reward": 14, "produces.event": 7, "produces.monster_drop": 794,
+    "produces.open_container": 325, "produces.quest_reward": 52, "produces.reward_mode": 22, "produces.shop": 167,
+    "produces.skill_action": 980, "produces.upgrade": 124,
+    "uses_up.item": 3761, "references.item": 1250, "requires.item": 200, "costs.currency": 643,
+    "gives.currency": 2054, "sells_for": 1811,
+    "parent.category": 5074, "parent.subcategory": 1310, "parent.location": 106, "parent.potion_group": 155,
+    "parent.book": 48, "element": 487, "equipment_slot": 741, "weapon_type": 218, "also_fills": 130,
+    "fits_in_slot": 481, "slot_type": 190, "ammo_type": 50, "uses_ammo": 71, "located_in": 307,
+    "heist_bonus_of": 12, "in_category": 5360,
+}
+
+
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class TagsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        server.DB_PATH = DB.replace(os.sep, "/")
+        cls.cats = categories.build(server.q)["categories"]
+
+    def members(self, rel, column="target_text", extra=""):
+        out = collections.defaultdict(set)
+        for r in server.q(f"SELECT uid, {column} AS t FROM tags WHERE rel=? {extra}", rel):
+            out[r["t"]].add(r["uid"])
+        return dict(out)
+
+    def uid(self, name, typ):
+        return server.q1("SELECT uid FROM objects WHERE name=? AND type=? ORDER BY in_game DESC", name, typ)["uid"]
+
+    def has(self, uid, rel, **where):
+        sql = " AND ".join(f"{k}=?" for k in where)
+        return bool(server.q(f"SELECT 1 FROM tags WHERE uid=? AND rel=? AND {sql}", uid, rel, *where.values()))
+
+    def test_rows_per_relation(self):
+        got = {r["rel"]: r["n"] for r in server.q("SELECT rel, count(*) AS n FROM tags GROUP BY rel")}
+        self.assertEqual(got, COUNTS)
+
+    def test_every_relation_is_registered_with_an_origin_and_a_basis(self):
+        rels = {r["rel"]: r for r in server.q("SELECT * FROM relations")}
+        self.assertEqual(set(rels), set(COUNTS))
+        for r in rels.values():
+            self.assertIn(r["origin"], ("game", "explorer"), r["rel"])
+            self.assertTrue(r["label"] and r["reverse_label"] and r["basis"], r["rel"])
+            self.assertIn(r["target_kind"], ("thing", "entity", "text", "thing+entity"), r["rel"])
+        self.assertEqual({r for r, x in rels.items() if x["origin"] == "explorer"}, {"boosts", "in_category"})
+
+    def test_each_row_sets_the_target_its_relation_names(self):
+        for r in server.q("SELECT rel, target_kind FROM relations"):
+            kind = r["target_kind"]
+            need = {"thing+entity": "target_uid"}.get(kind) or tags.TARGET_COLUMNS[kind]
+            unset = [c for c in tags.TARGET_COLUMNS.values() if c != need and not (kind == "thing+entity" and c == "target_entity")]
+            bad = server.q1(f"""SELECT count(*) AS n FROM tags WHERE rel=? AND ({need} IS NULL
+                                {''.join(f' OR {c} IS NOT NULL' for c in unset)})""", r["rel"])["n"]
+            self.assertEqual(bad, 0, r["rel"])
+
+    def test_every_tag_points_at_a_row_that_exists(self):
+        for r in server.q("SELECT DISTINCT src_table FROM tags"):
+            key = tags.SRC_KEYS.get(r["src_table"], "id")
+            missing = server.q1(f"""SELECT count(*) AS n FROM tags t WHERE t.src_table=? AND NOT EXISTS
+                                    (SELECT 1 FROM {r['src_table']} s WHERE s.{key}=t.src_id)""", r["src_table"])["n"]
+            self.assertEqual(missing, 0, r["src_table"])
+        self.assertEqual(server.q1("SELECT count(*) AS n FROM tags WHERE uid NOT IN (SELECT uid FROM objects)")["n"], 0)
+
+    def test_in_game_is_copied_from_the_subject_and_the_target(self):
+        self.assertEqual(server.q1("""SELECT count(*) AS n FROM tags t JOIN objects o ON o.uid=t.uid
+                                      WHERE t.in_game IS NOT o.in_game""")["n"], 0)
+        self.assertEqual(server.q1("""SELECT count(*) AS n FROM tags t LEFT JOIN objects o ON o.uid=t.target_uid
+                                      WHERE t.target_in_game IS NOT o.in_game""")["n"], 0)
+
+    def test_in_category_holds_every_category_s_items_in_the_game_or_not(self):
+        # Categories take items whether they are in the game or not (Boosts only counts items in
+        # the game); the tags keep both, marked by in_game, so they match the categories exactly.
+        tagged = self.members("in_category")
+        for c in self.cats:
+            if c["family"] in ("found", "used", "boosts"):
+                self.assertNotIn(c["key"], tagged)
+            else:
+                self.assertEqual(tagged.get(c["key"]), {i["uid"] for i in c["items"]}, c["key"])
+        families = {r["target_text"]: r["qualifier"] for r in server.q("SELECT DISTINCT target_text, qualifier FROM tags WHERE rel='in_category'")}
+        self.assertEqual(families, {c["key"]: c["family"] for c in self.cats if c["family"] not in ("found", "used", "boosts")})
+
+    def test_found_in_and_used_in_are_the_found_in_and_used_in_categories(self):
+        for rel, family in (("found_in", "found"), ("used_in", "used")):
+            tagged = self.members(rel, "target_uid")
+            want = {}
+            for c in self.cats:
+                if c["family"] == family:
+                    want[(c.get("thing") or {}).get("uid")] = {i["uid"] for i in c["items"]}
+            self.assertEqual(tagged, want, rel)
+
+    def test_boosts_are_exactly_the_rule_s_rows(self):
+        rule = boosts.by_entity(server.q)
+        tagged = server.q("SELECT uid, target_entity, qualifier FROM tags WHERE rel='boosts' ORDER BY id")
+        self.assertEqual([(r["target_entity"], r["uid"]) for r in tagged],
+                         [(eid, uid) for eid, items in rule.items() for uid in items])
+        for r in tagged:
+            if r["target_entity"] == boosts.COMBAT:
+                want = ",".join(g or "generic" for g in boosts.groups_of(rule[boosts.COMBAT][r["uid"]]))
+                self.assertEqual(r["qualifier"], want)
+            else:
+                self.assertIsNone(r["qualifier"])
+
+    def test_requirement_lists_can_be_put_back_together(self):
+        # A list's rows share the thing, the field and list_no, and come in the data's order.
+        for r in server.q("""SELECT uid, list_no, count(DISTINCT qualifier) AS fields FROM tags
+                             WHERE rel LIKE 'unlocked_by.%' OR rel LIKE 'shown_when.%' OR rel LIKE 'feature_needs.%'
+                             GROUP BY uid, list_no"""):
+            self.assertEqual(r["fields"], 1)
+        n = server.q1("""SELECT count(*) AS n FROM requirements""")["n"]
+        self.assertEqual(server.q1("SELECT count(*) AS n FROM tags WHERE src_table='requirements'")["n"], n)
+
+    def test_named_examples(self):
+        stone, mining = self.uid("Stone", "Item"), server.q1("SELECT uid FROM objects WHERE type='BankTagCategory' AND id='Mining'")["uid"]
+        self.assertTrue(self.has(stone, "found_in", target_uid=mining, target_entity="MelvorBase:Mining"))
+        guard = self.uid("Guard", "Prayer")
+        self.assertTrue(self.has(guard, "unlocked_by.level", target_entity="MelvorBase:Prayer", value=1))
+        pack = self.uid("Dust Rune Pack", "ArtisanRecipe")
+        rank = self.uid("Skilled Runecrafter", "MasteryGuildRank")
+        self.assertTrue(self.has(pack, "unlocked_by.guild_rank", target_uid=rank))
+        self.assertTrue(self.has(self.uid("Golbin", "Enemy"), "produces.monster_drop", target_uid=self.uid("Bone", "Item")))
+        self.assertTrue(self.has(self.uid("Air Strike", "MagicSpell"), "parent.book", target_uid=self.uid("Standard Spells", "SpellBook")))
+
+
+if __name__ == "__main__":
+    unittest.main()
