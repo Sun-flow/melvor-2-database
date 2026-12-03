@@ -35,6 +35,15 @@ const boosts: any = d.boosts || null;
 const boostsCategory = boosts ? boostsCategoryOf(e.id) : null;
 const boostsCompare = boosts ? compareOfBoosts(e.id) : null;
 const inside = here.length + tables.reduce((n, t) => n + t.rows.length, 0);
+// The rows in three groups (m2db/server.py, api_skill_progression): by level, then the things with
+// no level in the skill, then the things shown only during a quest step. Each keeps the order given.
+const GROUPS = [
+  { key: 'level', title: 'By level', caption: 'What each ' + e.name + ' level unlocks', sort: true },
+  { key: 'no_level', title: 'Not unlocked by level', caption: e.name + ' unlocks with no ' + e.name + ' level', sort: false },
+  { key: 'quest', title: 'Quest content', caption: e.name + ' unlocks shown only during a quest', sort: true },
+];
+const words = (parts: any[]) => parts.map((p) => p.t).join('');
+const groups = GROUPS.map((g) => ({ ...g, rows: here.filter((r) => r.group === g.key) })).filter((g) => g.rows.length);
 const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
 
 const written: any[] = d.overview?.parts || [];
@@ -80,23 +89,33 @@ const toc = [
           <GroupTable table={t} page={20} />
         </div>
       ))}
-      {here.length ? (
-      <div data-tools="20">
-        {tables.length ? <h3 class="t-key mb-2">By level<span class="t-label ml-2">{num(here.length)}</span></h3> : null}
+      {groups.map((g) => (
+      <div data-tools="20" class="mb-6">
+        {tables.length || groups.length > 1 ? <h3 class="t-key mb-2">{g.title}<span class="t-label ml-2">{num(g.rows.length)}</span></h3> : null}
         <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
-          <label class="t-label flex flex-col gap-1">Filter these {num(here.length)}
+          {g.sort && g.rows.length > 1 ? (
+            <label class="t-label flex flex-col gap-1">Sort by
+              <select data-sort class="btn tap justify-start">
+                <option value="">Level, lowest first</option>
+                <option value="level:desc">Level, highest first</option>
+                <option value="name:asc">Name</option>
+              </select>
+            </label>
+          ) : null}
+          <label class="t-label flex flex-col gap-1">Filter these {num(g.rows.length)}
             <input type="search" data-filter class="field tap justify-start" />
           </label>
           <p class="t-label" role="status" aria-live="polite" data-status></p>
         </div>
         <table class="dt">
-          <caption class="sr-only">What each {e.name} level unlocks</caption>
-          <thead><tr><th scope="col">Unlocks</th><th scope="col" class="num">Level</th><th scope="col">Gives</th><th scope="col">Uses</th><th scope="col" class="num">XP</th><th scope="col" class="num">Time</th></tr></thead>
+          <caption class="sr-only">{g.caption}</caption>
+          <thead><tr><th scope="col">Unlocks</th><th scope="col">Unlock criteria</th><th scope="col">Gives</th><th scope="col">Uses</th><th scope="col" class="num">XP</th><th scope="col" class="num">Time</th></tr></thead>
           <tbody>
-            {here.map((r) => (
-              <tr data-text={(r.object.name + ' ' + r.products.map((p: any) => p.name).join(' ')).toLowerCase()}>
+            {g.rows.map((r) => (
+              <tr data-text={[r.object.name, ...r.products.map((p: any) => p.name), ...r.criteria.map(words)].join(' ').toLowerCase()}
+                data-sort-level={r.level != null ? String(r.level) : ''} data-sort-name={r.object.name.toLowerCase()}>
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
-                <td data-label="Level" class="md:text-right md:tabular-nums">{r.level != null ? num(r.level) : '—'}</td>
+                <td data-label="Unlock criteria"><ul class="plain">{r.criteria.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul></td>
                 <td data-label="Gives" class:list={[!r.products.length && 'blank']}>
                   {r.products.slice(0, GIVES).map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}
                   {r.products.length > GIVES ? (
@@ -121,7 +140,7 @@ const toc = [
         </table>
         <button type="button" class="btn tap" data-more data-controls hidden></button>
       </div>
-      ) : null}
+      ))}
     </Section>
   ) : null}
 

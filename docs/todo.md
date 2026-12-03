@@ -46,3 +46,13 @@ recipe names the skill that makes its product, and a recipe's costs name what th
 Prayer and Magic have tables of their own things under "Skill unlocks" (`m2db/tables.py`). The
 skilling skills show one long by-level table instead: Smithing has 208 rows, and Farming mixes
 recipes with plots. Sorting and display for these needs its own design. Brainstorm first.
+
+Done: the by-level table's level column is "Unlock criteria" (`m2db/server.py`, `unlock_criteria`):
+the skill's level first, then every other gating condition joined by "and" / "or" as the data
+flags them, a Farming plot's one-time payment, a parent's conditions ("Through Mill Farm: ..."),
+and the quest step it is shown during. Rows sit in three groups: by level, "Not unlocked by level"
+and "Quest content".
+
+Left: a Quests page (the quest-content rows link to each quest's own page for now); tables for
+Thieving distractions, heist bonuses and toolbelt slots; what a Hunting journal level means is
+not known from the data.

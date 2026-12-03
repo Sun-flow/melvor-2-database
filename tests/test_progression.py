@@ -63,20 +63,116 @@ class SkillProgressionTest(unittest.TestCase):
         log = row("Firemaking", "Normal Log")
         self.assertEqual((log["interval"], log["interval_max"], log["phases"]), (4000, None, None))
 
-    def test_things_with_no_level_requirement_are_listed_first_with_no_level(self):
+    def test_things_with_no_level_requirement_are_their_own_group_after_the_levels(self):
         for skill, name in (("Slayer", "Kuren"), ("Firemaking", "Normal Bonfire"),
                             ("Farming", "Allotment 1"), ("Farming", "Herb 1"),
                             ("Runecrafting", "Dust Rune Pack")):
             r = row(skill, name)
             self.assertIsNone(r["level"], name)
-        self.assertEqual(here("Slayer")[0]["object"]["name"], "Kuren")
+            self.assertEqual(r["group"], "no_level", name)
+        self.assertEqual(here("Slayer")[-1]["object"]["name"], "Kuren")
         packs = [r for r in here("Runecrafting") if r["object"]["name"].endswith("Rune Pack")]
         self.assertEqual(len(packs), 7)
-        for skill in ("Slayer", "Firemaking", "Farming", "Runecrafting"):
-            levels = [r["level"] for r in here(skill)]
-            first_level = next(i for i, lv in enumerate(levels) if lv is not None)
-            self.assertTrue(all(lv is None for lv in levels[:first_level]))
-            self.assertEqual(levels[first_level:], sorted(levels[first_level:]), skill)
+        self.assertTrue(all(r["group"] == "no_level" for r in packs))
+        for skill in ("Slayer", "Firemaking", "Farming", "Runecrafting", "Thieving", "Hunting"):
+            rows = here(skill)
+            # A row is by level exactly when it has a level and is not quest content.
+            for r in rows:
+                if r["group"] != "quest":
+                    self.assertEqual(r["group"] == "level", r["level"] is not None, r["object"]["name"])
+            levels = [r["level"] for r in rows if r["group"] == "level"]
+            self.assertEqual(levels, sorted(levels), skill)
+            self.assertTrue(all(isinstance(lv, int) for lv in levels), skill)
+            # The rows with a level come before the ones without.
+            seen_none = False
+            for r in rows:
+                seen_none = seen_none or r["level"] is None
+                self.assertFalse(seen_none and r["level"] is not None, r["object"]["name"])
+
+
+def lines(skill, name):
+    return [server.parts_text(line) for line in row(skill, name)["criteria"]]
+
+
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class UnlockCriteriaTest(unittest.TestCase):
+    """The "Unlock criteria" cell of a skill's by-level table (server.unlock_criteria)."""
+
+    @classmethod
+    def setUpClass(cls):
+        server.DB_PATH = DB.replace(os.sep, "/")
+
+    def test_a_rune_pack_needs_a_guild_rank_and_no_level(self):
+        r = row("Runecrafting", "Dust Rune Pack")
+        self.assertEqual(lines("Runecrafting", "Dust Rune Pack"),
+                         ["Reach the Runecrafting Mastery Guild rank Skilled Runecrafter"])
+        self.assertEqual(r["group"], "no_level")
+
+    def test_no_requirement_and_no_feature_conditions(self):
+        # Kuren's block slots need Slayer master tasks and guild ranks: those unlock a feature, not Kuren.
+        self.assertEqual(lines("Slayer", "Kuren"), ["No requirement"])
+        self.assertEqual(lines("Hunting", "Bushlands"), ["No requirement"])
+
+    def test_the_skill_level_comes_first(self):
+        self.assertEqual(lines("Thieving", "Citizen"), ["Thieving level 1"])
+        # In the data the shop purchase comes first; the skill's level is moved to the front.
+        self.assertEqual(lines("Herblore", "Super Ward Breaker Potion P1-A")[0],
+                         "Herblore level 82 and buy Super Potion Research in the shop")
+
+    def test_a_farming_plot_is_paid_for_once(self):
+        crit = row("Farming", "Allotment 1")["criteria"]
+        self.assertEqual([server.parts_text(line) for line in crit], ["Pay 3,000 Gold Pieces"])
+        gold = [p for p in crit[0] if p.get("uid")]
+        self.assertEqual([p["t"] for p in gold], ["Gold Pieces"])
+        self.assertIn("Pay 30,000,000 Gold Pieces", lines("Farming", "Herb 10"))
+
+    def test_a_parents_conditions_apply_to_its_things(self):
+        self.assertEqual(lines("Farming", "Wheat"),
+                         ["Farming level 10", "Through Mill Farm: Buy The Grain Mill in the shop"])
+        self.assertIn("Through Mage Tower: Have Fire Wizard Hat in the Thieving toolbelt and have Fire Wizard "
+                      "Robe in the Thieving toolbelt", lines("Thieving", "Wizard Scholar"))
+        # The parent's level is no higher than the thing's own, so it adds nothing and is left out.
+        self.assertEqual(lines("Fishing", "Calm Shallows"), ["Fishing level 6"])
+        self.assertEqual(lines("Herblore", "Woodcutting Potion P1-A"), ["Herblore level 1"])
+        self.assertIn("Through Super Combat Potions: Buy Super Potion Research in the shop",
+                      lines("Herblore", "Super Melee Potion P2-A"))
+        # A condition the thing's own line already names is not repeated through its parent.
+        self.assertEqual(lines("Herblore", "Super Melee Potion P1-A"),
+                         ["Herblore level 80 and buy Super Potion Research in the shop"])
+
+    def test_an_or_list_keeps_its_or(self):
+        self.assertEqual(lines("Thieving", "Locked Thug Chest"),
+                         ["Thieving level 10",
+                          "Have Lockpick in the Thieving toolbelt or have Thug Chest Key in the Thieving toolbelt"])
+
+    def test_an_astrology_node_is_named_with_its_constellation(self):
+        self.assertEqual(lines("Smithing", "Ironsteel Bar"),
+                         ["Smithing level 50 and unlock the Astrology node Major 2 of Iridan"])
+        node = [p for p in row("Smithing", "Ironsteel Bar")["criteria"][0] if p.get("uid")]
+        self.assertEqual([p["t"] for p in node], ["Major 2", "Iridan"])
+
+    def test_quest_content_is_its_own_group_with_its_step_named(self):
+        r = row("Agility", "Abyssal Vault Escape")
+        self.assertEqual(r["group"], "quest")
+        self.assertEqual(lines("Agility", "Abyssal Vault Escape"),
+                         ["Agility level 45", 'Shown during The Ivory Athenaeum, step 4: "We need to escape, NOW!"'])
+        quest = [p for p in r["criteria"][1] if p.get("uid")]
+        self.assertEqual([p["type"] for p in quest], ["Quest"])
+        # Icy Doorway names three tasks of one step: one line.
+        self.assertEqual(sum(line.startswith("Shown during") for line in lines("Mining", "Icy Doorway")), 1)
+        # A place with no conditions whose every thing is quest content is quest content.
+        for name in ("Quests", "Quest - Sand in the Wind"):
+            self.assertEqual(row("Hunting", name)["group"], "quest", name)
+        self.assertEqual(row("Thieving", "Quests")["group"], "quest")
+        self.assertEqual(row("Thieving", "Ivory Athenaeum")["group"], "quest")
+        self.assertEqual(row("Hunting", "Bushlands")["group"], "no_level")
+
+    def test_no_cell_repeats_a_line(self):
+        for e in server.q("SELECT id FROM entities WHERE is_skill=1"):
+            for r in server.api_skill_progression(e["id"])["here"]:
+                texts = [server.parts_text(line) for line in r["criteria"]]
+                self.assertTrue(texts, r["object"]["name"])
+                self.assertEqual(len(texts), len(set(texts)), (e["id"], r["object"]["name"], texts))
 
 
 if __name__ == "__main__":
