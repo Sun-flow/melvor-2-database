@@ -408,6 +408,7 @@ def boost_groups(q):
     words = ContextNames(q)
     summary = lambda uid: q(f"SELECT {combat.SUMMARY} FROM objects o WHERE o.uid=?", uid)[0]
     used_col = {"key": "used-as", "kind": "text", "label": "Used as", "short": "Used as", "group": None}
+    skills_col = {"key": "skills", "kind": "text", "label": "Boosts", "short": "Boosts", "group": None}
     out = []
     for eid, items in boosts.by_entity(q).items():
         name = names.get(eid) or eid.split(":")[-1]
@@ -465,6 +466,12 @@ def boost_groups(q):
             rows[uid] = {"thing": slim(summary(uid)), "needs": [],
                          "cells": {"used-as": things_cell([thing]) if thing else {"v": slot["text"].lower(), "t": slot["text"]}},
                          "picks": {"used-as": [kebab(slot["text"])]}, "pick_labels": {"used-as": [slot["text"]]}}
+            if eid == boosts.COMBAT:
+                # Which combat skills the item's bonuses name, or none (as Combat's skill page shows it).
+                said = [names.get(s) or s if s else boosts.GENERIC for s in boosts.groups_of(item)]
+                rows[uid]["cells"]["skills"] = {"v": ", ".join(said).lower(), "t": ", ".join(said)}
+                rows[uid]["picks"]["skills"] = [tables.group_key(s) for s in boosts.groups_of(item)]
+                rows[uid]["pick_labels"]["skills"] = said
         for uid, m, cid in found:
             text = bonus_text(m["value"], m["description"])
             cell = {"v": m["value"], "t": text if text is not None else number_text(m["value"])}
@@ -473,7 +480,11 @@ def boost_groups(q):
                 cell = {"v": max(have["v"], cell["v"]), "t": have["t"] + ", " + cell["t"]}
             rows[uid]["cells"][col_of[cid]] = cell
         g.rows = list(rows.values())
-        out.append(g.finish(columns, header, [], picks=(("used-as", "Used as", None),)))
+        if eid == boosts.COMBAT:
+            columns = {"used-as": used_col, "skills": skills_col, **columns}
+            out.append(g.finish(columns, header, [], picks=(("used-as", "Used as", None), ("skills", "Boosts", None))))
+        else:
+            out.append(g.finish(columns, header, [], picks=(("used-as", "Used as", None),)))
     return sorted(out, key=lambda g: g["skill_name"].lower())
 
 

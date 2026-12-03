@@ -28,6 +28,16 @@ sources, the best chance in that skill or system, read from the item's own page.
 with a skill that none of its sources or uses belongs to keeps blank cells, and the comparison
 says how many such items it has. Each Found in and Used in category links to its comparison.
 
+Done: the combat skills have items too. The game aims every combat bonus at Combat; a bonus
+also counts for the combat skill its own data names (`m2db/boosts.py`, `names_of`): the level it
+raises (CombatLevel), the style it is for (CombatStyle; Melee counts for Attack and Strength), a
+combat stat whose id names Ranged or Magic, the MagicSpells or Prayer part of Combat, or a
+MagicSpell or Prayer stats_type (which brings in the seven Prayer Point cost bonuses that name no
+entity). Attack, Strength, Defence, Ranged, Magic and Prayer get the table, the Boosts category
+and the comparison; Hitpoints has no items. Combat holds every item once with all its combat
+bonuses, a Boosts column naming the combat skills those bonuses name or "Generic combat boosts",
+and a "Show only" list by those groups.
+
 Sourcing: each tag comes from the game's own data. A bonus names the skill it applies to, a
 recipe names the skill that makes its product, and a recipe's costs name what the skill uses up.
 

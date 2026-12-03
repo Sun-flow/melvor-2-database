@@ -149,7 +149,7 @@ const toc = [
 
   {boosts ? (
     <Section id="items" title={boosts.title} count={plural(boosts.rows.length, 'item')}>
-      <p class="t-label mb-3">Items with a bonus that applies to {e.name}, by where each is used. Only the bonuses to {e.name} are listed.</p>
+      <p class="t-label mb-3">Items with a bonus that applies to {e.name}, by where each is used. Only the bonuses to {e.name} are listed.{boosts.pick ? ' The Boosts column names the combat skills those bonuses name, and "Generic combat boosts" marks a bonus that names none.' : null}</p>
       {boostsCompare ? (
         <p class="mb-1"><a href={href(boostsCompare.path)}>Compare every item here by bonus</a><span class="t-label"> {plural(boostsCompare.count, 'item')}, {plural(boostsCompare.columns.length, 'column')}</span></p>
       ) : null}

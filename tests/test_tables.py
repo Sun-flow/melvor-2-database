@@ -2,10 +2,20 @@
 import os
 import unittest
 
-from m2db import overviews, server, tables
+from m2db import boosts, overviews, server, tables
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "data", "melvor2.db")
+
+
+def bonus_rows(eid, uid):
+    """An item's modifier rows that count for a skill or system: those aimed at it, and for Combat
+    and the combat skills the Combat bonuses (and the Prayer Point cost rows aimed at nothing)."""
+    if eid != boosts.COMBAT and eid not in boosts.COMBAT_SKILLS:
+        return server.q("SELECT * FROM modifiers WHERE object_uid=? AND target_entity=? ORDER BY id", uid, eid)
+    rows = server.q("""SELECT * FROM modifiers WHERE object_uid=? AND (target_entity=? OR target_entity=?
+                       OR (target_entity IS NULL AND stats_type='Prayer')) ORDER BY id""", uid, boosts.COMBAT, eid)
+    return rows if eid == boosts.COMBAT else [r for r in rows if eid in boosts.names_of(r) or r["target_entity"] == eid]
 
 
 @unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
@@ -110,7 +120,7 @@ class ItemBoostsTest(unittest.TestCase):
             uids = [r["thing"]["uid"] for r in table["rows"]]
             self.assertEqual(len(uids), len(set(uids)), eid)
             for r in table["rows"]:
-                n = server.q("SELECT count(*) AS n FROM modifiers WHERE object_uid=? AND target_entity=?", r["thing"]["uid"], eid)[0]["n"]
+                n = len(bonus_rows(eid, r["thing"]["uid"]))
                 self.assertEqual(len(r["cells"]["bonuses"]["lines"]), n, (eid, r["thing"]["name"]))
 
     def test_mining_lists_its_thirty_items(self):
@@ -121,6 +131,61 @@ class ItemBoostsTest(unittest.TestCase):
         for table in self.boosts.values():
             for r in table["rows"]:
                 self.assertTrue(r["cells"]["sources"]["lines"], r["thing"]["name"])
+
+    # --- Combat and the combat skills ---
+
+    def names(self, skill):
+        return {r["thing"]["name"] for r in self.boosts.get("MelvorBase:" + skill, {"rows": []})["rows"]}
+
+    def test_each_combat_skill_lists_the_items_whose_bonus_names_it(self):
+        counts = {s: len(self.names(s)) for s in ("Combat", "Attack", "Strength", "Defence", "Hitpoints", "Ranged", "Magic", "Prayer")}
+        self.assertEqual(counts, {"Combat": 312, "Attack": 9, "Strength": 10, "Defence": 2, "Hitpoints": 0,
+                                  "Ranged": 18, "Magic": 44, "Prayer": 9})
+        self.assertNotIn("MelvorBase:Hitpoints", self.boosts)
+
+    def test_every_combat_skills_items_are_also_under_combat(self):
+        for s in boosts.COMBAT_SKILLS:
+            self.assertLessEqual(self.names(s.split(":")[-1]), self.names("Combat"), s)
+
+    def test_a_ranged_bonus_is_under_ranged_and_combat(self):
+        self.assertEqual(self.words(self.row("Ranged", "Super Ranged Potion P2-A")["bonuses"]["lines"]), ["+10% Ranged max hit"])
+        combat = self.words(self.row("Combat", "Super Ranged Potion P2-A")["bonuses"]["lines"])
+        self.assertIn("+10% Ranged max hit", combat)
+        self.assertIn("+30 Normal Damage Protection Rating", combat)
+        self.assertNotIn("Super Ranged Potion P2-A", self.names("Magic"))
+        # A combat stat whose id names Ranged.
+        self.assertEqual(self.words(self.row("Ranged", "Thorned Buckle")["bonuses"]["lines"]), ["+1 Ranged Strength Bonus"])
+
+    def test_a_melee_bonus_is_under_attack_and_strength_in_its_own_words(self):
+        for skill in ("Attack", "Strength"):
+            self.assertEqual(self.words(self.row(skill, "Super Melee Potion P2-A")["bonuses"]["lines"]), ["+10% Melee max hit"])
+        self.assertNotIn("Super Melee Potion P2-A", self.names("Defence"))
+        self.assertEqual(self.words(self.row("Defence", "Cursed Circlet")["bonuses"]["lines"]), ["+1 Hidden Defence Level"])
+
+    def test_prayer_point_cost_bonuses_are_under_prayer_and_combat(self):
+        for skill in ("Prayer", "Combat"):
+            self.assertEqual(self.words(self.row(skill, "Gold Diamond Amulet")["bonuses"]["lines"]), ["-3 Prayer Point cost (Cannot go below 1)"])
+        self.assertIn("Prayer Potion P1-A", self.names("Prayer"))
+
+    def test_a_rune_cost_bonus_is_under_magic(self):
+        self.assertEqual(self.words(self.row("Magic", "Air Wand")["bonuses"]["lines"]), ["-1 Air Rune cost for Magic Spells (Cannot go below 1)"])
+
+    def test_a_bonus_that_names_no_combat_skill_is_under_combat_only(self):
+        self.assertEqual(self.words(self.row("Combat", "Beef Sandwich")["bonuses"]["lines"]), ["+1% maximum hit"])
+        for s in boosts.COMBAT_SKILLS:
+            self.assertNotIn("Beef Sandwich", self.names(s.split(":")[-1]), s)
+        self.assertEqual(self.words(self.row("Combat", "Beef Sandwich")["skills"]["lines"]), [boosts.GENERIC])
+
+    def test_combats_table_names_each_items_groups(self):
+        table = self.boosts["MelvorBase:Combat"]
+        self.assertEqual(table["columns"][1]["label"], "Boosts")
+        self.assertEqual(self.words(self.row("Combat", "Super Ranged Potion P2-A")["skills"]["lines"]), ["Ranged", boosts.GENERIC])
+        self.assertEqual(self.words(self.row("Combat", "Super Melee Potion P2-A")["skills"]["lines"]), ["Attack", "Strength", boosts.GENERIC])
+        options = {o["label"]: o["count"] for o in table["pick"]["options"]}
+        self.assertEqual(options, {"Attack": 9, "Strength": 10, "Defence": 2, "Ranged": 18, "Magic": 44, "Prayer": 9,
+                                   boosts.GENERIC: 262})
+        for s in ("Ranged", "Magic", "Prayer"):
+            self.assertNotIn("skills", self.row(s, next(iter(self.names(s)))))
 
 
 if __name__ == "__main__":

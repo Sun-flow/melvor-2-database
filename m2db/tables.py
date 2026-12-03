@@ -161,13 +161,35 @@ def item_boosts(q, summary, entity_name, item_guide):
                      for m in item["rows"]]
             cells = {"slot": slot_cell(q, summary, item),
                      "bonuses": {"lines": lines}, "sources": {"lines": source_lines(item_guide(uid))}}
-            rows.append({"thing": summary(uid), "cells": cells})
+            row = {"thing": summary(uid), "cells": cells}
+            if eid == boosts.COMBAT:
+                groups = boosts.groups_of(item)
+                cells["skills"] = {"lines": [[{"t": entity_name(g), "entity": g}] if g else [{"t": boosts.GENERIC}]
+                                             for g in groups]}
+                row["kind"] = [group_key(g) for g in groups]
+            rows.append(row)
         rows.sort(key=lambda r: (r["cells"]["slot"]["text"], r["thing"]["name"]))
         name = entity_name(eid)
-        out[eid] = {"key": "items", "title": "Items that boost " + name, "noun": "Item", "type": "Item", "owner": eid,
-                    "owner_name": name, "count": len(rows),
-                    "columns": [{"key": "slot", "label": "Used as", "kind": "fact", "num": False},
-                                {"key": "bonuses", "label": "Bonuses to " + name, "kind": "bonuses", "num": False},
-                                {"key": "sources", "label": "Sources", "kind": "sources", "num": False}],
-                    "rows": rows}
+        columns = [{"key": "slot", "label": "Used as", "kind": "fact", "num": False},
+                   {"key": "bonuses", "label": "Bonuses to " + name, "kind": "bonuses", "num": False},
+                   {"key": "sources", "label": "Sources", "kind": "sources", "num": False}]
+        table = {"key": "items", "title": "Items that boost " + name, "noun": "Item", "type": "Item", "owner": eid,
+                 "owner_name": name, "count": len(rows), "columns": columns, "rows": rows}
+        if eid == boosts.COMBAT:
+            # Which combat skill each item's bonuses name, or none: a column, and a "Show only" list.
+            columns.insert(1, {"key": "skills", "label": "Boosts", "kind": "fact", "num": False})
+            counts = {}
+            for r in rows:
+                for k in r["kind"]:
+                    counts[k] = counts.get(k, 0) + 1
+            table["pick"] = {"label": "Show only", "all": "Every item",
+                             "options": [{"value": group_key(g), "label": entity_name(g) if g else boosts.GENERIC,
+                                          "count": counts[group_key(g)]}
+                                         for g in list(boosts.COMBAT_SKILLS) + [None] if counts.get(group_key(g))]}
+        out[eid] = table
     return out
+
+
+def group_key(skill):
+    """The "Show only" value of a combat skill's group on Combat's table, or of the generic group."""
+    return skill.split(":")[-1].lower() if skill else "generic"

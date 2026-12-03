@@ -178,8 +178,8 @@ class CompareTest(unittest.TestCase):
     # --- Items by the skill they boost ---
 
     def boost_rows(self, eid, uid):
-        return server.q("SELECT stat_name, value, context, description FROM modifiers WHERE object_uid=? AND target_entity=? ORDER BY id",
-                        uid, eid)
+        from tests.test_tables import bonus_rows
+        return bonus_rows(eid, uid)
 
     def test_a_skills_comparison_has_a_row_per_item_that_boosts_it(self):
         found = tables.item_boosts(server.q, server.summary, server.entity_name, server.api_item_guide)
@@ -226,6 +226,19 @@ class CompareTest(unittest.TestCase):
         box = {cols[k]: c["t"] for k, c in self.row("boosts-hunting", "Black Spirit Box")["cells"].items()}
         self.assertEqual(box["Trapping success chance: Trap bonuses"], "+8%")
         self.assertEqual(box["Trapping success chance: Fail bonuses"], "+3%")
+
+    def test_combats_comparison_names_the_skills_each_items_bonuses_name(self):
+        combat = self.by_key["boosts-combat"]
+        self.assertEqual(combat["count"], 312)
+        self.assertEqual([c["label"] for c in combat["columns"][:2]], ["Used as", "Boosts"])
+        self.assertEqual(self.row("boosts-combat", "Super Melee Potion P2-A")["cells"]["skills"]["t"],
+                         "Attack, Strength, Generic combat boosts")
+        self.assertEqual(sorted(self.row("boosts-combat", "Gold Diamond Amulet")["picks"]["skills"]), ["prayer"])
+        pick = next(p for p in combat["picks"] if p["key"] == "skills")
+        self.assertEqual({o["label"]: o["count"] for o in pick["options"]},
+                         {"Attack": 9, "Strength": 10, "Defence": 2, "Ranged": 18, "Magic": 44, "Prayer": 9, "Generic combat boosts": 262})
+        self.assertEqual(self.by_key["boosts-magic"]["count"], 44)
+        self.assertNotIn("skills", {c["key"] for c in self.by_key["boosts-magic"]["columns"]})
 
     # --- Items by the skill or system they are found in or used in ---
 
