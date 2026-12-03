@@ -56,6 +56,10 @@ TYPE_LISTS = {
     "AgilityTechnique": ("agility-techniques", "Agility techniques", "Technique"),
     "CombatStyle": ("combat-styles", "Combat styles", "Combat style"),
     "AttackStance": ("attack-stances", "Attack stances", "Stance"),
+    "Quest": ("quests", "Quests", "Quest"),
+    "ThievingDistraction": ("distractions", "Thieving distractions", "Distraction"),
+    "ThievingHeistBonus": ("heist-bonuses", "Heist bonuses", "Heist bonus"),
+    "ToolbeltSlot": ("toolbelt-slots", "Toolbelt slots", "Slot"),
 }
 
 

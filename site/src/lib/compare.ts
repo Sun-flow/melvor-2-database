@@ -20,6 +20,8 @@ export interface CompareGroup {
   picks: ComparePick[]; needs: { key: string; entity: string; name: string }[]; rows: CompareRow[];
   /** The skill or system a Boosts comparison is about, and the note that replaces the general one. */
   skill?: string; skill_name?: string; note?: string;
+  /** Found in and Used in: how many items have no source (or no use) in the tag's skill or system. */
+  unmatched?: number;
 }
 export interface CompareData { families: { key: string; label: string; blurb: string }[]; groups: CompareGroup[]; note: string }
 

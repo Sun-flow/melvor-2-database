@@ -9,6 +9,10 @@ the thing does not state is left out of its row, never filled with 0. Derived ra
 The items that boost one skill are a group too: their columns are the kinds of bonus they give
 that skill, each figure as the item's bonus sentence writes it (boost_groups).
 
+So are the items of one Found in or Used in category (relation_groups): what each sells for,
+and the level, sources, uses and chances of the skill or system that gives it or uses it up,
+read from the item's own page.
+
 `build(q, item_tags)` takes the database helper from m2db.server and, optionally, the item
 categories from categories.of_items (for the recipe-category pick list).
 """
@@ -404,6 +408,7 @@ def boost_groups(q):
     words = ContextNames(q)
     summary = lambda uid: q(f"SELECT {combat.SUMMARY} FROM objects o WHERE o.uid=?", uid)[0]
     used_col = {"key": "used-as", "kind": "text", "label": "Used as", "short": "Used as", "group": None}
+    skills_col = {"key": "skills", "kind": "text", "label": "Boosts", "short": "Boosts", "group": None}
     out = []
     for eid, items in boosts.by_entity(q).items():
         name = names.get(eid) or eid.split(":")[-1]
@@ -461,6 +466,12 @@ def boost_groups(q):
             rows[uid] = {"thing": slim(summary(uid)), "needs": [],
                          "cells": {"used-as": things_cell([thing]) if thing else {"v": slot["text"].lower(), "t": slot["text"]}},
                          "picks": {"used-as": [kebab(slot["text"])]}, "pick_labels": {"used-as": [slot["text"]]}}
+            if eid == boosts.COMBAT:
+                # Which combat skills the item's bonuses name, or none (as Combat's skill page shows it).
+                said = [names.get(s) or s if s else boosts.GENERIC for s in boosts.groups_of(item)]
+                rows[uid]["cells"]["skills"] = {"v": ", ".join(said).lower(), "t": ", ".join(said)}
+                rows[uid]["picks"]["skills"] = [tables.group_key(s) for s in boosts.groups_of(item)]
+                rows[uid]["pick_labels"]["skills"] = said
         for uid, m, cid in found:
             text = bonus_text(m["value"], m["description"])
             cell = {"v": m["value"], "t": text if text is not None else number_text(m["value"])}
@@ -469,8 +480,159 @@ def boost_groups(q):
                 cell = {"v": max(have["v"], cell["v"]), "t": have["t"] + ", " + cell["t"]}
             rows[uid]["cells"][col_of[cid]] = cell
         g.rows = list(rows.values())
-        out.append(g.finish(columns, header, [], picks=(("used-as", "Used as", None),)))
+        if eid == boosts.COMBAT:
+            columns = {"used-as": used_col, "skills": skills_col, **columns}
+            out.append(g.finish(columns, header, [], picks=(("used-as", "Used as", None), ("skills", "Boosts", None))))
+        else:
+            out.append(g.finish(columns, header, [], picks=(("used-as", "Used as", None),)))
     return sorted(out, key=lambda g: g["skill_name"].lower())
+
+
+# --- Items by the skill or system they are found in or used in --------------------------------
+# The items of one Found in or Used in category (the game's bank tags, m2db.categories), read
+# from the item tags so the comparison and the category always hold the same items. The figures
+# come from the item's own page: its sources (server.api_item_guide) or what uses it
+# (server.api_item_uses), keeping those that belong to the tag's skill or system. A source or use
+# belongs to it when the thing's owner (its entity) is that skill or system. The Upgrade tag
+# names no entity, and upgrades have no owner, so an upgrade belongs to it.
+NO_OWNER = {"MelvorBase:Upgrade": "ItemUpgrade"}   # tag -> the type of thing that belongs to it
+CHANCE_WAYS = {c["key"] for c in labels.CATEGORIES if any(col["key"] == "chance" for col in c["columns"])}
+
+
+def belongs(tag, thing, owner):
+    """Whether a source or use (its summary, and the entity that owns it) belongs to a bank tag."""
+    return owner == tag if tag not in NO_OWNER else thing["type"] == NO_OWNER[tag]
+
+
+def chance_text(p):
+    """A chance as the item page's Chance cell writes it: "Always", or a percent."""
+    from .server import fmt_pct
+    return "Always" if p >= 0.9995 else fmt_pct(p)
+
+
+def relation_groups(q, item_tags, guide, uses):
+    """One comparison per Found in and per Used in category: a row per item in it.
+
+    Returns (groups, unmatched): unmatched is {category key: [item names]} for the items the game
+    tags with a skill or system that none of their sources (or uses) belongs to.
+    """
+    cats = {}
+    for uid, tags in item_tags.items():
+        for t in tags:
+            if t["family"] in ("found", "used"):
+                cats.setdefault(t["key"], dict(t, uids=[]))["uids"].append(uid)
+    items = {r["uid"]: r for r in q(f"""SELECT {combat.SUMMARY}, i.sells_for_quantity AS sells, c.name AS cur
+                                         FROM objects o JOIN items i ON i.object_uid=o.uid
+                                         LEFT JOIN objects c ON c.ref=i.sells_for_currency AND c.type='Currency'
+                                         WHERE o.type='Item'""")}
+    tag_of = {r["uid"]: {"ref": r["ref"], "thing": slim(r)} for r in
+              q(f"SELECT {combat.SUMMARY}, o.ref FROM objects o WHERE o.type='BankTagCategory'")}
+    guides, use_rows, own_levels = {}, {}, {}
+
+    def guide_of(uid):
+        if uid not in guides:
+            guides[uid] = guide(uid) or {"groups": []}
+        return guides[uid]
+
+    def uses_of(uid):
+        if uid not in use_rows:
+            use_rows[uid] = uses(uid) or {"groups": []}
+        return use_rows[uid]
+
+    def own_level(uid, entity):   # the level a thing needs in a skill, as server.own_level reads it
+        if (uid, entity) not in own_levels:
+            r = q("""SELECT max(level) AS lv FROM requirements WHERE object_uid=? AND type='Level' AND entity=?
+                     AND field IN ('Requirements','UnlockRequirements','AccessRequirements')""", uid, entity)
+            own_levels[(uid, entity)] = r[0]["lv"] if r else None
+        return own_levels[(uid, entity)]
+
+    out, unmatched = [], {}
+    for key, c in sorted(cats.items(), key=lambda x: (x[1]["family"], x[1]["label"].lower())):
+        tag = tag_of.get(c["thing_uid"]) or {"ref": None, "thing": None}
+        name, found = c["label"], c["family"] == "found"
+        currencies = {items[u]["cur"] for u in c["uids"] if items[u]["sells"] is not None}
+        one_currency = next(iter(currencies)) if len(currencies) == 1 else None
+        sells_col = {"key": "sells-for", "kind": "number", "label": "Sells for" + (f" ({one_currency})" if one_currency else ""),
+                     "short": "Sells for", "group": None, "format": None, "thing": None}
+        level_col = {"key": "level", "kind": "number", "label": f"{name} level", "short": f"{name} level",
+                     "group": None, "format": None, "thing": None}
+        count_col = {"key": "sources" if found else "uses", "kind": "number", "label": "Sources" if found else "Uses",
+                     "short": "Sources" if found else "Uses", "group": None, "format": None, "thing": None}
+        chance_col = {"key": "best-chance", "kind": "number", "label": "Best chance", "short": "Best chance",
+                      "group": None, "format": None, "thing": None}
+        columns = {"level": level_col, count_col["key"]: count_col}
+        if found:
+            columns["best-chance"] = chance_col
+        columns["sells-for"] = sells_col
+        if found:
+            g = Group(key, "found", "Found in by skill", "Items found in " + name,
+                      f"Items the game tags as found in {name}, with how {name} gives each and what each sells for.",
+                      "the item has this bank tag with IsProduct set", tag["thing"], category_key=key)
+        else:
+            g = Group(key, "used", "Used in by skill", "Items used in " + name,
+                      f"Items the game tags as used in {name}, with how {name} uses each up and what each sells for.",
+                      "the item has this bank tag with IsIngredient set", tag["thing"], category_key=key)
+        missing = []
+        for uid in c["uids"]:
+            it = items[uid]
+            cells, ways = {}, []
+            if it["sells"] is not None:
+                text = number_text(it["sells"]) + ("" if one_currency else f" {it['cur'] or ''}".rstrip())
+                cells["sells-for"] = {"v": it["sells"], "t": text}
+            if found:
+                opts = [(grp, o) for grp in guide_of(uid)["groups"] for o in grp["options"]
+                        if belongs(tag["ref"], o["source"], o["source"]["entity"])]
+                levels = [o["level"] for _, o in opts if o["level"] is not None]
+                chances = [o["chance_estimate"] for grp, o in opts if grp["key"] in CHANCE_WAYS and o["chance_estimate"] is not None]
+                count = len({o["source"]["uid"] for _, o in opts})
+                for grp, _ in opts:
+                    if grp["label"] not in ways:
+                        ways.append(grp["label"])
+                if chances:
+                    cells["best-chance"] = {"v": max(chances), "t": chance_text(max(chances))}
+            else:
+                rows = [(grp, r) for grp in uses_of(uid)["groups"] for r in grp["rows"]
+                        if r["role"] == "consume" and belongs(tag["ref"], r, r["activity"])]
+                levels = [lv for lv in (own_level(r["uid"], tag["ref"]) for _, r in rows) if lv is not None]
+                count = len({r["uid"] for _, r in rows})
+                for grp, _ in rows:
+                    if grp["label"] not in ways:
+                        ways.append(grp["label"])
+            if levels:
+                cells["level"] = {"v": min(levels), "t": number_text(min(levels))}
+            if count:
+                cells[count_col["key"]] = {"v": count, "t": number_text(count)}
+            else:
+                missing.append(it["name"])
+            g.rows.append({"thing": slim(it), "needs": [], "cells": cells,
+                           "picks": {"way": [kebab(w) for w in ways]}, "pick_labels": {"way": ways}})
+        # The note names the figures this comparison has, and says how many items have none.
+        figures = [col["label"] for col in ((level_col, count_col, chance_col) if found else (level_col, count_col))
+                   if any(col["key"] in r["cells"] for r in g.rows)] or [count_col["label"]]
+        many = len(figures) > 1
+        read_from = f"the item's sources in {name}" if found else f"the things in {name} that use the item up"
+        note = (f"Every figure is the one in the game's data. Sells for is the item's sale value. "
+                f"{words_list(figures)} {'are' if many else 'is'} read from {read_from}, as the item's own page lists them. "
+                "A blank cell is a figure the data does not state.")
+        if missing:
+            one = len(missing) == 1
+            gap = f"no source in {name}" if found else f"nothing in {name} that uses {'it' if one else 'them'} up"
+            note += (f" {len(missing):,} {'item has' if one else 'items have'} {gap} in the game's data, "
+                     f"so {'its' if one else 'their'} {words_list(figures)} {'cells are' if many else 'cell is'} blank.")
+        g.data.update(note=note, unmatched=len(missing))
+        unmatched[key] = missing
+        pick_label = "Given by" if found else "Used as"
+        none_label = f"No source in {name}" if found else f"No use in {name}"
+        out.append(g.finish(columns, [], [], defaults=lambda col: True, picks=(("way", pick_label, none_label),)))
+    return out, unmatched
+
+
+def words_list(words):
+    """["Level", "Sources", "Best chance"] -> "Level, Sources and Best chance"."""
+    words = list(words)
+    if len(words) < 2:
+        return "".join(words)
+    return ", ".join(words[:-1]) + " and " + words[-1]
 
 
 FAMILIES = [
@@ -478,14 +640,25 @@ FAMILIES = [
     ("weapon", "Weapons by type", "The weapons of one weapon type."),
     ("monster", "Monsters", "Every monster, with its levels and stats."),
     ("food", "Food", "Every food, with what it heals."),
+    ("found", "Found in by skill", "The items the game tags as found in one skill or system, with how it gives them and what they sell for."),
+    ("used", "Used in by skill", "The items the game tags as used in one skill or system, with how it uses them up and what they sell for."),
     ("boosts", "Boosts by skill", "The items with a bonus to one skill or system, one column per kind of bonus they give it."),
 ]
 
 
-def build(q, item_tags=None):
-    """{"families": [...], "groups": [...], "note": ...}. Each group: columns, pick lists and rows."""
+def build(q, item_tags=None, guide=None, uses=None):
+    """{"families": [...], "groups": [...], "note": ...}. Each group: columns, pick lists and rows.
+
+    guide and uses are server.api_item_guide and server.api_item_uses (the item page's sources
+    and uses), for the Found in and Used in comparisons; they need item_tags too.
+    """
     look = Lookup(q)
     groups = equipment_groups(q, look, item_tags) + [monster_group(q, look), food_group(q, look, item_tags)]
+    if item_tags is not None:
+        if guide is None or uses is None:
+            from . import server
+            guide, uses = guide or server.api_item_guide, uses or server.api_item_uses
+        groups += relation_groups(q, item_tags, guide, uses)[0]
     groups += boost_groups(q)
     return {"families": [{"key": k, "label": label, "blurb": blurb} for k, label, blurb in FAMILIES],
             "groups": groups, "note": NOTE}

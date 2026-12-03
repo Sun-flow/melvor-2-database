@@ -148,6 +148,13 @@ class ItemCategoriesTest(unittest.TestCase):
         self.assertIn(("boosts", "Herblore"), got)
         self.assertIn("Mortar and Pestle", self.names("boosts-herblore"))
         self.assertNotIn("Mortar and Pestle", self.names("boosts-mining"))
+        # A Combat bonus that names a combat skill tags the item with that skill too.
+        self.assertLessEqual({("boosts", "Magic"), ("boosts", "Combat")}, self.tags("Air Wand"))
+        self.assertLessEqual({("boosts", "Prayer"), ("boosts", "Combat")}, self.tags("Gold Diamond Amulet"))
+        self.assertLessEqual({("boosts", "Attack"), ("boosts", "Strength")}, self.tags("Melee Potion P1-A"))
+        self.assertNotIn(("boosts", "Hitpoints"), {t for item in ("Air Wand",) for t in self.tags(item)})
+        self.assertEqual({t for t in self.tags("Beef Sandwich") if t[0] == "boosts"}, {("boosts", "Combat")})
+        self.assertEqual(self.by_key["boosts-prayer"]["count"], 9)
 
     def test_made_groups_come_from_the_recipe_that_makes_the_item(self):
         self.assertIn("Steel Bar", self.names("made-bars"))

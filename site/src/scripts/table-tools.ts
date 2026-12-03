@@ -1,7 +1,7 @@
 // Sort, filter and "show all" for data tables. Works on the rows already in the page, so a
 // table reads fine with scripts off. A table opts in with data-tools and each row carries its
 // sort values as data-sort-<key>, its searchable text as data-text and, where a table has a
-// "show only" choice, its kind as data-kind.
+// "show only" choice, its kind as data-kind (kinds separated by "|" where it has more than one).
 
 const CAP = 8;
 
@@ -41,7 +41,7 @@ function render(t: Tools): void {
   const words = t.filter ? t.filter.value.trim().toLowerCase() : '';
   const ordered = sortedRows(t.rows, t.sort ? t.sort.value : '');
   const kind = t.pick ? t.pick.value : '';
-  const matching = ordered.filter((r) => (!words || (r.dataset.text || '').includes(words)) && (!kind || r.dataset.kind === kind));
+  const matching = ordered.filter((r) => (!words || (r.dataset.text || '').includes(words)) && (!kind || (r.dataset.kind || '').split('|').includes(kind)));
   const narrowed = !!words || !!kind;
   const visible = t.showAll || narrowed ? matching : matching.slice(0, t.cap);
   const body = t.table.tBodies[0];

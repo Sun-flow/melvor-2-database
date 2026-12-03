@@ -2,7 +2,8 @@
 // A list of every thing of one kind, by name, with a filter: items, monsters, and the kinds
 // m2db/overviews.py gives a list page (prayers, spells, Slayer masters, ...).
 // A kind with a table of its own (m2db/tables.py, such as prayers) shows that table, the same
-// one its skill's page shows.
+// one its skill's page shows. A table that spans several skills (toolbelt slots) shows every
+// skill's rows, with a Skill column.
 // The shop has its own page (shop.astro), grouped by category.
 import Layout from '../layouts/Layout.astro';
 import Pic from '../components/Pic.astro';
@@ -30,7 +31,9 @@ const table = readJson<any[]>('tables.json').find((t) => t.key === key);
   {key === 'items' ? <p class="mt-2">Looking for a kind of item? <a href={href('categories')}>Browse item categories</a>.</p> : null}
   {table ? (
     <Fragment>
-      <p class="mt-2">Unlocked by levels in <Skill id={table.owner} name={table.owner_name} />.</p>
+      {table.lead ? <p class="mt-2">{table.lead}</p>
+        : table.basis === 'criteria' ? (table.owner ? <p class="mt-2">Part of <Skill id={table.owner} name={table.owner_name} />.</p> : null)
+        : <p class="mt-2">Unlocked by levels in <Skill id={table.owner} name={table.owner_name} />.</p>}
       <div class="mt-4"><GroupTable table={table} /></div>
     </Fragment>
   ) : (

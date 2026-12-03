@@ -202,9 +202,10 @@ def render(type_names):
     out.append("Sentences. `{target}` is the object the requirement names, `{entity}` the skill, `{n}` a count "
                "such as \"5 times\". Every name in a sentence is a link.\n")
     pairs = [("Level", "{entity} level {level}")]
-    pairs += list(server.TYPE_PHRASES.items())
+    # A tuple is phrases tried in order; the first that can be filled is used.
+    pairs += [(k, " | else: ".join(v) if isinstance(v, tuple) else v) for k, v in server.TYPE_PHRASES.items()]
     pairs += [(f"*Statistic with Statistic = {s}", p) for s, p in server.STATISTIC_PHRASES.items()]
-    pairs.append(("any other type (e.g. ItemStatistic, QuestStepActive)",
+    pairs.append(("any other type or statistic with no phrase",
                   "<type or statistic name split into words>: {target} × {value}"))
     out.append(block(pairs))
 

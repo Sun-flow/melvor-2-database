@@ -5,6 +5,11 @@ import { readJson } from './data';
 
 export interface TocEntry { id: string; label: string; count?: string; dataOnly?: boolean }
 
+/** A quest page's lists of what the quest gates (m2db/quests.py), drawn after its rewards. */
+export function questGatesToc(d: any): TocEntry[] {
+  return (d.quest_gates || []).map((c: any) => ({ id: 'gates-' + c.key, label: c.heading, count: num(c.total) }));
+}
+
 export function reverseToc(d: any): TocEntry[] {
   const out: TocEntry[] = [];
   for (const c of d.contains || []) out.push({ id: 'contains-' + c.key, label: c.heading, count: num(c.total) });
@@ -24,7 +29,7 @@ export function tableLists(d: any): any[] {
   const have = new Set((d.contains || []).flatMap((l: any) => l.member_types || l.rows.map((r: any) => r.type)));
   const out: any[] = [];
   for (const t of readJson<any[]>('tables.json')) {
-    if (have.has(t.type)) continue;
+    if (have.has(t.type) || t.standalone) continue;
     const rows = t.rows.filter((r: any) => Object.values(r.cells).some((c: any) => c.thing && c.thing.uid === uid));
     if (rows.length) out.push({ key: t.key, heading: t.title, total: rows.length, rows: rows.map((r: any) => r.thing), member_types: [t.type], paths: [], direction: 'in' });
   }

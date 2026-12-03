@@ -1,6 +1,7 @@
 ---
 // One of a skill's own tables (m2db/tables.py): its prayers, its spells, ... a row per thing,
-// a column per figure. The skill page and the group's list page both draw it from here.
+// a column per figure. The skill page and the group's list page both draw it from here. A table
+// with a pick (Combat's items) gets a "Show only" list; a row may sit in more than one of its choices.
 import Obj from './Obj.astro';
 import Rich from './Rich.astro';
 import { num } from '../lib/format';
@@ -12,6 +13,14 @@ const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: an
 ---
 <div data-tools={page}>
   <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+    {t.pick ? (
+      <label class="t-label flex flex-col gap-1">{t.pick.label}
+        <select data-pick class="btn tap justify-start min-w-0 max-w-full">
+          <option value="">{t.pick.all} ({num(t.rows.length)})</option>
+          {t.pick.options.map((o: any) => <option value={o.value}>{o.label} ({num(o.count)})</option>)}
+        </select>
+      </label>
+    ) : null}
     <label class="t-label flex flex-col gap-1">Filter these {num(t.rows.length)}
       <input type="search" data-filter class="field tap justify-start" />
     </label>
@@ -27,7 +36,7 @@ const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: an
     </thead>
     <tbody>
       {t.rows.map((r: any) => (
-        <tr data-text={text(r)}>
+        <tr data-text={text(r)} data-kind={r.kind ? r.kind.join('|') : undefined}>
           <td class="lead" data-label={t.noun}><Obj of={r.thing} icon /></td>
           {t.columns.map((c: any) => {
             const cell = r.cells[c.key];

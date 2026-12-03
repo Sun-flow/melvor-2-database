@@ -1,5 +1,6 @@
 ---
-// Every comparison table: equipment by slot, weapons by type, monsters, food and the items that boost each skill.
+// Every comparison table: equipment by slot, weapons by type, monsters, food, and the items found in,
+// used in and boosting each skill.
 import Layout from '../../layouts/Layout.astro';
 import Section from '../../components/Section.astro';
 import Pic from '../../components/Pic.astro';
@@ -16,7 +17,7 @@ const noun = (family: string) => (family === 'monster' ? 'Monsters' : 'Items');
 ---
 <Layout title="Compare" current="compare" toc={toc}>
   <h1 class="t-title">Compare<span class="t-label ml-2">{num(data.groups.length)}</span></h1>
-  <p class="mt-2">Tables that put equipment, monsters, food or the items that boost a skill side by side, one column per figure. Pick one to sort its rows by any stat.</p>
+  <p class="mt-2">Tables that put equipment, monsters, food or the items found in, used in or boosting a skill side by side, one column per figure. Pick one to sort its rows by any stat.</p>
   <p class="t-label mt-1">{data.note} Figures the game works out in its code, such as accuracy, max hit and chance to hit, are not in its data and are not shown.</p>
 
   {families.map((f) => (

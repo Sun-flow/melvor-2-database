@@ -178,8 +178,8 @@ class CompareTest(unittest.TestCase):
     # --- Items by the skill they boost ---
 
     def boost_rows(self, eid, uid):
-        return server.q("SELECT stat_name, value, context, description FROM modifiers WHERE object_uid=? AND target_entity=? ORDER BY id",
-                        uid, eid)
+        from tests.test_tables import bonus_rows
+        return bonus_rows(eid, uid)
 
     def test_a_skills_comparison_has_a_row_per_item_that_boosts_it(self):
         found = tables.item_boosts(server.q, server.summary, server.entity_name, server.api_item_guide)
@@ -226,6 +226,102 @@ class CompareTest(unittest.TestCase):
         box = {cols[k]: c["t"] for k, c in self.row("boosts-hunting", "Black Spirit Box")["cells"].items()}
         self.assertEqual(box["Trapping success chance: Trap bonuses"], "+8%")
         self.assertEqual(box["Trapping success chance: Fail bonuses"], "+3%")
+
+    def test_combats_comparison_names_the_skills_each_items_bonuses_name(self):
+        combat = self.by_key["boosts-combat"]
+        self.assertEqual(combat["count"], 312)
+        self.assertEqual([c["label"] for c in combat["columns"][:2]], ["Used as", "Boosts"])
+        self.assertEqual(self.row("boosts-combat", "Super Melee Potion P2-A")["cells"]["skills"]["t"],
+                         "Attack, Strength, Generic combat boosts")
+        self.assertEqual(sorted(self.row("boosts-combat", "Gold Diamond Amulet")["picks"]["skills"]), ["prayer"])
+        pick = next(p for p in combat["picks"] if p["key"] == "skills")
+        self.assertEqual({o["label"]: o["count"] for o in pick["options"]},
+                         {"Attack": 9, "Strength": 10, "Defence": 2, "Ranged": 18, "Magic": 44, "Prayer": 9, "Generic combat boosts": 262})
+        self.assertEqual(self.by_key["boosts-magic"]["count"], 44)
+        self.assertNotIn("skills", {c["key"] for c in self.by_key["boosts-magic"]["columns"]})
+
+    # --- Items by the skill or system they are found in or used in ---
+
+    def relation_groups(self):
+        return [g for g in self.data["groups"] if g["family"] in ("found", "used")]
+
+    def test_a_found_in_or_used_in_comparison_has_exactly_its_categorys_items(self):
+        cats = {c["key"]: c for c in self.cats["categories"] if c["family"] in ("found", "used")}
+        groups = {g["key"]: g for g in self.relation_groups()}
+        self.assertEqual(set(groups), set(cats))
+        for key, g in groups.items():
+            uids = [r["thing"]["uid"] for r in g["rows"]]
+            self.assertEqual(len(uids), len(set(uids)), key)
+            self.assertEqual(set(uids), {i["uid"] for i in cats[key]["items"]}, key)
+            self.assertEqual(g["category_key"], key)
+            self.assertEqual(g["family"], cats[key]["family"])
+            self.assertEqual(g["basis"], cats[key]["basis"])
+        self.assertEqual(self.by_key["found-crafting"]["label"], "Items found in Crafting")
+        self.assertEqual(self.by_key["used-runecrafting"]["label"], "Items used in Runecrafting")
+
+    def test_a_found_in_row_reads_the_items_sources_in_that_skill(self):
+        orb = self.row("found-crafting", "Unpowered Orb")
+        guide = server.api_item_guide(orb["thing"]["uid"])
+        self.assertIn("Crafting level 5: Unpowered Orb from 3 × Molten Glass", [h["text"] for h in guide["headline"]])
+        self.assertEqual(orb["cells"]["level"], {"v": 5, "t": "5"})
+        self.assertEqual(orb["cells"]["sources"]["v"], 1)
+        # Recipes have no chance column on the item page, so Crafting has no Best chance column.
+        self.assertNotIn("best-chance", {c["key"] for c in self.by_key["found-crafting"]["columns"]})
+        # Thieving does: the best of the item's Thieving chances, written as its page writes it.
+        stolen = self.row("found-thieving", "Unpowered Orb")
+        best = max(o["chance_estimate"] for grp in guide["groups"] if grp["key"] == "thieving" for o in grp["options"])
+        self.assertEqual(stolen["cells"]["best-chance"], {"v": best, "t": "8.4%"})
+        self.assertEqual(stolen["cells"]["level"]["v"],
+                         min(o["level"] for grp in guide["groups"] if grp["key"] == "thieving" for o in grp["options"]))
+        lettuce = self.row("found-farming", "Lettuce")
+        self.assertEqual(lettuce["cells"]["level"], {"v": 15, "t": "15"})
+
+    def used_in(self, uid, entity):
+        rows = [r for grp in server.api_item_uses(uid)["groups"] for r in grp["rows"]
+                if r["role"] == "consume" and r["activity"] == entity]
+        levels = [server.own_level(r["uid"], entity) for r in rows]
+        return {r["uid"] for r in rows}, min(lv for lv in levels if lv is not None)
+
+    def test_a_used_in_row_reads_what_uses_the_item_up_in_that_skill(self):
+        for key, name, entity in (("used-runecrafting", "Unpowered Orb", "MelvorBase:Runecrafting"),
+                                  ("used-cooking", "Lettuce", "MelvorBase:Cooking")):
+            r = self.row(key, name)
+            things, level = self.used_in(r["thing"]["uid"], entity)
+            self.assertTrue(things, key)
+            self.assertEqual(r["cells"]["uses"]["v"], len(things), key)
+            self.assertEqual(r["cells"]["level"]["v"], level, key)
+        self.assertEqual(self.row("used-cooking", "Lettuce")["cells"]["level"]["v"], 15)
+
+    def test_sells_for_is_the_items_own_sale_value(self):
+        checked = 0
+        for g in self.relation_groups():
+            for r in g["rows"]:
+                sells = self.raw[r["thing"]["uid"]].get("SellsFor") or {}
+                if sells.get("Quantity") is None:
+                    self.assertNotIn("sells-for", r["cells"], (g["key"], r["thing"]["name"]))
+                    continue
+                self.assertEqual(sells["Currency"], "MelvorBase:GoldPieces")
+                self.assertEqual(r["cells"]["sells-for"]["v"], sells["Quantity"], (g["key"], r["thing"]["name"]))
+                checked += 1
+        self.assertGreater(checked, 3000)
+        self.assertEqual(self.row("found-crafting", "Unpowered Orb")["cells"]["sells-for"]["t"], "9")
+        self.assertEqual(self.by_key["found-crafting"]["columns"][-1]["label"], "Sells for (Gold Pieces)")
+
+    def test_an_item_tagged_with_no_source_or_use_there_has_blank_cells(self):
+        # The data's spells belong to Combat, so nothing in Magic uses a rune up.
+        rune = self.row("used-magic", "Air Rune")
+        self.assertEqual(set(rune["cells"]), {"sells-for"})
+        self.assertEqual(rune["picks"]["way"], ["none"])
+        seed = self.row("found-woodcutting", "Lettuce Seed")
+        self.assertEqual(set(seed["cells"]), {"sells-for"})
+        for g in self.relation_groups():
+            count = "sources" if g["family"] == "found" else "uses"
+            blank = [r for r in g["rows"] if count not in r["cells"]]
+            self.assertEqual(g["unmatched"], len(blank), g["key"])
+            for r in blank:   # no figure about the skill without a source or use behind it
+                self.assertEqual(set(r["cells"]) - {"sells-for"}, set(), (g["key"], r["thing"]["name"]))
+        self.assertEqual(self.by_key["used-magic"]["unmatched"], self.by_key["used-magic"]["count"])
+        self.assertEqual(self.by_key["found-crafting"]["unmatched"], 0)
 
 
 if __name__ == "__main__":

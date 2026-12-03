@@ -11,7 +11,7 @@ import Rich from '../../components/Rich.astro';
 import Guild from '../../components/Guild.astro';
 import Overview from '../../components/Overview.astro';
 import GroupTable from '../../components/GroupTable.astro';
-import { boostsCategoryOf, categoryTitle, href, readJson, skills } from '../../lib/data';
+import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skills } from '../../lib/data';
 import { compareOfBoosts } from '../../lib/compare';
 import { num, plural, secs } from '../../lib/format';
 import { skillGuildToc } from '../../lib/guild';
@@ -27,12 +27,25 @@ const GATING = ['Requirements', 'UnlockRequirements', 'AccessRequirements'];
 const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, reqs: u.requirements.filter((r: any) => GATING.includes(r.field)) }));
 const here: any[] = d.progression?.here || [];
 const elsewhere: any[] = d.progression?.elsewhere || [];
-const tables: any[] = d.tables || [];
+// A table marked as a section of its own (the Quests system's quests) is not a skill unlock.
+const tables: any[] = (d.tables || []).filter((t: any) => !t.section);
+const sections: any[] = (d.tables || []).filter((t: any) => t.section);
+// A row names its first products; the rest are counted, with a link to the thing's own page.
+const GIVES = 6;
 const boosts: any = d.boosts || null;
 // The same items as an item category (Boosts <skill>) and as a comparison, one column per kind of bonus.
 const boostsCategory = boosts ? boostsCategoryOf(e.id) : null;
 const boostsCompare = boosts ? compareOfBoosts(e.id) : null;
 const inside = here.length + tables.reduce((n, t) => n + t.rows.length, 0);
+// The rows in three groups (m2db/server.py, api_skill_progression): by level, then the things with
+// no level in the skill, then the things shown only during a quest step. Each keeps the order given.
+const GROUPS = [
+  { key: 'level', title: 'By level', caption: 'What each ' + e.name + ' level unlocks', sort: true },
+  { key: 'no_level', title: 'Not unlocked by level', caption: e.name + ' unlocks with no ' + e.name + ' level', sort: false },
+  { key: 'quest', title: 'Quest content', caption: e.name + ' unlocks shown only during a quest', sort: true },
+];
+const words = (parts: any[]) => parts.map((p) => p.t).join('');
+const groups = GROUPS.map((g) => ({ ...g, rows: here.filter((r) => r.group === g.key) })).filter((g) => g.rows.length);
 const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
 
 const written: any[] = d.overview?.parts || [];
@@ -40,6 +53,7 @@ const toc = [
   written.some((p) => p.key !== 'works') ? { id: 'overview', label: 'Overview' } : null,
   written.some((p) => p.key === 'works') ? { id: 'loops', label: 'Core gameplay loops' } : null,
   unlock.length ? { id: 'unlock', label: 'Unlock' } : null,
+  ...sections.map((t) => ({ id: t.key, label: t.title, count: num(t.rows.length) })),
   inside ? { id: 'skill-unlocks', label: 'Skill unlocks', count: num(inside) } : null,
   elsewhere.length ? { id: 'global-unlocks', label: 'Global unlocks', count: num(elsewhere.length) } : null,
   boosts ? { id: 'items', label: 'Items that boost ' + e.name, count: num(boosts.rows.length) } : null,
@@ -69,47 +83,74 @@ const toc = [
     </Section>
   ) : null}
 
+  {sections.map((t) => (
+    <Section id={t.key} title={t.title} count={num(t.rows.length)}>
+      {t.lead ? <p class="t-label mb-3">{t.lead}</p> : null}
+      <GroupTable table={t} page={20} />
+    </Section>
+  ))}
+
   {inside ? (
     <Section id="skill-unlocks" title="Skill unlocks" count={plural(inside, 'unlock')}>
-      <p class="t-label mb-3">What {e.name} levels unlock inside {e.name}.</p>
+      <p class="t-label mb-3">What unlocks inside {e.name}.</p>
       {tables.map((t) => (
         <div class="mb-6">
           <h3 id={t.key} tabindex="-1" class="t-key mb-2">{t.title}<span class="t-label ml-2">{num(t.rows.length)}</span></h3>
           <GroupTable table={t} page={20} />
         </div>
       ))}
-      {here.length ? (
-      <div data-tools="20">
-        {tables.length ? <h3 class="t-key mb-2">By level<span class="t-label ml-2">{num(here.length)}</span></h3> : null}
+      {groups.map((g) => (
+      <div data-tools="20" class="mb-6">
+        {tables.length || groups.length > 1 ? <h3 class="t-key mb-2">{g.title}<span class="t-label ml-2">{num(g.rows.length)}</span></h3> : null}
         <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
-          <label class="t-label flex flex-col gap-1">Filter these {num(here.length)}
+          {g.sort && g.rows.length > 1 ? (
+            <label class="t-label flex flex-col gap-1">Sort by
+              <select data-sort class="btn tap justify-start">
+                <option value="">Level, lowest first</option>
+                <option value="level:desc">Level, highest first</option>
+                <option value="name:asc">Name</option>
+              </select>
+            </label>
+          ) : null}
+          <label class="t-label flex flex-col gap-1">Filter these {num(g.rows.length)}
             <input type="search" data-filter class="field tap justify-start" />
           </label>
           <p class="t-label" role="status" aria-live="polite" data-status></p>
         </div>
         <table class="dt">
-          <caption class="sr-only">What each {e.name} level unlocks</caption>
-          <thead><tr><th scope="col">Unlocks</th><th scope="col" class="num">Level</th><th scope="col">Gives</th><th scope="col">Uses</th><th scope="col" class="num">XP</th><th scope="col" class="num">Time</th></tr></thead>
+          <caption class="sr-only">{g.caption}</caption>
+          <thead><tr><th scope="col">Unlocks</th><th scope="col">Unlock criteria</th><th scope="col">Gives</th><th scope="col">Uses</th><th scope="col" class="num">XP</th><th scope="col" class="num">Time</th></tr></thead>
           <tbody>
-            {here.map((r) => (
-              <tr data-text={(r.object.name + ' ' + r.products.map((p: any) => p.name).join(' ')).toLowerCase()}>
+            {g.rows.map((r) => (
+              <tr data-text={[r.object.name, ...r.products.map((p: any) => p.name), ...r.criteria.map(words)].join(' ').toLowerCase()}
+                data-sort-level={r.level != null ? String(r.level) : ''} data-sort-name={r.object.name.toLowerCase()}>
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
-                <td data-label="Level" class="md:text-right md:tabular-nums">{r.level != null ? num(r.level) : '—'}</td>
-                <td data-label="Gives" class:list={[!r.products.length && 'blank']}>
-                  {r.products.map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}
-                </td>
-                <td data-label="Uses" class:list={[!r.inputs.length && 'blank']}>
+                <td data-label="Unlock criteria"><ul class="plain">{r.criteria.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul></td>
+                <td data-label="Gives" class:list={[!r.products.length && 'blank']}><div>
+                  {r.products.slice(0, GIVES).map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}
+                  {r.products.length > GIVES ? (
+                    <Fragment>, and {hrefUid(r.object.uid)
+                      ? <a href={hrefUid(r.object.uid)}>{num(r.products.length - GIVES)} more</a>
+                      : <span>{num(r.products.length - GIVES)} more</span>}</Fragment>
+                  ) : null}
+                </div></td>
+                <td data-label="Uses" class:list={[!r.inputs.length && 'blank']}><div>
                   {r.inputs.map((x: any, i: number) => <Fragment>{i ? ', ' : ''}{num(x.quantity)} ×{' '}<Obj of={x.item} /></Fragment>)}
-                </td>
+                </div></td>
                 <td data-label="XP" class:list={['md:text-right md:tabular-nums', r.experience == null && 'blank']}>{r.experience != null ? num(r.experience) : ''}</td>
-                <td data-label="Time" class:list={['md:text-right md:tabular-nums', r.interval == null && 'blank']}>{r.interval != null ? secs(r.interval) : ''}</td>
+                <td data-label="Time" class:list={['md:text-right md:tabular-nums', r.interval == null && !r.phases && 'blank']}>
+                  {r.phases ? r.phases.map((p: any, i: number) => <Fragment>{i ? ', ' : ''}{(i ? p.label.toLowerCase() : p.label) + ' ' + secs(p.ms)}</Fragment>)
+                    : r.interval == null ? ''
+                    : r.interval_max != null ? secs(r.interval) + ' to ' + secs(r.interval_max)
+                    : secs(r.interval)}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
         <button type="button" class="btn tap" data-more data-controls hidden></button>
       </div>
-      ) : null}
+      ))}
     </Section>
   ) : null}
 
@@ -137,7 +178,7 @@ const toc = [
 
   {boosts ? (
     <Section id="items" title={boosts.title} count={plural(boosts.rows.length, 'item')}>
-      <p class="t-label mb-3">Items with a bonus that applies to {e.name}, by where each is used. Only the bonuses to {e.name} are listed.</p>
+      <p class="t-label mb-3">Items with a bonus that applies to {e.name}, by where each is used. Only the bonuses to {e.name} are listed.{boosts.pick ? ' The Boosts column names the combat skills those bonuses name, and "Generic combat boosts" marks a bonus that names none.' : null}</p>
       {boostsCompare ? (
         <p class="mb-1"><a href={href(boostsCompare.path)}>Compare every item here by bonus</a><span class="t-label"> {plural(boostsCompare.count, 'item')}, {plural(boostsCompare.columns.length, 'column')}</span></p>
       ) : null}

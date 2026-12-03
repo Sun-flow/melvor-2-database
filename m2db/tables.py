@@ -1,26 +1,40 @@
-"""Tables of a skill's own things: its prayers, its spells, ...
+"""Tables of a skill's own things: its prayers, its spells, its Thieving distractions, ...
 
 One definition per group, in TABLES. The skill page shows the table under "Skill unlocks", and
 the group's list page (overviews.TYPE_LISTS) shows the same table, so each figure is worked out
-in one place. item_boosts, at the end, gives each skill the table of items with a bonus to it. Every figure is read from the thing's own page data (server.api_object).
+in one place. The Quests system's table of quests (m2db/quests.py) is built here too, in the same
+shape. item_boosts, at the end, gives each skill the table of items with a bonus to it. Every
+figure is read from the thing's own page data (server.api_object).
 
-A group belongs to a skill when each of its things needs a level in that skill. The game's
-data files a prayer under Combat; its Prayer level requirement is what ties it to Prayer.
+A table's basis says how it is tied to its skill and what its first column is:
+    level     each thing needs a level in the skill that owns the table. The game's data files a
+              prayer under Combat; its Prayer level requirement is what ties it to Prayer. The
+              table opens on that level, then every other requirement.
+    criteria  the things are filed under the skill in the game's data (their entity), and the
+              table opens on their unlock criteria, worded as on the skill's by-level table
+              (server.unlock_criteria). With "owner": None the group spans several skills
+              (toolbelt slots): each skill's page shows its own rows, and the list page all of
+              them with a Skill column.
 
 A column is (key, heading, kind):
     level     the level it needs in the skill that owns the table
     needs     every other requirement, a line each
+    criteria  its unlock criteria, a line each
     cost      the currencies it uses up
     uses      the items it uses up
     fact:Key  one of the thing's facts, as the thing's own page words it
     stat:Name one of its combat stats, by the stat's name
     bonuses   the bonuses it gives, a line each
     effects   the effects it applies: the effect, its chance, its trigger and what it sets
+    locations the Thieving locations that list it
+    heists    the Thieving targets that list it as a heist bonus
+    fits      how many items fit its slot type, linking to the slot type's list of them
+    skill     the skill it is filed under (only in a table that spans several skills)
 """
 import json
 import re
 
-from . import boosts, overviews
+from . import boosts, overviews, quests, reverse
 
 TABLES = [
     {"type": "Prayer", "owner": "MelvorBase:Prayer",
@@ -33,6 +47,15 @@ TABLES = [
     {"type": "Imbuement", "owner": "MelvorBase:Magic",
      "columns": [("level", "Level", "level"), ("needs", "Also needs", "needs"), ("element", "Element", "fact:Element"),
                  ("runes", "Runes", "uses"), ("effects", "Effect", "effects")]},
+    {"type": "ThievingDistraction", "owner": "MelvorBase:Thieving", "basis": "criteria",
+     "columns": [("criteria", "Unlock criteria", "criteria"), ("locations", "Locations", "locations"),
+                 ("bonuses", "Bonuses", "bonuses")]},
+    {"type": "ThievingHeistBonus", "owner": "MelvorBase:Thieving", "basis": "criteria",
+     "columns": [("criteria", "Unlock criteria", "criteria"), ("heists", "Heists", "heists"),
+                 ("bonuses", "Bonuses", "bonuses")]},
+    {"type": "ToolbeltSlot", "owner": None, "basis": "criteria",
+     "columns": [("skill", "Skill", "skill"), ("slot_type", "Slot type", "fact:FitsType"),
+                 ("criteria", "Unlock criteria", "criteria"), ("fits", "Items that fit", "fits")]},
 ]
 NUMBERS = ("level", "stat")
 
@@ -50,8 +73,33 @@ def effect_line(e, summary):
     return [head, {"t": "".join(" · " + n for n in notes if n)}]
 
 
+def _srv():
+    from . import server
+    return server
+
+
 def cell(kind, page, owner, summary):
     reqs = page.get("requirements") or []
+    o = page["object"]
+    if kind == "criteria":
+        return {"lines": _srv().unlock_criteria(o["uid"], owner or o["entity"])["lines"]}
+    if kind == "skill":
+        return {"lines": [[{"t": o["entity_name"], "entity": o["entity"]}]]} if o["entity"] else None
+    if kind == "locations":
+        lines = [[_srv().part_obj(l)] for l in page.get("locations") or [] if l["type"] == "ThievingLocation"]
+        return {"lines": lines} if lines else None
+    if kind == "heists":
+        lines = [[_srv().part_obj(t)] for t in _srv().q(f"""SELECT {_srv().SUMMARY} FROM edges e JOIN objects o ON o.uid=e.src_uid
+                     WHERE e.dst_uid=? AND e.rel='HeistBonuses' AND o.type='ThievingRecipe' AND o.in_game=1
+                     GROUP BY o.uid ORDER BY min(e.id)""", o["uid"])]
+        return {"lines": lines} if lines else None
+    if kind == "fits":
+        slot_type = next((r for r in page.get("refs_out") or [] if r["rel"] == "FitsType"), None)
+        items = next((l for l in reverse.contains(slot_type["uid"], "ToolbeltSlotType") if l["key"] == "items"), None) if slot_type else None
+        if not items:
+            return None
+        return {"lines": [[{"t": f"{items['total']:,} item" + ("" if items["total"] == 1 else "s"),
+                            "uid": slot_type["uid"], "hash": "contains-items"}]]}
     own = [r for r in reqs if r["type"] == "Level" and r["entity"] == owner]
     if kind == "level":
         return {"v": max(r["level"] for r in own)} if own else None
@@ -87,32 +135,53 @@ def cell(kind, page, owner, summary):
 
 
 def build(q, api_object, summary, entity_name):
-    """Every table, with its rows in level order. A column no row fills is left out."""
+    """Every table, then the quest table. A level table's rows are in level order; a criteria
+    table's in the order of the game's data, by skill where it spans several. A column no row
+    fills is left out."""
     out = []
     for t in TABLES:
         key, title, noun = overviews.TYPE_LISTS[t["type"]]
+        basis = t.get("basis", "level")
         rows = []
-        for r in q("SELECT uid FROM objects WHERE type=? AND in_game=1", t["type"]):
+        for r in q("SELECT uid, entity FROM objects WHERE type=? AND in_game=1 ORDER BY uid", t["type"]):
             page = api_object(r["uid"])
             cells = {k: cell(kind, page, t["owner"], summary) for k, _, kind in t["columns"]}
-            rows.append({"thing": summary(r["uid"]), "cells": {k: v for k, v in cells.items() if v}})
-        rows.sort(key=lambda r: ((r["cells"].get("level") or {}).get("v", 0), r["thing"]["name"]))
+            rows.append({"thing": summary(r["uid"]), "entity": r["entity"], "cells": {k: v for k, v in cells.items() if v}})
+        if basis == "level":
+            rows.sort(key=lambda r: ((r["cells"].get("level") or {}).get("v", 0), r["thing"]["name"]))
+        elif t["owner"] is None:
+            rows.sort(key=lambda r: r["thing"]["entity_name"] or "")
         out.append({"key": key, "title": title, "noun": noun, "type": t["type"], "owner": t["owner"],
-                    "owner_name": entity_name(t["owner"]), "count": len(rows),
+                    "owner_name": entity_name(t["owner"]), "count": len(rows), "basis": basis,
                     "columns": [{"key": k, "label": label, "kind": kind.split(":")[0], "num": kind.split(":")[0] in NUMBERS}
                                 for k, label, kind in t["columns"] if any(k in r["cells"] for r in rows)],
                     "rows": rows})
+    out.append(quests.table())
     return out
 
 
 def of_skill(tables, eid):
-    return [t for t in tables if t["owner"] == eid]
+    """The tables a skill's page shows: those it owns, and its own rows of a table that spans
+    several skills, without the Skill column."""
+    out = []
+    for t in tables:
+        if t["owner"] == eid:
+            out.append(t)
+        elif t["owner"] is None:
+            rows = [r for r in t["rows"] if r["entity"] == eid]
+            if rows:
+                columns = [c for c in t["columns"] if c["key"] != "skill" and any(c["key"] in r["cells"] for r in rows)]
+                out.append(dict(t, owner=eid, owner_name=rows[0]["thing"]["entity_name"], count=len(rows),
+                                columns=columns, rows=rows))
+    return out
 
 
 def without_own(elsewhere, tables):
-    """A skill's unlocks elsewhere, less the things its own tables already show."""
-    types = {t["type"] for t in tables}
-    return [r for r in elsewhere if r["object"]["type"] not in types]
+    """A skill's unlocks elsewhere, less the things its own tables already show: every thing of
+    a level table's type, and each row of a criteria table."""
+    types = {t["type"] for t in tables if t.get("basis", "level") == "level"}
+    uids = {r["thing"]["uid"] for t in tables if t.get("basis", "level") != "level" for r in t["rows"]}
+    return [r for r in elsewhere if r["object"]["type"] not in types and r["object"]["uid"] not in uids]
 
 
 # --- Items that boost a skill ------------------------------------------------------------------
@@ -161,13 +230,35 @@ def item_boosts(q, summary, entity_name, item_guide):
                      for m in item["rows"]]
             cells = {"slot": slot_cell(q, summary, item),
                      "bonuses": {"lines": lines}, "sources": {"lines": source_lines(item_guide(uid))}}
-            rows.append({"thing": summary(uid), "cells": cells})
+            row = {"thing": summary(uid), "cells": cells}
+            if eid == boosts.COMBAT:
+                groups = boosts.groups_of(item)
+                cells["skills"] = {"lines": [[{"t": entity_name(g), "entity": g}] if g else [{"t": boosts.GENERIC}]
+                                             for g in groups]}
+                row["kind"] = [group_key(g) for g in groups]
+            rows.append(row)
         rows.sort(key=lambda r: (r["cells"]["slot"]["text"], r["thing"]["name"]))
         name = entity_name(eid)
-        out[eid] = {"key": "items", "title": "Items that boost " + name, "noun": "Item", "type": "Item", "owner": eid,
-                    "owner_name": name, "count": len(rows),
-                    "columns": [{"key": "slot", "label": "Used as", "kind": "fact", "num": False},
-                                {"key": "bonuses", "label": "Bonuses to " + name, "kind": "bonuses", "num": False},
-                                {"key": "sources", "label": "Sources", "kind": "sources", "num": False}],
-                    "rows": rows}
+        columns = [{"key": "slot", "label": "Used as", "kind": "fact", "num": False},
+                   {"key": "bonuses", "label": "Bonuses to " + name, "kind": "bonuses", "num": False},
+                   {"key": "sources", "label": "Sources", "kind": "sources", "num": False}]
+        table = {"key": "items", "title": "Items that boost " + name, "noun": "Item", "type": "Item", "owner": eid,
+                 "owner_name": name, "count": len(rows), "columns": columns, "rows": rows}
+        if eid == boosts.COMBAT:
+            # Which combat skill each item's bonuses name, or none: a column, and a "Show only" list.
+            columns.insert(1, {"key": "skills", "label": "Boosts", "kind": "fact", "num": False})
+            counts = {}
+            for r in rows:
+                for k in r["kind"]:
+                    counts[k] = counts.get(k, 0) + 1
+            table["pick"] = {"label": "Show only", "all": "Every item",
+                             "options": [{"value": group_key(g), "label": entity_name(g) if g else boosts.GENERIC,
+                                          "count": counts[group_key(g)]}
+                                         for g in list(boosts.COMBAT_SKILLS) + [None] if counts.get(group_key(g))]}
+        out[eid] = table
     return out
+
+
+def group_key(skill):
+    """The "Show only" value of a combat skill's group on Combat's table, or of the generic group."""
+    return skill.split(":")[-1].lower() if skill else "generic"

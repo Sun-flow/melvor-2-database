@@ -21,10 +21,22 @@ Done: the compare tool has a "Boosts by skill" family, one comparison per skill 
 (`m2db/compare.py`, `boost_groups`): a row per item, the slot or use, then a column per kind
 of bonus, named as the Bonuses pages name it. The skill page and the Boosts category link to it.
 
-Still to do:
+Done: the compare tool has "Found in by skill" and "Used in by skill" families, one comparison
+per Found in or Used in category, holding its items (`m2db/compare.py`, `relation_groups`): what
+each item sells for, and the lowest level, the number of sources (or uses) and, for chance-based
+sources, the best chance in that skill or system, read from the item's own page. An item tagged
+with a skill that none of its sources or uses belongs to keeps blank cells, and the comparison
+says how many such items it has. Each Found in and Used in category links to its comparison.
 
-- **Compare by the other two relations.** The compare tool covers Boosts only. Found in and
-  Used in have no comparison: they hold items of every kind, with no figure in common.
+Done: the combat skills have items too. The game aims every combat bonus at Combat; a bonus
+also counts for the combat skill its own data names (`m2db/boosts.py`, `names_of`): the level it
+raises (CombatLevel), the style it is for (CombatStyle; Melee counts for Attack and Strength), a
+combat stat whose id names Ranged or Magic, the MagicSpells or Prayer part of Combat, or a
+MagicSpell or Prayer stats_type (which brings in the seven Prayer Point cost bonuses that name no
+entity). Attack, Strength, Defence, Ranged, Magic and Prayer get the table, the Boosts category
+and the comparison; Hitpoints has no items. Combat holds every item once with all its combat
+bonuses, a Boosts column naming the combat skills those bonuses name or "Generic combat boosts",
+and a "Show only" list by those groups.
 
 Sourcing: each tag comes from the game's own data. A bonus names the skill it applies to, a
 recipe names the skill that makes its product, and a recipe's costs name what the skill uses up.
@@ -34,3 +46,27 @@ recipe names the skill that makes its product, and a recipe's costs name what th
 Prayer and Magic have tables of their own things under "Skill unlocks" (`m2db/tables.py`). The
 skilling skills show one long by-level table instead: Smithing has 208 rows, and Farming mixes
 recipes with plots. Sorting and display for these needs its own design. Brainstorm first.
+
+Done: the by-level table's level column is "Unlock criteria" (`m2db/server.py`, `unlock_criteria`):
+the skill's level first, then every other gating condition joined by "and" / "or" as the data
+flags them, a Farming plot's one-time payment, a parent's conditions ("Through Mill Farm: ..."),
+and the quest step it is shown during. Rows sit in three groups: by level, "Not unlocked by level"
+and "Quest content".
+
+Done: a quest table (`m2db/quests.py`), on the Quests system page and the quests list page: a row
+per in-game quest in the order of the Quests system's own list, with its category, unlock
+criteria, rewards, what it gates during the quest and after it, and the characters who speak in
+it. Each quest's page lists what it gates, a list per step (with the step's journal text) and one
+for after the quest, each thing with its unlock criteria. The quest-content rows on skill pages
+link to their quest through the criteria line.
+
+Done: tables that open on unlock criteria instead of a level (`m2db/tables.py`, basis
+"criteria"), each on its list page too: Thieving distractions (criteria, locations, bonuses) and
+heist bonuses (criteria, heists, bonuses) on the Thieving page, and toolbelt slots (slot type,
+criteria, how many items fit) on each skill's page, all 175 on one list page with a Skill column.
+A Thieving location's distractions, a target's heist bonuses and a slot type's slots show the same
+rows. A distraction gated by another skill's level stays in that skill's Global unlocks.
+
+Left: what a Hunting journal level means is not known from the data; the quests' visual-only conditions (the levels and
+techniques a quest's page could list as "The game says you need") are not loaded, so only their
+free text is shown.
