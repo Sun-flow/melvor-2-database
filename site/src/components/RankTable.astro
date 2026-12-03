@@ -1,0 +1,60 @@
+---
+// A table drawn from a description of its columns (lib/table-spec.ts): the row's name, numbers,
+// text, and bars that draw a number column. The rank in the first cell is a CSS counter, so it
+// follows sorting and filtering.
+import Pic from './Pic.astro';
+import Meter from './Meter.astro';
+import { num } from '../lib/format';
+import { barNote, barScale, share, type ColumnSpec, type RowSpec } from '../lib/table-spec';
+
+interface Props { caption: string; columns: ColumnSpec[]; rows: RowSpec[]; filterFrom?: number }
+const { caption, columns, rows, filterFrom = 15 } = Astro.props;
+const scales = new Map(columns.filter((c) => c.kind === 'bar').map((c) => [c.key, barScale(rows, c)]));
+const note = barNote(columns);
+const text = (r: RowSpec) => [r.name, r.note, ...Object.values(r.values)].filter((v) => v != null).join(' ').toLowerCase();
+const cell = (r: RowSpec, c: ColumnSpec) => r.values[c.kind === 'bar' ? c.of ?? '' : c.key];
+---
+<div data-tools={rows.length}>
+  {rows.length >= filterFrom ? (
+    <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
+      <label class="t-label flex flex-col gap-1">Filter these {num(rows.length)}
+        <input type="search" data-filter class="field tap justify-start" />
+      </label>
+      <p class="t-label" role="status" aria-live="polite" data-status></p>
+    </div>
+  ) : null}
+  <table class="dt rank-table">
+    <caption class="sr-only">{caption}</caption>
+    <thead>
+      <tr>
+        {columns.map((c) => <th scope="col" class:list={[c.kind === 'number' && 'num', c.kind === 'bar' && 'bar-col']}>{c.label}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr data-text={text(r)}>
+          {columns.map((c) => c.kind === 'thing' ? (
+            <td class="lead" data-label={c.label}>
+              <span class="lead-name">
+                {r.image ? <Pic image={r.image} size={24} class="pic-inline" /> : null}
+                {r.to ? <a href={r.to}>{r.name}</a> : <span>{r.name}</span>}
+              </span>
+              {r.note ? <span class="lead-note">{r.note}</span> : null}
+            </td>
+          ) : c.kind === 'bar' ? (
+            <td data-label={c.label} class:list={['bar-col', cell(r, c) == null && 'blank']}>
+              <Meter share={share(cell(r, c), scales.get(c.key) ?? 0)} />
+            </td>
+          ) : c.kind === 'number' ? (
+            <td data-label={c.label} class:list={['md:text-right md:tabular-nums figure', cell(r, c) == null && 'blank']}>
+              {cell(r, c) == null ? null : num(cell(r, c) as number)}
+            </td>
+          ) : (
+            <td data-label={c.label} class:list={[cell(r, c) == null && 'blank']}>{cell(r, c)}</td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  {note ? <p class="t-label mt-1">{note}</p> : null}
+</div>

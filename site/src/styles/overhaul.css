@@ -1,0 +1,175 @@
+/* Frontend overhaul: a test build of a new design, loaded on top of global.css (astro.config.mjs).
+   Near-black and flat; monospace throughout; tables whose rows are separate bordered strips, with
+   small upper-case column labels, a muted rank, a bar column and right-aligned figures; headings
+   that read "Title. Short note." Same colour roles as global.css (tenet 11), new values. */
+
+/* Colour roles. Unlayered, like global.css's, and later, so these win. */
+:root {
+  --page: #0b0b0b;
+  --surface: #161616;      /* a table row, a card, a panel */
+  --thead: #202020;        /* raised: a row under the pointer, the pressed half of a switch */
+  --hover: #202020;
+  --heading: #f4f4f4;
+  --body: #d4d4d4;
+  --muted: #8f8f8f;        /* 5.3:1 on a row, 4.8:1 on a raised row */
+  --divider: #272727;
+  --edge: #3d3d3d;         /* a row's edge under the pointer */
+  --control: #6e6e6e;      /* 3.4:1 against a row */
+  --link: #93a8ff;
+  --link-bg: rgba(147, 168, 255, 0.12);
+  --focus: #93a8ff;
+  --bar: #6f8cff;
+  --track: #262626;
+  --tick: #3a3a3a;
+  --warn: #e0b052;
+  --warn-bg: rgba(224, 176, 82, 0.1);
+  --bad: #ec8b78;
+  --bad-bg: rgba(236, 139, 120, 0.1);
+  --good: #5fc27e;
+  --ov-font: "Cascadia Mono", "JetBrains Mono", ui-monospace, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+}
+:root.light {
+  --page: #f6f6f5;
+  --surface: #ffffff;
+  --thead: #efefee;
+  --hover: #f3f3f2;
+  --heading: #0e0e0e;
+  --body: #262626;
+  --muted: #646464;
+  --divider: #e1e1df;
+  --edge: #bdbdbb;
+  --control: #8a8a88;
+  --link: #2f52d6;
+  --link-bg: rgba(47, 82, 214, 0.09);
+  --focus: #2f52d6;
+  --bar: #4a6cf0;
+  --track: #e9e9e7;
+  --tick: #d0d0ce;
+  --warn: #8a5f0a;
+  --warn-bg: rgba(190, 140, 30, 0.12);
+  --bad: #a8402c;
+  --bad-bg: rgba(190, 80, 60, 0.09);
+  --good: #2f6b3d;
+}
+
+body { font-family: var(--ov-font); font-feature-settings: "calt" 0; }
+
+/* A heading's count or note follows the title as a second, muted sentence: "Skills. 23". The
+   count spans carry ml-2 from the classic markup; unlayered, this wins over that utility. */
+.t-title > span.t-label, .t-section > span.t-label { margin-left: 0; font-size: inherit; font-weight: 400; color: var(--muted); }
+.t-title > span.t-label::before, .t-section > span.t-label::before { content: ". "; color: var(--heading); }
+
+/* Header: flat on the page colour, a hairline under it. Unlayered to win over its bg-surface utility. */
+header.bg-surface { background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(6px); }
+
+@layer components {
+  /* Text styles: same five roles, set in mono and a touch tighter. */
+  .t-title { font-size: 1.6rem; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; }
+  .t-section { font-size: 1.3rem; line-height: 1.25; font-weight: 500; letter-spacing: -0.015em; border-bottom: 0; padding-bottom: 0; }
+  .t-label { font-size: 0.8125rem; }
+  .t-key { font-size: 1rem; font-weight: 600; }
+  .t-body { font-size: 0.9375rem; line-height: 1.55; }
+  @media (min-width: 48rem) {
+    .t-title { font-size: 2rem; }
+    .t-section { font-size: 1.45rem; }
+    .t-body { font-size: 0.875rem; }
+  }
+  section[aria-labelledby] { margin-top: 3rem; }
+  section[aria-labelledby] > h2.t-section { margin-bottom: 1.25rem; }
+
+  /* The label on this build, beside the site's name */
+  .build-badge { display: inline-flex; align-items: center; padding: 0.15rem 0.45rem; border: 1px solid var(--bar); color: var(--bar);
+    font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; border-radius: 2px; }
+
+  /* Header links */
+  .nav-link { color: var(--muted); border-radius: 2px; font-size: 0.8125rem; }
+  .nav-link:hover { color: var(--heading); background: var(--thead); }
+  .nav-link[aria-current="page"] { color: var(--heading); background: var(--thead); box-shadow: inset 0 -2px 0 var(--bar); }
+
+  /* The page sits between two hairlines on wide screens */
+  @media (min-width: 64rem) {
+    .frame { border-left: 1px solid var(--divider); border-right: 1px solid var(--divider); padding-left: 2rem; padding-right: 2rem; padding-top: 2rem; }
+  }
+
+  /* Controls: square, quiet, a hairline edge */
+  .btn, .field { border-radius: 2px; border-color: var(--divider); background: var(--surface); font-size: 0.8125rem; }
+  .btn { border-color: var(--control); }
+  .btn:hover { border-color: var(--heading); color: var(--heading); }
+  .field { background: var(--page); border-color: var(--control); }
+  .field:focus { border-color: var(--bar); outline: none; box-shadow: 0 0 0 1px var(--bar); }
+  select.btn { appearance: none; padding-right: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238f8f8f' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.7rem center; }
+  .switch { border-color: var(--divider); border-radius: 2px; background: var(--surface); padding: 2px; gap: 2px; }
+  .switch button, .switch a { border-radius: 2px; font-size: 0.8125rem; }
+  .switch button + button, .switch a + a { border-left: 0; }
+  .switch button[aria-pressed="true"], .switch a[aria-current="page"] { background: var(--thead); color: var(--heading); font-weight: 400; box-shadow: inset 0 0 0 1px var(--edge); }
+
+  .card, .entry, details.fold, .pagehead-pic { border-radius: 3px; border-color: var(--divider); }
+  .entry:hover { border-color: var(--edge); background: var(--thead); }
+  .entry b { color: var(--heading); }
+  .answer { border-left-color: var(--bar); }
+  .tag { border-radius: 2px; border-color: var(--divider); font-size: 0.8125rem; }
+  .tag:hover { border-color: var(--edge); color: var(--heading); background: var(--thead); }
+  .flag { border-radius: 2px; font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .results { border-radius: 3px; border-color: var(--edge); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+  .results a { font-size: 0.8125rem; }
+
+  /* Contents list: the place being read gets the bar colour down its edge */
+  #toc { border-radius: 3px; }
+  #toc summary { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.6875rem; }
+  .toc-link { font-size: 0.8125rem; border-radius: 0 2px 2px 0; }
+  .toc-link.toc-sub { font-size: 0.75rem; }
+  .toc-link[aria-current] { border-left-color: var(--bar); color: var(--heading); background: var(--thead); font-weight: 400; }
+
+  /* Bars: a flat track with a flat fill. Linear; a share above zero always shows (tenet 21). */
+  .meter { display: inline-block; position: relative; flex: 1 1 auto; width: 100%; min-width: 3rem; max-width: 14rem; height: 0.5rem;
+    background: var(--track); border-radius: 1px; overflow: hidden; vertical-align: middle; }
+  .meter-fill { display: block; height: 100%; background: var(--bar); }
+  .meter-fill.nonzero { min-width: 2px; }
+  .meter-chance { width: 5.5rem; flex: none; min-width: 0; }
+  .figure-bar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.75rem; width: 100%; }
+  .figure-bar .meter { max-width: 8rem; }
+  .figure-bar > span:last-child { min-width: 3ch; text-align: right; }
+
+  /* Data tables. A phone keeps the stacked cards; from 768px every row is its own strip. */
+  .dt tbody tr { border-radius: 3px; background: var(--surface); }
+  .dt tbody { counter-reset: rank; }
+  .dt tbody tr:not([hidden]) { counter-increment: rank; }
+  /* The rank: a muted, zero-padded number before the first cell. It is a counter, so it follows
+     the reader's sort and filter. */
+  .dt td.lead::before { content: counter(rank, decimal-leading-zero); position: absolute; left: 0; top: 0.55rem;
+    color: var(--muted); font-size: 0.75rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+  /* The rank has a slot of its own, so a long name wraps clear of it. */
+  .dt td.lead { position: relative; color: var(--heading); padding-left: 2.5rem; }
+  .dt td.lead a, .rank-table td.lead a { color: var(--heading); font-weight: 600; }
+  .dt td.lead a:hover { color: var(--link); }
+  .lead-name { display: inline; }
+  .lead-note { display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
+  .rank-table td.figure { font-weight: 600; color: var(--heading); }
+
+  @media (min-width: 48rem) {
+    .dt { border-collapse: separate; border-spacing: 0 0.375rem; margin-top: -0.375rem; }
+    .dt th { padding: 0.5rem 1rem 0.15rem; border-bottom: 0; font-size: 0.6875rem; font-weight: 400; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+    .dt:has(td.lead) thead th:first-child::before { content: "#"; display: inline-block; min-width: 2.5rem; }
+    .dt td, .dt td.blank, .dt td:empty { padding: 0.8rem 1rem; vertical-align: middle;
+      background: var(--surface); border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
+    .dt td:first-child { border-left: 1px solid var(--divider); border-radius: 3px 0 0 3px; }
+    .dt td:last-child,
+    body:not(.view-data) .dt td:has(+ td[data-view="data"]:last-child) { border-right: 1px solid var(--divider); border-radius: 0 3px 3px 0; }
+    .dt tbody tr:hover { background: none; }
+    .dt tbody tr:hover > td { background: var(--hover); border-color: var(--edge); }
+    .dt tbody tr:focus-within > td { border-color: var(--edge); }
+    .dt td.lead::before { left: 1rem; top: 50%; transform: translateY(-50%); }
+    .dt td.lead { padding: 0.8rem 1rem 0.8rem 3.5rem; vertical-align: middle; background: var(--surface);
+      border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
+    .rank-table td.lead { min-width: 15rem; }
+    .rank-table th.bar-col, .rank-table td.bar-col { width: 55%; }
+    .rank-table td.figure { width: 7rem; }
+    .lead-note { font-size: 0.75rem; }
+  }
+
+  /* Facts and stat blocks: upper-case labels, figures in the heading colour */
+  .fact-grid dt, .stat-heading { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.6875rem; }
+  .stat-heading::before, .stat-heading::after { border-top-color: var(--divider); }
+}
