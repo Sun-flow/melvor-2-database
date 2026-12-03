@@ -1159,7 +1159,8 @@ class Loader:
             to = eff(obj_uid)
             if not to:
                 continue
-            for frm in produced.get(item_uid, ()):
+            # By the skill's name, as the skill list orders skills (a set has no order of its own).
+            for frm in sorted(produced.get(item_uid, ()), key=lambda e: ((self.entities.get(e) or {}).get("name") or e, e)):
                 k = (frm, to, item_uid, obj_uid)
                 if k not in seen:
                     seen.add(k)

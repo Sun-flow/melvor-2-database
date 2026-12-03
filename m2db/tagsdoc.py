@@ -151,10 +151,6 @@ MISFITS = """\
 - `categories.build` runs inside the tags build before the tags are written, so its Boosts
   family is empty there. `in_category` leaves that family out, so nothing depends on it.
 - One `currency_amounts` row has role `reference`; it is not tagged.
-- Two builds of the same game data list `skill_links` in different orders unless Python's string
-  hashing is fixed (`PYTHONHASHSEED=0`), because the build reads a set of strings. That reorders
-  the "links in" and "links out" lists on skill pages from build to build. `m2db.exportdiff`
-  comparisons need builds made with the same seed.
 """
 
 

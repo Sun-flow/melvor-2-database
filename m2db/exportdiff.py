@@ -9,9 +9,9 @@ paths at which they differ. Exits 0 when nothing was removed or changed (new fil
 1 otherwise. Take BEFORE with `python -m m2db.export --out <folder>` before the change.
 
 The time the database was built (meta.json's meta.built_at) changes with every build, so it is
-left out unless --keep-build-time is given. Two builds of the same code give the same export only
-when Python's string hashing is fixed (PYTHONHASHSEED=0): m2db.build lists some derived rows
-(skill_links) in the order of a set of strings, which otherwise changes from run to run.
+left out unless --keep-build-time is given. Two builds of the same code give the same export,
+whatever Python's string hashing (tests/test_determinism.py checks the database; its docstring
+gives the commands that check the export).
 """
 from __future__ import annotations
 

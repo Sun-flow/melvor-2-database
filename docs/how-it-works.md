@@ -290,7 +290,9 @@ Details:
   "gates a bonus that applies here".
 - `to_entity` is empty when the object has no effective entity (765 rows).
 - A `modifier` link is made only when both ends are known entities.
-- `item_flow` is recorded once per (from, to, item, spending object).
+- `item_flow` is recorded once per (from, to, item, spending object). Where several entities
+  produce the item, their rows are written in order of the entity's name, as the skill list
+  orders skills, so every build lists them the same way.
 - Links from an entity to itself are kept (3,513 rows). The skill graph leaves them
   out.
 
