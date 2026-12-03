@@ -60,7 +60,7 @@ SRC_KEYS = {"objects": "uid", "items": "object_uid", "entity_members": "rowid"}
 GATING_FIELDS = ("Requirements", "UnlockRequirements", "AccessRequirements")
 DISPLAY_FIELDS = ("DisplayRequirements",)
 REQUIREMENT_PREFIX = {"unlocked_by": ("Unlocked by", "Unlocks", "a field that gates the thing: " + ", ".join(GATING_FIELDS)),
-                      "shown_when": ("Shown after", "Shows", "DisplayRequirements: when the thing is shown"),
+                      "shown_when": ("Shown when", "Shows", "DisplayRequirements: when the thing is shown"),
                       "feature_needs": ("Feature needs", "Needed for a feature of",
                                         "any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, "
                                         "TraplessRequirements, SecondaryRequirements, HighlightRequirements, "

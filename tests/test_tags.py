@@ -3,7 +3,9 @@ import collections
 import os
 import unittest
 
-from m2db import boosts, categories, server, tags
+import json
+
+from m2db import boosts, categories, server, tables, tags, views
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "data", "melvor2.db")
@@ -144,6 +146,47 @@ class TagsTest(unittest.TestCase):
         self.assertTrue(self.has(pack, "unlocked_by.guild_rank", target_uid=rank))
         self.assertTrue(self.has(self.uid("Golbin", "Enemy"), "produces.monster_drop", target_uid=self.uid("Bone", "Item")))
         self.assertTrue(self.has(self.uid("Air Strike", "MagicSpell"), "parent.book", target_uid=self.uid("Standard Spells", "SpellBook")))
+
+
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class BoostsDefinitionTest(unittest.TestCase):
+    """The pilot: views.BOOSTS reads its members from the boosts tags, for three outputs."""
+
+    @classmethod
+    def setUpClass(cls):
+        server.DB_PATH = DB.replace(os.sep, "/")
+
+    def test_the_definition_is_plain_data(self):
+        self.assertEqual(json.loads(json.dumps(views.BOOSTS)), views.BOOSTS)
+        for c in views.BOOSTS["columns"] + views.BOOSTS["compare"]["columns"]:
+            self.assertIn(c["builder"], views.BUILDERS)
+
+    def test_members_are_the_rule_s_items_with_the_groups_from_the_tags(self):
+        members = views.members(server.q, views.BOOSTS)
+        rule = boosts.by_entity(server.q)
+        self.assertEqual({e: list(items) for e, items in members.items()}, {e: list(items) for e, items in rule.items()})
+        for uid, item in members[boosts.COMBAT].items():
+            self.assertEqual(item["groups"], boosts.groups_of(rule[boosts.COMBAT][uid]))
+
+    def test_the_three_outputs_follow_the_tags_not_the_rule(self):
+        # Hide one boosts tag: the item leaves the skill table, the category and the comparison.
+        first = server.q1("SELECT id, uid, target_entity FROM tags WHERE rel='boosts' AND target_entity='MelvorBase:Herblore' ORDER BY id")
+
+        def without(sql, *args):   # server.q, less the hidden tag
+            if "FROM tags" not in sql:
+                return server.q(sql, *args)
+            rows = server.q(sql.replace("SELECT uid,", "SELECT id, uid,", 1), *args)
+            return [r for r in rows if r["id"] != first["id"]]
+
+        table = tables.item_boosts(without, server.summary, server.entity_name, lambda uid: None)["MelvorBase:Herblore"]
+        self.assertNotIn(first["uid"], [r["thing"]["uid"] for r in table["rows"]])
+        cat = next(c for c in categories.build(without)["categories"] if c["family"] == "boosts" and c["skill"] == "MelvorBase:Herblore")
+        self.assertNotIn(first["uid"], [i["uid"] for i in cat["items"]])
+        from m2db import compare
+        group = next(g for g in compare.boost_groups(without) if g["skill"] == "MelvorBase:Herblore")
+        self.assertNotIn(first["uid"], [r["thing"]["uid"] for r in group["rows"]])
+        full = tables.item_boosts(server.q, server.summary, server.entity_name, lambda uid: None)["MelvorBase:Herblore"]
+        self.assertIn(first["uid"], [r["thing"]["uid"] for r in full["rows"]])
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ A column is (key, heading, kind):
 import json
 import re
 
-from . import boosts, overviews, quests, reverse
+from . import boosts, overviews, quests, reverse, views
 
 TABLES = [
     {"type": "Prayer", "owner": "MelvorBase:Prayer",
@@ -187,7 +187,8 @@ def without_own(elsewhere, tables):
 # --- Items that boost a skill ------------------------------------------------------------------
 # An item's bonus names the skill or system it applies to (modifiers.target_entity), and sits
 # under one of the item's capabilities: a toolbelt slot, an equipment slot, food, a trap...
-# Which items those are is boosts.by_entity, shared with the Boosts categories and comparisons.
+# Which items those are is the boosts tags (written by boosts.by_entity), read through
+# views.BOOSTS, the definition shared with the Boosts categories and comparisons.
 CAPABILITY = re.compile(r"Capabilities\['MelvorBase:(\w+)'\]")
 SLOT_FIELD = {"Toolbelt": "FitsInSlot", "Equipment": "Type"}
 CAPABILITY_WORDS = {"Food": "Food", "HuntingTrap": "Hunting trap", "Compost": "Compost", "FishingBait": "Fishing bait"}
@@ -205,13 +206,19 @@ def used_as(q, summary, raw, capability):
     return {"text": CAPABILITY_WORDS.get(capability) or re.sub(r"(?<=[a-z])(?=[A-Z])", " ", capability).capitalize()}
 
 
-def source_lines(guide):
+def source_lines(guide, limit=SOURCE_LINES):
     """How the item is got, a line per way; "Unknown" when the game's data names no way."""
     if not guide or guide.get("unknown"):
         return [[{"t": "Unknown"}]]
     lines = [h.get("parts") or [{"t": h["text"]}] for h in guide["headline"]]
-    more = len(lines) - SOURCE_LINES
-    return lines[:SOURCE_LINES] + ([[{"t": "and %d more" % more}]] if more > 0 else [])
+    more = len(lines) - limit
+    return lines[:limit] + ([[{"t": "and %d more" % more}]] if more > 0 else [])
+
+
+def bonus_lines(item):
+    """An item's bonus rows (from boosts.by_entity) as lines of sentence parts."""
+    return [json.loads(m["description_parts"]) if m["description_parts"] else [{"t": m["description"]}]
+            for m in item["rows"]]
 
 
 def slot_cell(q, summary, item):
@@ -221,42 +228,47 @@ def slot_cell(q, summary, item):
 
 
 def item_boosts(q, summary, entity_name, item_guide):
-    """For each skill or system, the table of items with a bonus that applies to it."""
+    """For each skill or system, the table of items with a bonus that applies to it: the rows,
+    columns, order and "Show only" list of views.BOOSTS, its members read from the tags."""
+    d = views.BOOSTS
+    ctx = views.Context(q, summary=summary, entity_name=entity_name, item_guide=item_guide)
     out = {}
-    for eid, items in boosts.by_entity(q).items():
+    for eid, items in views.members(q, d).items():
+        name = entity_name(eid)
+        cols = views.columns_for(d["columns"], eid)
         rows = []
         for uid, item in items.items():
-            lines = [json.loads(m["description_parts"]) if m["description_parts"] else [{"t": m["description"]}]
-                     for m in item["rows"]]
-            cells = {"slot": slot_cell(q, summary, item),
-                     "bonuses": {"lines": lines}, "sources": {"lines": source_lines(item_guide(uid))}}
+            cells = {c["key"]: boost_cell(c, views.value(c, ctx, eid, uid, item), entity_name) for c in cols}
             row = {"thing": summary(uid), "cells": cells}
-            if eid == boosts.COMBAT:
-                groups = boosts.groups_of(item)
-                cells["skills"] = {"lines": [[{"t": entity_name(g), "entity": g}] if g else [{"t": boosts.GENERIC}]
-                                             for g in groups]}
-                row["kind"] = [group_key(g) for g in groups]
+            if d["pick"]["column"] in cells:
+                row["kind"] = [group_key(g) for g in item["groups"]]
             rows.append(row)
-        rows.sort(key=lambda r: (r["cells"]["slot"]["text"], r["thing"]["name"]))
-        name = entity_name(eid)
-        columns = [{"key": "slot", "label": "Used as", "kind": "fact", "num": False},
-                   {"key": "bonuses", "label": "Bonuses to " + name, "kind": "bonuses", "num": False},
-                   {"key": "sources", "label": "Sources", "kind": "sources", "num": False}]
+        rows.sort(key=lambda r: tuple(r["cells"][k]["text"] if k != "name" else r["thing"]["name"] for k in d["sort"]))
+        columns = [{"key": c["key"], "label": c["label"].format(name=name), "kind": c["kind"], "num": False} for c in cols]
         table = {"key": "items", "title": "Items that boost " + name, "noun": "Item", "type": "Item", "owner": eid,
                  "owner_name": name, "count": len(rows), "columns": columns, "rows": rows}
-        if eid == boosts.COMBAT:
+        pick = d["pick"]
+        if any(c["key"] == pick["column"] for c in cols):
             # Which combat skill each item's bonuses name, or none: a column, and a "Show only" list.
-            columns.insert(1, {"key": "skills", "label": "Boosts", "kind": "fact", "num": False})
             counts = {}
             for r in rows:
                 for k in r["kind"]:
                     counts[k] = counts.get(k, 0) + 1
-            table["pick"] = {"label": "Show only", "all": "Every item",
+            table["pick"] = {"label": pick["label"], "all": pick["all"],
                              "options": [{"value": group_key(g), "label": entity_name(g) if g else boosts.GENERIC,
                                           "count": counts[group_key(g)]}
                                          for g in list(boosts.COMBAT_SKILLS) + [None] if counts.get(group_key(g))]}
         out[eid] = table
     return out
+
+
+def boost_cell(column, value, entity_name):
+    """A builder's value as the skill page's table cell."""
+    if column["builder"] == "combat_groups":
+        return {"lines": [[{"t": entity_name(g), "entity": g}] if g else [{"t": boosts.GENERIC}] for g in value]}
+    if column["kind"] in ("bonuses", "sources"):
+        return {"lines": value}
+    return value
 
 
 def group_key(skill):

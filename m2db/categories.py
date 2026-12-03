@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import boosts, combat, kinds
+from . import combat, kinds, views
 
 # The families, in page order: key, label, what the family is.
 FAMILIES = [
@@ -220,8 +220,8 @@ def build(q):
                 description=f"Hunting traps of the {kind['name']} type.", thing=kind if kind.get("uid") else None)
 
     # Boosts: the items with a bonus that names a skill or system. The same rows as the skill
-    # page's "Items that boost" table (boosts.by_entity).
-    for eid, boosting in boosts.by_entity(q).items():
+    # page's "Items that boost" table: the members of views.BOOSTS, read from the boosts tags.
+    for eid, boosting in views.members(q, views.BOOSTS).items():
         name = skill_names.get(eid) or eid.split(":")[-1]
         cat = g.add("boosts", eid.split(":")[-1], name, f"Items with a bonus to {name}.",
                     "the item has a bonus that names this skill or system", skill=eid, skill_name=name)

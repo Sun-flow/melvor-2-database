@@ -13,6 +13,8 @@ Counts on this page are from the game build read on 2026-11-29.
 | `m2db/pck.py` | Finds the game install and reads one file out of the game executable. |
 | `m2db/build.py` | Loads that file into SQLite. `SCHEMA` holds every table and view; `Loader` holds the rules. |
 | `m2db/tags.py` | Writes the `relations` and `tags` tables at the end of the build: which things belong to which group, list or target, with where each row was read from. See [the tags table](tags.md). |
+| `m2db/views.py` | Page definitions over the tags (the first: `BOOSTS`) and the column builders they name. |
+| `m2db/tagsdoc.py` | Writes `docs/tags.md` from the `relations` table and `views.BOOSTS`. |
 | `m2db/labels.py` | Plain-language labels and the glossary. The explorer's own wording, no game facts. |
 | `m2db/termmap.py` | Writes `docs/term-map.md` from the labels and the requirement phrases. |
 | `m2db/server.py` | Read-only HTTP server: the JSON API and the static files. |
