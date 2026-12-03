@@ -82,15 +82,27 @@ def export_index(out, pictures):
     return rows
 
 
-def export_object(out, row, item_categories):
+def cached(fn):
+    """fn with each answer kept: an item's sources and uses are asked for by the comparisons,
+    the skill pages' boost tables and the item's own page, and are the same each time."""
+    seen = {}
+
+    def get(uid):
+        if uid not in seen:
+            seen[uid] = fn(uid)
+        return seen[uid]
+    return get
+
+
+def export_object(out, row, item_categories, guide=server.api_item_guide, uses=server.api_item_uses):
     uid = row["uid"]
     page = server.api_object(uid)
     page["path"] = row["path"]
     if row["type"] == "Item":
         page["categories"] = item_categories.get(uid, [])
     if row["type"] == "Item":
-        page["guide"] = server.api_item_guide(uid)
-        page["uses"] = server.api_item_uses(uid)
+        page["guide"] = guide(uid)
+        page["uses"] = uses(uid)
         page["tree"] = server.item_tree(uid, TREE_DEPTH)
     write(out, f"object/{uid}.json", page)
 
@@ -137,11 +149,12 @@ def main(argv=None):
     groups = server.api_categories({})
     write(args.out, "categories.json", groups)
     item_categories = categories.of_items(groups)
-    write(args.out, "compare.json", compare.build(server.q, item_categories, server.api_item_guide, server.api_item_uses,
+    guide, uses = cached(server.api_item_guide), cached(server.api_item_uses)
+    write(args.out, "compare.json", compare.build(server.q, item_categories, guide, uses,
                                                categories.main_kinds(groups)))
     group_tables = tables.build(server.q, server.api_object, server.summary, server.entity_name)
     write(args.out, "tables.json", group_tables)
-    boosts = tables.item_boosts(server.q, server.summary, server.entity_name, server.api_item_guide)
+    boosts = tables.item_boosts(server.q, server.summary, server.entity_name, guide)
     skills = server.api_skills({})
     icons = skill_icons()
     for e in skills["entities"]:
@@ -152,7 +165,7 @@ def main(argv=None):
 
     todo = index[:args.limit] if args.limit else index
     for n, row in enumerate(todo, 1):
-        export_object(args.out, row, item_categories)
+        export_object(args.out, row, item_categories, guide, uses)
         if n % 2000 == 0:
             print(f"  {n:,} of {len(todo):,}")
     print(f"Exported {len(todo):,} things and {len(skills['entities'])} skills and systems "

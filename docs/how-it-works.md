@@ -15,6 +15,7 @@ Counts on this page are from the game build read on 2026-11-29.
 | `m2db/labels.py` | Plain-language labels and the glossary. The explorer's own wording, no game facts. |
 | `m2db/termmap.py` | Writes `docs/term-map.md` from the labels and the requirement phrases. |
 | `m2db/server.py` | Read-only HTTP server: the JSON API and the static files. |
+| `m2db/exportdiff.py` | Compares two export folders file by file (keys sorted), to prove a change left every page alone. |
 | `web/` | The front end. Plain HTML, CSS and JavaScript. No build step, no external requests. |
 | `tests/` | Checks that the database agrees with the data file. |
 | `data/` | Output, git-ignored: `melvor2.db` and `extracted/MelvorBase.json`. |

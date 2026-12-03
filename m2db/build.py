@@ -77,6 +77,10 @@ CREATE TABLE objects (
 CREATE INDEX objects_type ON objects(type);
 CREATE INDEX objects_ref ON objects(ref);
 CREATE INDEX objects_entity ON objects(entity);
+-- combat.by_ref looks a thing up by its id on every reference it names.
+CREATE INDEX objects_id ON objects(id);
+-- What a skill or system holds (overviews, the item page's uses): its about_entity, else its entity.
+CREATE INDEX objects_activity ON objects(coalesce(about_entity, entity));
 CREATE TABLE entity_members (
   entity TEXT, list_key TEXT, object_uid INTEGER, priority INTEGER,
   source_file_id INTEGER, json_path TEXT);
