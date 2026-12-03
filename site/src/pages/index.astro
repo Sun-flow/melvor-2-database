@@ -2,11 +2,7 @@
 // Home: what the explorer is, and the ways in.
 import Layout from '../layouts/Layout.astro';
 import { bonuses, href, index, itemCategories, readJson, skills } from '../lib/data';
-import { num, plural } from '../lib/format';
-import Section from '../components/Section.astro';
-import RankTable from '../components/RankTable.astro';
-import { overhaul } from '../lib/design';
-import { rankBy, type ColumnSpec, type RowSpec } from '../lib/table-spec';
+import { num } from '../lib/format';
 
 const rows = index();
 const count = (type: string) => rows.filter((r) => r.type === type).length;
@@ -22,38 +18,8 @@ const entries = [
   { to: href('bonuses'), title: 'Browse bonuses', n: bonuses().length, what: 'Pick a bonus, such as Stealth, and see everything that gives it.' },
 ];
 const lists = readJson<{ key: string; title: string; count: number }[]>('lists.json');
-
-// The frontend-overhaul build shows the same ways in as ranked tables with bars.
-const countColumns = (label: string, noun: string): ColumnSpec[] => [
-  { key: 'name', label: noun, kind: 'thing' },
-  { key: 'bar', label: 'Share', kind: 'bar', of: 'n', scale: 'max' },
-  { key: 'n', label, kind: 'number' },
-];
-const entryRows: RowSpec[] = rankBy(entries.map((e) => ({ key: e.to, name: e.title, to: e.to, note: e.what, values: { n: e.n } })), 'n');
-const listRows: RowSpec[] = rankBy(lists.map((l) => ({ key: l.key, name: l.title, to: href(l.key), values: { n: l.count } })), 'n');
-const skillRows = (list: typeof all): RowSpec[] =>
-  rankBy(list.map((s) => ({ key: s.id, name: s.name, to: href(s.path), image: s.image, values: { n: s.object_count } })), 'n');
 ---
 <Layout current="home">
-  {overhaul ? (
-  <div class="mx-auto max-w-[62rem]">
-    <h1 class="t-title mt-4">Melvor Idle 2 Explorer<span class="t-label">Everything in the game's own files, as tables.</span></h1>
-    <p class="mt-3 max-w-[46rem]">Look up how to get an item, what a skill unlocks, and what a monster drops. Search from the box at the top (press /), or pick a table below.</p>
-
-    <Section id="home-start" title="Browse" count="Where to start">
-      <RankTable caption="Ways into the explorer, by how many things each holds" columns={countColumns('Count', 'Section')} rows={entryRows} />
-    </Section>
-    <Section id="home-lists" title="Lists" count={plural(lists.length, 'more list')}>
-      <RankTable caption="More lists, largest first" columns={countColumns('Entries', 'List')} rows={listRows} />
-    </Section>
-    <Section id="home-skills" title="Skills" count={plural(trainable.length, 'skill') + ', by things in the data'}>
-      <RankTable caption="Skills, by how many things in the game's data belong to them" columns={countColumns('Things', 'Skill')} rows={skillRows(trainable)} />
-    </Section>
-    <Section id="home-systems" title="Other systems" count={num(systems.length)}>
-      <RankTable caption="Other systems, by how many things in the game's data belong to them" columns={countColumns('Things', 'System')} rows={skillRows(systems)} />
-    </Section>
-  </div>
-  ) : (
   <div class="mx-auto max-w-[54rem]">
     <h1 class="t-title mt-4">Melvor Idle 2 Explorer</h1>
     <p class="mt-2">Look up how to get an item, what a skill unlocks, and what a monster drops. Search from the box at the top, or start below.</p>
@@ -89,5 +55,4 @@ const skillRows = (list: typeof all): RowSpec[] =>
       </ul>
     </section>
   </div>
-  )}
 </Layout>

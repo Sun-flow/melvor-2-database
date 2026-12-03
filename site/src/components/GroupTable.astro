@@ -4,18 +4,11 @@
 // with a pick (Combat's items) gets a "Show only" list; a row may sit in more than one of its choices.
 import Obj from './Obj.astro';
 import Rich from './Rich.astro';
-import Meter from './Meter.astro';
 import { num } from '../lib/format';
-import { overhaul } from '../lib/design';
-import { share } from '../lib/table-spec';
 
 interface Props { table: any; page?: number }
 const { table: t, page = 60 } = Astro.props;
 const words = (parts: any[]) => parts.map((p) => p.t).join('');
-// The overhaul build draws a bar in one number column: the one the export marks with `bar`, or
-// else the first. Bars measure against the column's largest value, so a table needs a spread.
-const barCol: any = overhaul && t.rows.length > 2 ? (t.columns.find((c: any) => c.bar) ?? t.columns.find((c: any) => c.num)) : null;
-const barMax = barCol ? Math.max(0, ...t.rows.map((r: any) => r.cells[barCol.key]?.v ?? 0)) : 0;
 const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: any) => (c.lines || []).map(words).concat(c.text || []))].join(' ').toLowerCase();
 ---
 <div data-tools={page}>
@@ -50,7 +43,6 @@ const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: an
             return (
               <td data-label={c.label} class:list={[c.num && 'md:text-right md:tabular-nums', !cell && 'blank']}>
                 {!cell ? null
-                  : cell.v != null && c === barCol && barMax > 0 ? <span class="figure-bar"><Meter share={share(cell.v, barMax)} /><span>{num(cell.v)}</span></span>
                   : cell.v != null ? num(cell.v)
                   : cell.amounts ? cell.amounts.map((a: any, i: number) => <Fragment>{i ? ', ' : ''}{num(a.quantity)} ×{' '}<Obj of={a.thing} /></Fragment>)
                   : cell.lines ? <ul class="plain">{cell.lines.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul>
@@ -64,5 +56,4 @@ const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: an
     </tbody>
   </table>
   <button type="button" class="btn tap mt-2" data-more data-controls hidden></button>
-  {barCol && barMax > 0 ? <p class="t-label mt-1">Bars measure {barCol.label.toLowerCase()} against the largest in this table.</p> : null}
 </div>
