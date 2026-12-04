@@ -243,6 +243,8 @@ def _other_needs(uids):
         parts = srv.req_parts(r)
         c["lines"].append(dict({"parts": parts, "text": srv.parts_text(parts), "is_or": r["is_or"], "req": srv.reqs.of(r["id"])},
                                **_or_group(srv, r)))
+    for c in out.values():
+        srv.reqs.slim_lines(c["lines"])
     return out
 
 
@@ -373,6 +375,10 @@ def unlocks(uid):
                                                "gives": gives.get(r["object_uid"], []),
                                                "gives_more": gives_more.get(r["object_uid"], 0)}
         entry["requirements"].append(line)
+
+    for bucket in [gating, *other.values()]:
+        for entry in bucket.values():
+            srv.reqs.slim_lines(entry["requirements"])
 
     def ordered(bucket):
         return sorted(bucket.values(), key=lambda e: (e["thing"]["type"], e["thing"]["name"].lower()))

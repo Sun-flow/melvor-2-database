@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import combat, details
+from . import combat, details, reqs
 
 TYPES = ("CombatArea", "Dungeon", "SlayerMaster", "Enemy")
 BLOCK_SLOT_FIELD = "BlockSlots.UnlockRequirements"
@@ -141,7 +141,7 @@ def block_slots(raw, requirements):
     for i, slot in enumerate(raw.get("BlockSlots") or []):
         if not isinstance(slot, dict):
             continue
-        mine = [x for x in lines if re.search(rf"\.BlockSlots\[{i}\]\.", x["json_path"] or "")]
+        mine = reqs.slim_lines([x for x in lines if re.search(rf"\.BlockSlots\[{i}\]\.", x["json_path"] or "")])
         out.append({"n": i + 1, "id": slot.get("Id"), "requirements": mine})
     return out
 
@@ -173,7 +173,7 @@ def detail(q, o, requirements):
         for m in out["masters"]:
             m["via"] = summaries(q, m["via"])
     if o["type"] in ("CombatArea", "Dungeon"):
-        out["display_requirements"] = requirement_lines(requirements, DISPLAY_FIELD)
+        out["display_requirements"] = reqs.slim_lines(requirement_lines(requirements, DISPLAY_FIELD))
         for m in out["masters"]:
             m["via"] = []   # on an area's own page, the area is the only one it could name
     out["weighted"] = any(w["several"] for w in out["waves"])

@@ -113,19 +113,26 @@ class OrGroupTest(unittest.TestCase):
                     cls.in_run.add(r["src_id"])
         cls.lists = lists
 
-    def check_line(self, line, where):
-        rid = server.q1("SELECT src_id FROM tags WHERE id=?", line["req"]["tag_id"])["src_id"]
-        if rid not in self.in_run:
-            self.assertNotIn("or_group", line, where)
-            return
-        g = line.get("or_group")
-        self.assertTrue(g, (where, line["text"]))
-        self.assertIn(line["req"]["tag_id"], [m["tag_id"] for m in g["members"]], where)
-        self.assertIn(g["grouping"], reqs.GROUPINGS, where)
-        if g["grouping"] != "no_partner":
-            self.assertGreaterEqual(len(g["members"]), 2, where)
-            self.assertFalse(g["members"][0]["is_or"], where)
-        self.assertTrue(all(m["is_or"] for m in g["members"][1:]), where)
+    def check_list(self, lines, where):
+        """Each line of one list: a line in a run carries it, its members as tag ids, and the full
+        requirement of each member the list does not carry as a partner."""
+        carried = {line["req"]["tag_id"]: line["req"] for line in lines}
+        for line in lines:
+            rid = server.q1("SELECT src_id FROM tags WHERE id=?", line["req"]["tag_id"])["src_id"]
+            if rid not in self.in_run:
+                self.assertNotIn("or_group", line, where)
+                continue
+            g = line.get("or_group")
+            self.assertTrue(g, (where, line["text"]))
+            self.assertIn(line["req"]["tag_id"], g["members"], where)
+            self.assertIn(g["grouping"], reqs.GROUPINGS, where)
+            partners = {m["tag_id"]: m for m in g.get("partners", [])}
+            self.assertEqual(set(partners), set(g["members"]) - set(carried), where)
+            members = [carried.get(t) or partners[t] for t in g["members"]]
+            if g["grouping"] != "no_partner":
+                self.assertGreaterEqual(len(members), 2, where)
+                self.assertFalse(members[0]["is_or"], where)
+            self.assertTrue(all(m["is_or"] for m in members[1:]), where)
 
     def test_runs(self):
         for (uid, list_no), rows in self.lists.items():
@@ -145,31 +152,66 @@ class OrGroupTest(unittest.TestCase):
             f"SELECT target_uid FROM requirements WHERE target_uid IS NOT NULL AND id IN ({','.join(map(str, self.in_run))})")}
         for uid in sorted(uids):
             page = server.api_object(uid)
-            for r in page["requirements"]:
-                self.check_line({"req": r["req"], "text": r["text"], **({"or_group": r["or_group"]} if "or_group" in r else {})},
-                                ("requirements", uid))
+            self.check_list(page["requirements"], ("requirements", uid))
             for g in page["other_requirements"]:
-                for line in g["rows"]:
-                    self.check_line(line, ("other_requirements", uid))
+                self.check_list(g["rows"], ("other_requirements", uid))
             area = page.get("area") or {}
-            for line in area.get("display_requirements", []):
-                self.check_line(line, ("display_requirements", uid))
+            self.check_list(area.get("display_requirements", []), ("display_requirements", uid))
             for slot in area.get("block_slots", []):
-                for line in slot["requirements"]:
-                    self.check_line(line, ("block_slots", uid))
+                self.check_list(slot["requirements"], ("block_slots", uid))
         for uid in sorted(targets):
             found = reverse.unlocks(uid) or {"gating": [], "other": []}
-            entries = found["gating"] + [e for g in found["other"] for e in g["rows"]]
-            for e in entries:
-                for line in e["requirements"]:
-                    self.check_line(line, ("unlocks", uid))
+            for e in found["gating"] + [e for g in found["other"] for e in g["rows"]]:
+                self.check_list(e["requirements"], ("unlocks", uid))
         items = {r["item_uid"] for r in server.q(
             f"SELECT item_uid FROM item_sources WHERE source_uid IN ({','.join(map(str, uids))})")}
         for uid in sorted(items):
             for g in server.api_item_guide(uid)["groups"]:
                 for opt in g["options"]:
-                    for line in opt["other_requirements"]:
-                        self.check_line(line, ("guide", uid))
+                    self.check_list(opt["other_requirements"], ("guide", uid))
+
+    def test_shown_blocks_keep_their_run(self):
+        """A shown block holds every member of its run but those worded as an earlier one, which the
+        first of them counts in `rows`; its or_group references them all."""
+        seen = 0
+        for (uid, list_no), rows in self.lists.items():
+            if not any(r["src_id"] in self.in_run for r in rows):
+                continue
+            o = server.summary(uid)
+            for b in server.unlock_criteria(uid, o["entity"])["blocks"]:
+                if b["kind"] not in ("shown", "shown_after") or "or_group" not in b:
+                    continue
+                seen += 1
+                ids = [x["tag_id"] for x in b["reqs"]]
+                g = b["or_group"]
+                partners = {m["tag_id"]: m for m in g.get("partners", [])}
+                self.assertEqual(set(partners), set(g["members"]) - set(ids))
+                self.assertTrue(all("same_as" in m for m in partners.values()), uid)
+                texts = [x["text"] for x in b["reqs"]]
+                self.assertEqual(len(texts), len(set(texts)), uid)
+                self.assertEqual(sum(x.get("rows", 1) for x in b["reqs"]), len(g["members"]), uid)
+        self.assertGreater(seen, 10)
+
+    def test_icy_doorway(self):
+        o = server.q1("SELECT uid, entity FROM objects WHERE name='Icy Doorway'")
+        shown = [b for b in server.unlock_criteria(o["uid"], o["entity"])["blocks"] if b["kind"] == "shown"]
+        self.assertEqual(len(shown), 1)
+        self.assertEqual(len(shown[0]["reqs"]), 1)
+        self.assertEqual(shown[0]["reqs"][0]["rows"], 3)
+        self.assertEqual(len(shown[0]["or_group"]["members"]), 3)
+        self.assertEqual([p["quest_task"] for p in shown[0]["or_group"]["partners"]], [4, 6])
+
+    def test_group_keys(self):
+        """Alternatives of one run that one pill draws share a key; every other requirement has its own."""
+        c = reqs.load()
+        for t in c.tags.values():
+            x = reqs.of(t["src_id"])
+            run, _ = c.run_of_tag(t["id"])
+            d = c.rels[t["rel"]]["display"]
+            if len(run) > 1 and d["alternatives"] == "one_pill":
+                self.assertTrue(x["group_key"].startswith(f"r{run[0]['id']}:{t['rel']}"), t["id"])
+            else:
+                self.assertEqual(x["group_key"], f"t{t['id']}")
 
 
 if __name__ == "__main__":
