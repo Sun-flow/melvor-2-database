@@ -29,7 +29,7 @@ import GuildPart from '../../components/GuildPart.astro';
 import { guildToc } from '../../lib/guild';
 import { combatMoreToc } from '../../lib/combat';
 import { skillingToc } from '../../lib/skilling';
-import { bonusOfModifier, href, imageOf, index, readObject, skillImage, typeLabel, wanted } from '../../lib/data';
+import { bonusOfModifier, href, imageOf, index, meta, readObject, skillImage, typeLabel, wanted } from '../../lib/data';
 import { num, plural, qtyRange, splitWords } from '../../lib/format';
 
 export function getStaticPaths() {
@@ -75,7 +75,8 @@ const childrenOf = (key: string) => (guide?.groups || []).filter((g: any) => g.p
 const sourceTotal = (guide?.groups || []).reduce((a: number, g: any) => a + g.count, 0);
 
 const features: string[] = Array.isArray(d.item?.capabilities) ? d.item.capabilities : [];
-const sf = d.source_file || {};
+// The data file the thing was read from: meta.json's source file of the object's source_file_id.
+const sf = (meta().source_files || []).find((f: any) => f.id === o.source_file_id) || {};
 const workedOut = /^(inferred|derived|loader rule)/.test(o.entity_basis || '');
 /** A monster's damage type or element: the thing it names if the data resolved it, else the bare id. */
 const named = (rel: string, raw: string | null) => {

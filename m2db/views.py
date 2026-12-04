@@ -133,6 +133,8 @@ ITEM_TAG_FAMILIES = [
     {"key": "category_element", "family": "element", "rows": {"rel": "element", "each": "target_uid", "in_game": None},
      "types": ["Element"], "describe": "Weapons of the {name} element.", "basis": "Capabilities.Weapon.Elements"},
 ]
+for _d in ITEM_TAG_FAMILIES:
+    _d["feeds"] = [f"the {_d['family']} item categories (categories.build)"]
 
 # --- A skill's by-level table (server.api_skill_progression) -----------------------------------------
 # Its rows: the skill's own things in the game (owned_by), of a type some of whose things need a

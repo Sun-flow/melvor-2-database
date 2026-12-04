@@ -234,7 +234,9 @@ tags from SQLite; `views.rows` and `views.members` read their definitions' rows 
 docstring gives the same query over `tags.json`, the columnar file `m2db.export` writes for a
 query page and for build-time queries: one array per column, `rel`, `target_entity`,
 `target_text`, `qualifier` and `src_table` as indexes into string tables, uids as integers,
-`tag_details` alongside. Things (uid to name, type, path, entity, in_game, picture) are
+`tag_details` alongside. A column no row fills is left out, and a column most rows leave null is
+sparse: `{"gaps": [...], "v": [...]}`, the rows it fills as distances from the row before, and
+their values (`query.column` reads either). Things (uid to name, type, path, entity, in_game, picture) are
 `index.json`. {tags_json_size}
 
 ```json
@@ -492,8 +494,8 @@ def intro(con):
     head = {"count": data["count"],
             "strings": {k: [x if len(x) < 30 else x[:28] + "..." for x in v[:3]] + (["..."] if len(v) > 3 else [])
                         for k, v in data["strings"].items()},
-            "tags": {k: v[:6] + ["..."] for k, v in data["tags"].items()},
-            "details": {k: v[:6] + ["..."] for k, v in data["details"].items()}}
+            "tags": {k: _head(v) for k, v in data["tags"].items()},
+            "details": {k: _head(v) for k, v in data["details"].items()}}
     compact = lambda d: json.dumps(d, ensure_ascii=False, separators=(", ", ": "))
     head_text = "{\n" + ",\n".join(f'  "{k}": ' + (compact(v) if not isinstance(v, dict) else "{\n" + ",\n".join(
         f'    "{c}": {compact(x)}' for c, x in v.items()) + "\n  }") for k, v in head.items()) + "\n}"
@@ -507,6 +509,13 @@ def intro(con):
             .replace("{guild_example}", shown(guild_example))
             .replace("{figure_example}", shown(figures))
             .replace("{tags_json_size}", size).replace("{tags_json_head}", head_text))
+
+
+def _head(col):
+    """The first values of a tags.json column, dense or sparse."""
+    if isinstance(col, dict):
+        return {"gaps": col["gaps"][:4] + ["..."], "v": col["v"][:4] + ["..."]}
+    return col[:6] + ["..."]
 
 
 def render(con):

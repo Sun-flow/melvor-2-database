@@ -314,6 +314,16 @@ BRIEF_KEYS = ("tag_id", "rel", "entity", "entity_name", "level", "level_cap", "v
               "count", "constellation")
 
 
+# The fields a list of pills reads (site/src/lib/req-shape.ts arrange, ReqList): the drawing's,
+# the run's and Data view's.
+DRAWN_KEYS = BRIEF_KEYS + ("is_or", "group_key", "same_as", "rows", "field", "json_path")
+
+
+def drawn(req):
+    """A requirement (of()) with only the fields a list of pills reads (DRAWN_KEYS)."""
+    return {k: req[k] for k in DRAWN_KEYS if req.get(k) is not None}
+
+
 def brief_of_tag(tag_id):
     """A requirement as the fields its pill is drawn from (BRIEF_KEYS), by its tag id."""
     full = load().req_of_tag(tag_id)

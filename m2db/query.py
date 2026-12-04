@@ -25,6 +25,14 @@ tags.json (columnar(q)) holds the same rows in columns:
               "src_table": [...], "src_id": [...]},
      "details": {"tag_id": [...], "key": [...], "value": [...], "value_text": [...]}}
 
+A column every row leaves null is left out. A column most rows leave null is sparse: {"gaps":
+[...], "v": [values]}, the rows it has a value in, each as its distance from the one before (the
+first from row 0); every other row is null. Read a column with column(table, name, count)
+(decode() does), or in TypeScript:
+
+    const col = (c: any, n: number) => { const a = new Array(n).fill(null); if (c == null) return a;
+      if (Array.isArray(c)) return c; let i = 0; c.gaps.forEach((g: number, k: number) => { i += g; a[i] = c.v[k]; }); return a; };
+
 Row i of "tags" is the tag with id i + 1 (ids run from 1 without a gap). A column named in
 "strings" holds an index into that column's string table, or null; the other columns hold the
 value itself (uids and ids as integers) or null. src_id is null where it is the subject's uid
@@ -145,12 +153,39 @@ def columnar(q):
                "value": [plain(d["value"]) for d in det],
                "value_text": [coded(texts, text_index, d["value_text"]) for d in det]}
     strings = dict(tables, detail_key=keys, detail_text=texts)
-    return {"count": len(rows), "strings": strings, "tags": tags, "details": details}
+    return {"count": len(rows), "strings": strings, "tags": _packed(tags), "details": _packed(details)}
+
+
+def _packed(cols):
+    """Columns with an all-null column left out and a mostly-null one sparse (module docstring)."""
+    out = {}
+    for name, values in cols.items():
+        have = [i for i, v in enumerate(values) if v is not None]
+        if not have:
+            continue
+        gaps = [have[0]] + [b - a for a, b in zip(have, have[1:])]
+        out[name] = {"gaps": gaps, "v": [values[i] for i in have]} if len(have) * 2 < len(values) else values
+    return out
+
+
+def column(table, name, count):
+    """A column of a packed table as a full list: null where it is left out or sparse."""
+    c = table.get(name)
+    if c is None:
+        return [None] * count
+    if isinstance(c, list):
+        return c
+    full, i = [None] * count, 0
+    for gap, v in zip(c["gaps"], c["v"]):
+        i += gap
+        full[i] = v
+    return full
 
 
 def decode(data):
     """The rows of a columnar file, as select() gives them with every column and id."""
-    s, t = data["strings"], data["tags"]
+    s = data["strings"]
+    t = {c: column(data["tags"], c, data["count"]) for c in COLUMNS}
     out = []
     for i in range(data["count"]):
         row = {"id": i + 1}
@@ -164,7 +199,9 @@ def decode(data):
 
 
 def decode_details(data):
-    s, d = data["strings"], data["details"]
+    s = data["strings"]
+    n = len(data["details"]["tag_id"])
+    d = {c: column(data["details"], c, n) for c in ("tag_id", "key", "value", "value_text")}
     return [{"tag_id": d["tag_id"][i], "key": s["detail_key"][d["key"][i]], "value": d["value"][i],
              "value_text": s["detail_text"][d["value_text"][i]] if d["value_text"][i] is not None else None}
             for i in range(len(d["tag_id"]))]

@@ -579,12 +579,14 @@ tags from SQLite; `views.rows` and `views.members` read their definitions' rows 
 docstring gives the same query over `tags.json`, the columnar file `m2db.export` writes for a
 query page and for build-time queries: one array per column, `rel`, `target_entity`,
 `target_text`, `qualifier` and `src_table` as indexes into string tables, uids as integers,
-`tag_details` alongside. Things (uid to name, type, path, entity, in_game, picture) are
-`index.json`. In this build it is 5.6 MB, 346 kB gzipped, for 93,688 tags and 13,982 details.
+`tag_details` alongside. A column no row fills is left out, and a column most rows leave null is
+sparse: `{"gaps": [...], "v": [...]}`, the rows it fills as distances from the row before, and
+their values (`query.column` reads either). Things (uid to name, type, path, entity, in_game, picture) are
+`index.json`. In this build it is 3.3 MB, 360 kB gzipped, for 99,642 tags and 13,982 details.
 
 ```json
 {
-  "count": 93688,
+  "count": 99642,
   "strings": {
     "rel": ["type", "owned_by", "about", "..."],
     "target_entity": ["MelvorBase:Layout", "MelvorBase:Firemaking", "MelvorBase:Smithing", "..."],
@@ -597,23 +599,23 @@ query page and for build-time queries: one array per column, `rel`, `target_enti
   "tags": {
     "uid": [1, 2, 3, 4, 5, 6, "..."],
     "rel": [0, 0, 0, 0, 0, 0, "..."],
-    "target_uid": [null, null, null, null, null, null, "..."],
-    "target_entity": [null, null, null, null, null, null, "..."],
-    "target_text": [0, 0, 0, 0, 0, 0, "..."],
-    "value": [null, null, null, null, null, null, "..."],
-    "value_max": [null, null, null, null, null, null, "..."],
+    "target_uid": {"gaps": [28255, 1, 1, 1, "..."], "v": [8117, 8139, 8126, 8133, "..."]},
+    "target_entity": {"gaps": [10953, 1, 1, 1, "..."], "v": [0, 0, 0, 0, "..."]},
+    "target_text": {"gaps": [0, 1, 1, 1, "..."], "v": [0, 0, 0, 0, "..."]},
+    "value": {"gaps": [19726, 1, 1, 1, "..."], "v": [0, 0, 0, 0, "..."]},
+    "value_max": {"gaps": [48711, 1, 1, 1, "..."], "v": [15000, 50000, 200000, 1000000, "..."]},
     "qualifier": [null, null, null, null, null, null, "..."],
-    "list_no": [null, null, null, null, null, null, "..."],
-    "is_or": [null, null, null, null, null, null, "..."],
+    "list_no": {"gaps": [19726, 1, 1, 1, "..."], "v": [0, 1, 2, 3, "..."]},
+    "is_or": {"gaps": [35282, 1, 1, 1, "..."], "v": [0, 0, 0, 0, "..."]},
     "in_game": [0, 1, 1, 1, 1, 1, "..."],
-    "target_in_game": [null, null, null, null, null, null, "..."],
+    "target_in_game": {"gaps": [28255, 1, 1, 1, "..."], "v": [1, 1, 1, 1, "..."]},
     "src_table": [0, 0, 0, 0, 0, 0, "..."],
-    "src_id": [null, null, null, null, null, null, "..."]
+    "src_id": {"gaps": [19726, 1, 1, 1, "..."], "v": [1, 2, 3, 4, "..."]}
   },
   "details": {
     "tag_id": [35283, 35284, 35285, 35286, 35287, 35288, "..."],
     "key": [0, 0, 0, 0, 0, 0, "..."],
-    "value": [null, null, null, null, null, null, "..."],
+    "value": {"gaps": [4513, 2, 2, 6, "..."], "v": [0, 1, 2, 0, "..."]},
     "value_text": [0, 0, 0, 0, 0, 0, "..."]
   }
 }
@@ -626,7 +628,7 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 
 ## The relations
 
-93,688 rows in 141 relations, from the game build in the database this file was made from.
+99,642 rows in 142 relations, from the game build in the database this file was made from.
 
 | Relation | Label | Read the other way | Target | Family | Value | Origin | Rows | Basis |
 | --- | --- | --- | --- | --- | --- | --- | ---: | --- |
@@ -771,6 +773,7 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 | `heals` | Heals | Food that heals | none | combat | healing | game | 57 | a food item's Capabilities.Food.BaseHealing |
 | `experience` | XP | XP of | none | action | xp | game | 1,455 | an experience field of the thing: BaseExperience, BaseTechniqueExperience, BaseSurveyingExperience, BaseJournalTrackingExperience, BaseJournalTrappingExperience; qualifier is the field, value the figure. The game's data states no mastery experience |
 | `interval` | Time | Time of | none | action | ms | game | 2,180 | a time field of the thing in milliseconds: BaseInterval, BasePreparingInterval, BaseHeatingInterval, BaseStirringInterval, BaseBottlingInterval, GrownInterval, RegrowInterval, BaseVariantInterval, ProductInterval, LifespanInterval, BaseSurveyInterval, ProcInterval; or a shortest and longest time (BaseMinInterval/BaseMaxInterval, BaseMinTrackInterval/BaseMaxTrackInterval, BaseMinTrapInterval/BaseMaxTrapInterval), value the shortest and value_max the longest; qualifier is the field. A 0 is left out, as the thing's page leaves it out (the game writes 0 for a time that does not apply) |
+| `member_of` | Listed in | Lists | thing | membership |  | game | 5,954 | an edge one of a container's member lists reads (reverse.CONTAINS) where no parent relation holds it: the subject is the member, the target the container, one row per edge; qualifier is the list (<container type>.<key>) |
 
 ## How a definition is written
 
@@ -813,6 +816,14 @@ These are the definitions so far:
 - `agility-techniques`: the agility-techniques table on the AgilityTechnique list page and its skill's page (tables.render)
 - `toolbelt-slots`: the toolbelt-slots table on the ToolbeltSlot list page and its skill's page (tables.render)
 - `quests`: the quests table on the Quest list page and its skill's page (tables.render)
+- `compare_slots`: the Equipment by slot comparisons (compare.equipment_groups)
+- `compare_weapons`: the Weapons by type comparisons (compare.equipment_groups)
+- `compare_monsters`: the Monsters comparison (compare.monster_group)
+- `category_slot`: the slot item categories (categories.build)
+- `category_ammo`: the ammo item categories (categories.build)
+- `category_weapon`: the weapon item categories (categories.build)
+- `category_element`: the element item categories (categories.build)
+- `progression`: the skill page's by-level table (server.api_skill_progression)
 
 ### Boosts
 

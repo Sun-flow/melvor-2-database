@@ -43,8 +43,9 @@ def page_paths(rows):
 def write(out, rel, data):
     full = os.path.join(out, rel)
     os.makedirs(os.path.dirname(full), exist_ok=True)
+    # json.dumps uses the C encoder; json.dump to a file encodes in Python, several times slower.
     with open(full, "w", encoding="utf8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 
 
 def export_images(image_dir):
@@ -94,6 +95,76 @@ def cached(fn):
     return get
 
 
+# Keys whose value is the game's own data, kept exactly as the data has it (nulls included).
+RAW_KEYS = ("json",)
+# A thing named inside a goal: only what a chip needs.
+CHIP_KEYS = ("uid", "name", "type")
+
+
+def without_nulls(x):
+    """x with every dict key whose value is None left out, except inside the game's own data
+    (RAW_KEYS). A page reads a missing key as it reads a null."""
+    if isinstance(x, dict):
+        return {k: (v if k in RAW_KEYS else without_nulls(v)) for k, v in x.items() if v is not None}
+    if isinstance(x, list):
+        return [without_nulls(v) for v in x]
+    return x
+
+
+def slim_goals(goals):
+    """A task's goals with each named thing cut to what its chip needs."""
+    def chip(t):
+        return {k: t[k] for k in CHIP_KEYS if k in t} if isinstance(t, dict) else t
+    for g in goals or []:
+        for c in [g] + list(g.get("conditions") or []):
+            if c.get("target"):
+                c["target"] = chip(c["target"])
+            if c.get("named"):
+                c["named"] = {k: chip(v) for k, v in c["named"].items()}
+    return goals
+
+
+# What the source tree (Tree.astro, in Data view) shows of a source row, an input and a cost; the
+# rest of each row is on the item's own page (its Acquisition, guide).
+TREE_SOURCE_KEYS = ("method", "source", "source_entity_name", "qty_min", "qty_max", "chance_estimate", "json_path",
+                    "requirements", "locations", "currencies", "inputs")
+TREE_INPUT_KEYS = ("quantity", "node")
+TREE_COST_KEYS = ("qty_min", "qty_max", "currency_uid", "currency")
+
+
+def slim_tree(node):
+    """An item's source tree with what Tree.astro shows: each source row's TREE_SOURCE_KEYS, and
+    each requirement line cut to the fields its pill and its run are drawn from (reqs.drawn)."""
+    if node.get("sources"):
+        node["sources"] = [{k: s[k] for k in TREE_SOURCE_KEYS if k in s} for s in node["sources"]]
+    for s in node.get("sources") or []:
+        s["inputs"] = [{k: i[k] for k in TREE_INPUT_KEYS if k in i} for i in s.get("inputs") or []]
+        s["currencies"] = [{k: c[k] for k in TREE_COST_KEYS if k in c} for c in s.get("currencies") or []]
+        s["requirements"] = [dict({k: v for k, v in line.items() if k == "or_group"}, req=reqs.drawn(line["req"]))
+                             for line in s.get("requirements") or []]
+        for line in s["requirements"]:
+            if line.get("or_group", {}).get("partners"):
+                line["or_group"]["partners"] = [reqs.drawn(p) for p in line["or_group"]["partners"]]
+        for i in s.get("inputs") or []:
+            slim_tree(i.get("node") or {})
+    return node
+
+
+def slim_page(page):
+    """What a page file holds, less what the site does not read: null keys, the source file
+    (meta.json has every source file, by the object's source_file_id), the goals' full summaries
+    and the tree's requirement words."""
+    page.pop("source_file", None)
+    guild = page.get("guild")
+    if isinstance(guild, dict):
+        slim_goals(guild.get("goals"))
+        for t in guild.get("tasks") or []:
+            slim_goals(t.get("goals"))
+    if page.get("tree"):
+        slim_tree(page["tree"])
+    return without_nulls(page)
+
+
 def export_object(out, row, item_categories, guide=server.api_item_guide, uses=server.api_item_uses):
     uid = row["uid"]
     page = server.api_object(uid)
@@ -104,7 +175,7 @@ def export_object(out, row, item_categories, guide=server.api_item_guide, uses=s
         page["guide"] = guide(uid)
         page["uses"] = uses(uid)
         page["tree"] = server.item_tree(uid, TREE_DEPTH)
-    write(out, f"object/{uid}.json", page)
+    write(out, f"object/{uid}.json", slim_page(page))
 
 
 def export_skill(out, entity, group_tables=(), boosts=None):
@@ -117,7 +188,7 @@ def export_skill(out, entity, group_tables=(), boosts=None):
     page["progression"]["elsewhere"] = tables.without_own(page["progression"]["elsewhere"], page["tables"])
     page["links_out"] = server.api_skill_links(eid, {"direction": "out", "limit": LINK_LIMIT})
     page["links_in"] = server.api_skill_links(eid, {"direction": "in", "limit": LINK_LIMIT})
-    write(out, f"skill/{kebab(eid.split(':')[-1])}.json", page)
+    write(out, f"skill/{kebab(eid.split(':')[-1])}.json", slim_page(page))
 
 
 def main(argv=None):
