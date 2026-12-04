@@ -990,45 +990,81 @@ def _action_time(interval, raw):
 
 
 def api_skill_progression(eid):
+    """A skill's by-level table, read from tags through views.PROGRESSION: "here", the skill's own things
+    (owned_by the skill, in the game, of a type some of whose things need a level in it) with the
+    level each needs (its highest unlocked_by.level tag in the skill), its XP (experience tag,
+    BaseExperience) and time (interval tags); "elsewhere", the things of other skills or systems
+    whose requirements of any field name a level in it."""
+    from . import query, views
     e = q1("SELECT id, name FROM entities WHERE id=?", eid)
     if not e:
         return None
-    gate = "('Requirements','UnlockRequirements','AccessRequirements')"
-    level_req = f"""requirements r ON r.object_uid=o.uid AND r.type='Level'
-                    AND r.entity=o.entity AND r.field IN {gate}"""
-    # The skill's things with a level requirement in it, and the things of the same kinds with
-    # none (a skill's first plots, a rune pack gated by guild rank only). Each row is in one group:
-    # "quest" (shown only during a quest step), else "level" (by its level), else "no_level".
-    # Things not in the game are left out.
-    rows = q(f"""SELECT o.uid, max(r.level) AS level, rec.base_experience, rec.base_interval, o.json
-                 FROM objects o LEFT JOIN {level_req}
-                 LEFT JOIN recipes rec ON rec.object_uid=o.uid
-                 WHERE o.entity=? AND o.in_game=1
-                   AND o.type IN (SELECT DISTINCT o.type FROM objects o JOIN {level_req} WHERE o.entity=?)
-                 GROUP BY o.uid ORDER BY level IS NULL, level, o.name""", eid, eid)
+    d = views.PROGRESSION
+    mine = {r["uid"] for r in query.select(q, rel=d["rows"]["rel"], target=eid, where={"in_game": d["rows"]["in_game"]})}
+    levels = {}
+    for r in query.select(q, rel=d["level"], target=eid, columns=("uid", "value")):
+        levels.setdefault(r["uid"], []).append(r["value"])
+    owners = {r["uid"]: r["target_entity"] for r in query.select(q, rel="owned_by", columns=("uid", "target_entity"))}
+    types = {r["uid"]: r["target_text"] for r in query.select(q, rel="type", columns=("uid", "target_text"))}
+    gated_types = {types[u] for u in levels if owners.get(u) == eid}
+    figures = {}
+    for r in query.select(q, rel=d["figures"], columns=("uid", "rel", "qualifier", "value", "value_max")):
+        if r["uid"] in mine:
+            figures.setdefault(r["uid"], []).append(r)
+    names = {r["uid"]: r["name"] for r in q("SELECT uid, name FROM objects")}
+    picked = [u for u in mine if types.get(u) in gated_types]
+    level_of = {u: (_int(max(levels[u])) if u in levels else None) for u in picked}
+    picked.sort(key=lambda u: (level_of[u] is None, level_of[u] or 0, names[u], u))
     here = []
-    for r in rows:
+    for uid in picked:
         prods = q(f"""SELECT {SUMMARY} FROM item_sources s JOIN objects o ON o.uid=s.item_uid
-                      WHERE s.source_uid=? GROUP BY o.uid ORDER BY min(s.id)""", r["uid"])
-        raw = json.loads(r["json"]) if r["json"] else {}
-        crit = unlock_criteria(r["uid"], eid)
-        row = {"level": r["level"], "object": summary(r["uid"]), "criteria": crit["lines"],
+                      WHERE s.source_uid=? GROUP BY o.uid ORDER BY min(s.id)""", uid)
+        crit = unlock_criteria(uid, eid)
+        figs = figures.get(uid, [])
+        xp = next((_int(f["value"]) for f in figs if f["rel"] == "experience" and f["qualifier"] == "BaseExperience"), None)
+        row = {"level": level_of[uid], "object": summary(uid), "criteria": crit["lines"],
                "criteria_blocks": crit["blocks"],
-               "group": "quest" if crit["quest"] else "level" if r["level"] is not None else "no_level",
-               "experience": r["base_experience"], "products": prods, "inputs": inputs_of(r["uid"])}
-        if row["experience"] is None and _number(raw.get("BaseExperience")):
-            row["experience"] = raw["BaseExperience"]
-        row.update(_action_time(r["base_interval"], raw))
+               "group": "quest" if crit["quest"] else "level" if level_of[uid] is not None else "no_level",
+               "experience": xp, "products": prods, "inputs": inputs_of(uid)}
+        row.update(_tagged_time(figs))
         here.append(row)
-    rows = q("""SELECT r.object_uid, r.level, r.field, r.json_path,
-                       coalesce(o.about_entity, o.entity) AS belongs
-                FROM requirements r JOIN objects o ON o.uid=r.object_uid
-                WHERE r.type='Level' AND r.entity=? AND coalesce(o.about_entity, o.entity, '') <> ?
-                ORDER BY r.level, o.name""", eid, eid)
-    elsewhere = [{"level": r["level"], "object": summary(r["object_uid"]), "field": r["field"],
-                  "belongs": r["belongs"], "belongs_name": entity_name(r["belongs"]),
-                  "json_path": r["json_path"]} for r in rows]
+    elsewhere = []
+    for r in query.select(q, rel=d["elsewhere"], target=eid,
+                          columns=("uid", "value", "qualifier", "id")):
+        belongs = _belongs(r["uid"])
+        if (belongs or "") == eid:
+            continue
+        path = q1("SELECT json_path FROM tags WHERE id=?", r["id"])["json_path"]
+        elsewhere.append({"level": _int(r["value"]), "object": summary(r["uid"]), "field": r["qualifier"],
+                          "belongs": belongs, "belongs_name": entity_name(belongs), "json_path": path,
+                          "_order": (r["value"], names[r["uid"]], r["id"])})
+    elsewhere.sort(key=lambda x: x.pop("_order"))
     return {"entity": e, "here": here, "elsewhere": elsewhere}
+
+
+def _belongs(uid):
+    o = q1("SELECT coalesce(about_entity, entity) AS b FROM objects WHERE uid=?", uid)
+    return o["b"] if o else None
+
+
+def _int(v):
+    return int(v) if isinstance(v, float) and v.is_integer() else v
+
+
+def _tagged_time(figs):
+    """What one action takes, from the thing's interval tags: one time, a shortest and longest
+    time, or a time per phase (PHASES), as _action_time reads them from the data."""
+    by = {f["qualifier"]: f for f in figs if f["rel"] == "interval"}
+    out = {"interval": None, "interval_max": None, "phases": None}
+    if "BaseInterval" in by:
+        out["interval"] = _int(by["BaseInterval"]["value"])
+    elif "BaseMinInterval/BaseMaxInterval" in by:
+        f = by["BaseMinInterval/BaseMaxInterval"]
+        out["interval"], out["interval_max"] = _int(f["value"]), _int(f["value_max"])
+    elif any(k in by for k in PHASES):
+        out["phases"] = [{"label": details.FACTS[k][0].removesuffix(" time"), "ms": _int(by[k]["value"])}
+                         for k in PHASES if k in by]
+    return out
 
 
 ROUTES = [

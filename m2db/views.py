@@ -134,6 +134,16 @@ ITEM_TAG_FAMILIES = [
      "types": ["Element"], "describe": "Weapons of the {name} element.", "basis": "Capabilities.Weapon.Elements"},
 ]
 
+# --- A skill's by-level table (server.api_skill_progression) -----------------------------------------
+# Its rows: the skill's own things in the game (owned_by), of a type some of whose things need a
+# level in the skill; each with its highest level tag in the skill, its XP and time (the figure
+# tags), its criteria and products. "elsewhere": things of other skills or systems whose
+# requirements, of any field, name a level in the skill.
+PROGRESSION = {"key": "progression", "rows": {"rel": "owned_by", "each": "target_entity", "in_game": 1},
+               "level": "unlocked_by.level", "figures": ["experience", "interval"],
+               "elsewhere": ["unlocked_by.level", "shown_when.level", "feature_needs.level"],
+               "feeds": ["the skill page's by-level table (server.api_skill_progression)"]}
+
 # --- The stat comparisons (compare.equipment_groups, monster_group, food_group) ------------------
 # Rows: equipment by its slot and weapons by their type, one comparison per target (members()), and
 # every monster (rows()). Each row's figures are its figure tags (m2db.figures), read by
@@ -609,7 +619,7 @@ def value(column, ctx, target, uid, item):
 
 # Every definition, in the order definitions.json lists them.
 DEFINITIONS = ([BOOSTS, FOUND_IN, USED_IN] + TABLES + [QUESTS, COMPARE_SLOTS, COMPARE_WEAPONS, COMPARE_MONSTERS]
-               + ITEM_TAG_FAMILIES)
+               + ITEM_TAG_FAMILIES + [PROGRESSION])
 
 
 def as_data():
