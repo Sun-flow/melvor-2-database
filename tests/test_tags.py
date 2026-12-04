@@ -34,7 +34,7 @@ COUNTS = {
     "parent.category": 5074, "parent.subcategory": 1310, "parent.location": 106, "parent.potion_group": 155,
     "parent.book": 48, "element": 487, "equipment_slot": 741, "weapon_type": 218, "also_fills": 130,
     "fits_in_slot": 481, "slot_type": 190, "ammo_type": 50, "uses_ammo": 71, "located_in": 307,
-    "heist_bonus_of": 12, "in_category": 5360,
+    "heist_bonus_of": 12, "constellation": 48, "in_category": 5360, "level_cap": 5,
 }
 
 
@@ -67,13 +67,18 @@ class TagsTest(unittest.TestCase):
         self.assertEqual(set(rels), set(COUNTS))
         for r in rels.values():
             self.assertIn(r["origin"], ("game", "explorer"), r["rel"])
-            self.assertTrue(r["label"] and r["reverse_label"] and r["basis"], r["rel"])
-            self.assertIn(r["target_kind"], ("thing", "entity", "text", "thing+entity"), r["rel"])
+            self.assertTrue(r["label"] and r["reverse_label"] and r["basis"] and r["family"], r["rel"])
+            self.assertIn(r["target_kind"], ("thing", "entity", "text", "thing+entity", "none"), r["rel"])
         self.assertEqual({r for r, x in rels.items() if x["origin"] == "explorer"}, {"boosts", "in_category"})
 
     def test_each_row_sets_the_target_its_relation_names(self):
         for r in server.q("SELECT rel, target_kind FROM relations"):
             kind = r["target_kind"]
+            if kind == "none":
+                bad = server.q1("""SELECT count(*) AS n FROM tags WHERE rel=? AND (value IS NULL OR target_uid IS NOT NULL
+                                   OR target_entity IS NOT NULL OR target_text IS NOT NULL)""", r["rel"])["n"]
+                self.assertEqual(bad, 0, r["rel"])
+                continue
             need = {"thing+entity": "target_uid"}.get(kind) or tags.TARGET_COLUMNS[kind]
             unset = [c for c in tags.TARGET_COLUMNS.values() if c != need and not (kind == "thing+entity" and c == "target_entity")]
             bad = server.q1(f"""SELECT count(*) AS n FROM tags WHERE rel=? AND ({need} IS NULL
