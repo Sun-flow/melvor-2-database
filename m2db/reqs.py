@@ -138,7 +138,7 @@ class Catalogue:
         self.lists = {}
         for t in self.tags.values():
             self.lists.setdefault((t["uid"], t["list_no"]), []).append(t)
-        self._steps, self._reqs, self._words, self._groups = {}, {}, {}, None
+        self._steps, self._reqs, self._words, self._groups, self._runs = {}, {}, {}, None, None
 
     # --- What a tag names -------------------------------------------------------------------------
     def summary(self, uid):
@@ -206,6 +206,10 @@ class Catalogue:
             out["verb"] = self.verbs.get(f["statistic"])
         if f["step"] is not None:
             out["step"] = f["step"] + 1
+        det = self.details.get(tag_id, {})
+        for key in ("quest_task", "goal_id"):
+            if det.get(key) is not None:
+                out[key] = det[key]
         if f["techniques"] is not None:
             out["count"] = f["techniques"]
         if f["constellation"]:
@@ -214,14 +218,22 @@ class Catalogue:
             out["level_cap"] = self.facts.get("skill_level_cap")
         elif kind == "technique" and f["target_uid"] is not None:
             out["level_cap"] = self.level_caps.get(f["target_uid"])
+        out["group_key"] = self.group_key(tag_id)
+        same_as, rows = self.same_words(tag_id)
+        if same_as is not None:
+            out["same_as"] = same_as
+        elif rows > 1:
+            out["rows"] = rows
         self._reqs[tag_id] = out
         return out
 
     # --- Or runs ----------------------------------------------------------------------------------
-    def group_of_tag(self, tag_id):
-        if self._groups is None:
-            self._groups = {}
-            for (_, list_no), rows in self.lists.items():
+    def run_of_tag(self, tag_id):
+        """The run a tag is in, as (run tags, the list's tags): every tag is in one run, of one tag
+        where no "or" joins it to another."""
+        if self._runs is None:
+            self._runs = {}
+            for rows in self.lists.values():
                 runs = []
                 for i, t in enumerate(rows):
                     if t["is_or"] and runs and i > 0:
@@ -229,14 +241,42 @@ class Catalogue:
                     else:
                         runs.append([t])
                 for run in runs:
-                    if len(run) < 2 and not run[0]["is_or"]:
-                        continue
-                    grouping = ("no_partner" if run[0]["is_or"] else "whole_list" if len(run) == len(rows)
-                                else "not_stated")
-                    g = {"list_no": list_no, "field": run[0]["qualifier"], "grouping": grouping,
-                         "list_size": len(rows), "members": [self.req_of_tag(t["id"]) for t in run]}
                     for t in run:
-                        self._groups[t["id"]] = g
+                        self._runs[t["id"]] = (run, rows)
+        return self._runs[tag_id]
+
+    def group_key(self, tag_id):
+        """Requirements of one run with the same group_key are alternatives drawn in one pill: the
+        run's first tag id, the relation and, where the pill's lead shows the skill, the skill.
+        A requirement whose relation draws each alternative on its own has its tag id as its key."""
+        tag = self.tags[tag_id]
+        d = self.rels[tag["rel"]]["display"] or {}
+        run, _ = self.run_of_tag(tag_id)
+        if len(run) < 2 or d.get("alternatives") != "one_pill":
+            return f"t{tag_id}"
+        ent = tag["target_entity"] if d.get("lead_picture") == "entity" and tag["target_entity"] else ""
+        return f"r{run[0]['id']}:{tag['rel']}" + (f":{ent}" if ent else "")
+
+    def same_words(self, tag_id):
+        """(the tag id of an earlier requirement of its run worded the same, or None; how many rows of
+        the run are worded as this one, for the first of them)."""
+        run, _ = self.run_of_tag(tag_id)
+        text = _srv().parts_text(self.words_of_tag(tag_id))
+        same = [t["id"] for t in run if _srv().parts_text(self.words_of_tag(t["id"])) == text]
+        return (same[0] if same[0] != tag_id else None), len(same)
+
+    def group_of_tag(self, tag_id):
+        if self._groups is None:
+            self._groups = {}
+        if tag_id not in self._groups:
+            run, rows = self.run_of_tag(tag_id)
+            g = None
+            if len(run) >= 2 or run[0]["is_or"]:
+                grouping = ("no_partner" if run[0]["is_or"] else "whole_list" if len(run) == len(rows) else "not_stated")
+                g = {"list_no": run[0]["list_no"], "field": run[0]["qualifier"], "grouping": grouping,
+                     "list_size": len(rows), "members": [self.req_of_tag(t["id"]) for t in run]}
+            for t in run:
+                self._groups[t["id"]] = g
         return self._groups.get(tag_id)
 
 
@@ -275,6 +315,28 @@ def or_group(requirement_id):
     data in list order; grouping is a key of GROUPINGS. None if no row of its run is flagged "or"."""
     c = load()
     return c.group_of_tag(c.by_src[requirement_id]["id"])
+
+
+def slim_group(group, present):
+    """An or_group as exported: members as tag ids, in list order, and the full requirement (of())
+    of each member whose tag id is not in `present` (the requirements the same list carries) as
+    partners. A list that carries every member has no partners."""
+    out = {k: v for k, v in group.items() if k != "members"}
+    out["members"] = [m["tag_id"] for m in group["members"]]
+    partners = [m for m in group["members"] if m["tag_id"] not in present]
+    if partners:
+        out["partners"] = partners
+    return out
+
+
+def slim_lines(lines):
+    """Lines that each carry "req" (of()) and, in a run, the full "or_group": each group made
+    slim_group against the lines of the same list. Returns the lines."""
+    present = {line["req"]["tag_id"] for line in lines if line.get("req")}
+    for line in lines:
+        if line.get("or_group"):
+            line["or_group"] = slim_group(line["or_group"], present)
+    return lines
 
 
 def fact_of_row(r):

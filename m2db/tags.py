@@ -131,6 +131,8 @@ DETAIL_KEYS = {
     "statistic": "the statistic a statistic requirement counts: its Statistic field, the game's id",
     "techniques": "how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field",
     "target_ref": "the id the requirement names where that id matches no thing in the data",
+    "quest_task": "a quest step requirement's Task field, as the data writes it (its count's base is not stated)",
+    "goal_id": "a QuestTaskGoalActive requirement's GoalId field, as the data writes it",
 }
 
 # --- Drawing a requirement ------------------------------------------------------------------------
@@ -525,7 +527,10 @@ def build(con):
                {"target_uid": r["target_uid"], "target_entity": r["entity"] if target == "thing+entity" else None})
         details = {"type": r["type"], "statistic": data.get("Statistic") if isinstance(data.get("Statistic"), str) else None,
                    "techniques": data.get("NumTechniques") if r["type"] == "AgilityNumTechniquesLevel" else None,
-                   "target_ref": unresolved_ref(data) if r["target_uid"] is None else None}
+                   "target_ref": unresolved_ref(data) if r["target_uid"] is None else None,
+                   "quest_task": data.get("Task") if r["type"] in ("QuestStepActive", "QuestTaskGoalActive")
+                   and isinstance(data.get("Task"), int) and not isinstance(data.get("Task"), bool) else None,
+                   "goal_id": data.get("GoalId") if isinstance(data.get("GoalId"), str) else None}
         by_prefix[prefix].append(dict(uid=r["object_uid"], rel=f"{prefix}.{kind}", src_table="requirements",
                                       src_id=r["id"], json_path=r["json_path"], value=value, qualifier=r["field"],
                                       list_no=list_no, is_or=r["is_or"], details=details, **aim))
