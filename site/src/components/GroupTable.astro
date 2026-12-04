@@ -4,11 +4,17 @@
 // with a pick (Combat's items) gets a "Show only" list; a row may sit in more than one of its choices.
 import Obj from './Obj.astro';
 import Rich from './Rich.astro';
+import Meter from './Meter.astro';
 import { num } from '../lib/format';
+import { overhaul } from '../lib/design';
 
 interface Props { table: any; page?: number }
 const { table: t, page = 60 } = Astro.props;
 const words = (parts: any[]) => parts.map((p) => p.t).join('');
+// The overhaul build draws a bar beside each level, in the columns the export marks as levels.
+// A bar measures a level against the highest in its table, which the note under the table says.
+const barCols: any[] = overhaul && t.rows.length > 2 ? t.columns.filter((c: any) => c.kind === 'level') : [];
+const barMax = new Map(barCols.map((c: any) => [c.key, Math.max(0, ...t.rows.map((r: any) => r.cells[c.key]?.v ?? 0))]));
 const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: any) => (c.lines || []).map(words).concat(c.text || []))].join(' ').toLowerCase();
 ---
 <div data-tools={page}>
@@ -43,6 +49,7 @@ const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: an
             return (
               <td data-label={c.label} class:list={[c.num && 'md:text-right md:tabular-nums', !cell && 'blank']}>
                 {!cell ? null
+                  : cell.v != null && (barMax.get(c.key) ?? 0) > 0 ? <span class="figure-bar"><Meter share={cell.v / barMax.get(c.key)!} /><span>{num(cell.v)}</span></span>
                   : cell.v != null ? num(cell.v)
                   : cell.amounts ? cell.amounts.map((a: any, i: number) => <Fragment>{i ? ', ' : ''}{num(a.quantity)} ×{' '}<Obj of={a.thing} /></Fragment>)
                   : cell.lines ? <ul class="plain">{cell.lines.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul>
@@ -56,4 +63,5 @@ const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: an
     </tbody>
   </table>
   <button type="button" class="btn tap mt-2" data-more data-controls hidden></button>
+  {barCols.map((c: any) => (barMax.get(c.key) ?? 0) > 0 ? <p class="t-label mt-1">Bars measure {c.label.toLowerCase()} against the highest in this table.</p> : null)}
 </div>

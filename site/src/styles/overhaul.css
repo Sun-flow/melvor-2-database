@@ -1,7 +1,7 @@
 /* Frontend overhaul: a test build of a new design, loaded on top of global.css (astro.config.mjs).
    Near-black and flat; monospace throughout; tables whose rows are separate bordered strips, with
-   small upper-case column labels and right-aligned figures; bars beside chances; a heading's
-   count muted at the heading's size. Same colour roles as global.css (tenet 11), new values. */
+   small upper-case column labels, a muted rank and right-aligned figures; bars beside chances
+   and skill levels; headings that read "Title. Count". Same colour roles as global.css (tenet 11), new values. */
 
 /* Colour roles. Unlayered, like global.css's, and later, so these win. */
 :root {
@@ -54,9 +54,10 @@
 
 body { font-family: var(--ov-font); font-feature-settings: "calt" 0; }
 
-/* A heading's count is set at the heading's size, muted: "Skills 23". Unlayered, to win over
-   the t-label size inside a heading. */
-.t-title > span.t-label, .t-section > span.t-label { font-size: inherit; font-weight: 400; color: var(--muted); }
+/* A heading's count follows the title as a second, muted part: "Skills. 23". The count spans
+   carry ml-2 from the classic markup; unlayered, this wins over that utility. */
+.t-title > span.t-label, .t-section > span.t-label { margin-left: 0; font-size: inherit; font-weight: 400; color: var(--muted); }
+.t-title > span.t-label::before, .t-section > span.t-label::before { content: ". "; color: var(--heading); }
 
 /* Header: flat on the page colour, a hairline under it. Unlayered to win over its bg-surface utility. */
 header.bg-surface { background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(6px); }
@@ -140,9 +141,24 @@ header.bg-surface { background: color-mix(in srgb, var(--page) 92%, transparent)
   .meter-fill { display: block; height: 100%; background: var(--bar); }
   .meter-fill.nonzero { min-width: 2px; }
   .meter-chance { width: 5.5rem; flex: none; min-width: 0; }
+  .figure-bar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.75rem; width: 100%; }
+  .figure-bar .meter { max-width: 8rem; }
+  .figure-bar > span:last-child { min-width: 3ch; text-align: right; }
 
   /* Data tables. A phone keeps the stacked cards; from 768px every row is its own strip. */
   .dt tbody tr { border-radius: 3px; background: var(--surface); }
+  /* The rank: a muted, zero-padded number in its own slot before the first cell's name. It is a
+     counter, so it follows the reader's sort and filter. */
+  .dt { --rank: counter(rank, decimal-leading-zero); --rank-head: "#"; --rank-slot: 2.5rem; }
+  /* Left off nested groups, where it would number parents and children as one run, and where the
+     first column is itself an ordinal or a figure (a guild rank, a difficulty, a level, a time). */
+  .dt:has(tr.sub-row, td.lead:is([data-label="Rank"], [data-label="Difficulty"], [data-label="Unlock level"], [data-label="Time"], [data-label="Value"])) {
+    --rank: none; --rank-head: none; --rank-slot: 0rem; }
+  .dt tbody { counter-reset: rank; }
+  .dt tbody tr:not([hidden]) { counter-increment: rank; }
+  .dt td.lead { position: relative; padding-left: var(--rank-slot); }
+  .dt td.lead::before { content: var(--rank); position: absolute; left: 0; top: 0.55rem;
+    color: var(--muted); font-size: 0.75rem; font-weight: 400; font-variant-numeric: tabular-nums; }
   .dt td.lead { color: var(--heading); }
   .dt td.lead a { color: var(--heading); font-weight: 600; }
   .dt td.lead a:hover { color: var(--link); }
@@ -160,6 +176,9 @@ header.bg-surface { background: color-mix(in srgb, var(--page) 92%, transparent)
     .dt tbody tr:focus-within > td { border-color: var(--edge); }
     .dt td.lead { padding: 0.8rem 1rem; vertical-align: middle; background: var(--surface);
       border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
+    .dt td.lead { padding-left: calc(1rem + var(--rank-slot)); }
+    .dt td.lead::before { left: 1rem; top: 50%; transform: translateY(-50%); }
+    .dt:has(td.lead) thead th:first-child::before { content: var(--rank-head); display: inline-block; width: var(--rank-slot); }
   }
 
   /* Facts and stat blocks: upper-case labels, figures in the heading colour */
