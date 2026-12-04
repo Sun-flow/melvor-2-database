@@ -1,6 +1,6 @@
 """The tags table: one row per thing, relation and target, so a page can say which rows it shows.
 
-Usage:  python -m m2db.tags [--db data/melvor2.db] [--doc docs/tags.md]
+Usage:  python -m m2db.tags [--db data/melvor2.db] [--verbs-doc] [--apply-verbs]
 
 m2db.build runs build() at its end, so every database has these tables:
 
@@ -45,9 +45,52 @@ relation, m2db.goals a goal.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sqlite3
+
+# The owner's edits to the explorer's words, read back from docs/verbs-to-review.md by
+# `python -m m2db.tags --apply-verbs` (m2db.verbsdoc): {kind: {key: word}}. A word here replaces the
+# one written below; the next build writes it to the vocab table and the relations' displays.
+EDITS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vocab_edits.json")
+
+
+def _read_edits():
+    try:
+        with open(EDITS_PATH, encoding="utf8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+EDITS = _read_edits()
+
+
+def edited(kind, words):
+    """`words` ({key: word}) with the owner's edits of that kind applied."""
+    mine = EDITS.get(kind) or {}
+    return {k: mine.get(k, v) for k, v in words.items()}
+
+
+def with_edited_words(display):
+    """A drawing with the owner's edits applied to its lead word (kind lead_word, keyed by the word
+    as written) and its chips' words (kind chip_word)."""
+    if not display:
+        return display
+    d = json.loads(json.dumps(display))
+    leads, chips = EDITS.get("lead_word") or {}, EDITS.get("chip_word") or {}
+    if (d.get("lead") or {}).get("word") in leads:
+        d["lead"]["word"] = leads[d["lead"]["word"]]
+    for c in d.get("chips") or []:
+        if isinstance(c, dict):
+            for k in ("word", "or_text"):
+                if c.get(k) in chips:
+                    c[k] = chips[c[k]]
+    for x in d.get("extras") or []:
+        if x.get("text") in chips:
+            x["text"] = chips[x["text"]]
+    return d
 
 SCHEMA = """
 DROP TABLE IF EXISTS tag_details;
@@ -196,14 +239,14 @@ DISPLAY_MODES = {"unlocked_by": "unlock", "shown_when": "shown", "feature_needs"
 
 # The word a page says for each lead icon, where the icon is drawn (read by screen readers, and
 # the icon's tooltip). "pay" leads a one-time payment to unlock a thing (server.unlock_criteria).
-LEAD_ICONS = {
+LEAD_ICONS = edited("icon_word", {
     "unlock": "unlock",
     "quest": "quest",
     "shop": "buy",
     "guild": "Mastery Guild",
     "shown": "shown when",
     "pay": "pay once",
-}
+})
 # Words a page puts between and around pills, the explorer's (relations.json "words"): "or" between
 # alternatives, "through" before the parent a condition comes through, "level" between a skill's
 # name and its level for screen readers and before a level range, "of" between a level and its
@@ -212,10 +255,10 @@ LEAD_ICONS = {
 # it is ("with" the player's, "enemy uses" the enemy's), the ranges of goal conditions ("armour",
 # "ward"), "points" after a guild rank's points, the labels of a quest's goal lines ("do",
 # "while") and the note under a table of level bars ("cap_note", {cap} and {origin} filled in).
-DISPLAY_WORDS = {"or": "or", "through": "through", "level": "level", "of": "of", "none": "No requirement",
+DISPLAY_WORDS = edited("display_word", {"or": "or", "through": "through", "level": "level", "of": "of", "none": "No requirement",
                  "none_mark": "—", "monsters": "monsters", "items": "items", "animals": "animals", "with": "with",
                  "enemy_uses": "enemy uses", "armour": "armour", "ward": "ward", "points": "points", "do": "Do",
-                 "while": "While", "cap_note": "Each level's bar runs from 0 to the level cap, {cap}: {origin}."}
+                 "while": "While", "cap_note": "Each level's bar runs from 0 to the level cap, {cap}: {origin}."})
 # What a page says about a figure's origin where it shows one (the cap note under a level bar).
 ORIGIN_WORDS = {
     "game": "from the game's data",
@@ -245,7 +288,7 @@ def display_of(prefix, kind):
 
 # The verb that leads a statistic requirement's pill ("[ kill : Wolf × 3 ]"): the explorer's
 # instruction for each statistic the game's requirements count (vocab kind statistic_verb).
-STATISTIC_VERBS = {
+STATISTIC_VERBS = edited("statistic_verb", {
     "MelvorBase:HerbloreItemGained": "make", "MelvorBase:SmithingItemGained": "make",
     "MelvorBase:CookingItemGained": "cook", "MelvorBase:CraftingItemGained": "make",
     "MelvorBase:WoodcuttingItemGained": "cut", "MelvorBase:FishingItemGained": "catch",
@@ -271,11 +314,11 @@ STATISTIC_VERBS = {
     # what is counted); and the time an animal is kept alive, in hours (the owner's unit).
     "MelvorBase:AstrologyTotalMajorNodesUnlocked": "unlock", "MelvorBase:AstrologyTotalMinorNodesUnlocked": "unlock",
     "MelvorBase:RanchingAnimalTimeSpentAliveStatistic": "keep alive",
-}
+})
 # What a statistic that names no thing counts: the plain chip in place of the target's (vocab kind
 # statistic_noun).
-STATISTIC_NOUNS = {"MelvorBase:AstrologyTotalMajorNodesUnlocked": "major nodes",
-                   "MelvorBase:AstrologyTotalMinorNodesUnlocked": "minor nodes"}
+STATISTIC_NOUNS = edited("statistic_noun", {"MelvorBase:AstrologyTotalMajorNodesUnlocked": "major nodes",
+                   "MelvorBase:AstrologyTotalMinorNodesUnlocked": "minor nodes"})
 NOUN_BASIS = ("the explorer's word for what a statistic that names no thing counts, the plain chip in place of a "
               "target in its pill")
 # Statistics with no verb: their goals name no thing (a total) or count what the data does not
@@ -422,7 +465,7 @@ def relation_rows(con):
 
     def add(rel, label, reverse, target, unit, origin, basis, family=None, display=None):
         out.append((rel, label, reverse, target, family or FAMILIES[rel], VALUE_KINDS.get(unit, unit), origin, basis,
-                    json.dumps(display, ensure_ascii=False, sort_keys=True) if display else None,
+                    json.dumps(with_edited_words(display), ensure_ascii=False, sort_keys=True) if display else None,
                     "explorer" if display else None))
     for rel in ("type", "owned_by", "about", "listed_by", "found_in", "used_in", "boosts", "gives_bonus"):
         add(rel, *RELATIONS[rel])
@@ -669,7 +712,20 @@ def build(con):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--db", default=os.path.join("data", "melvor2.db"))
+    ap.add_argument("--verbs-doc", action="store_true", help="write docs/verbs-to-review.md from the database's words")
+    ap.add_argument("--apply-verbs", action="store_true", help="copy the words changed in docs/verbs-to-review.md "
+                    "into m2db/vocab_edits.json (then run python -m m2db.build)")
     args = ap.parse_args(argv)
+    if args.verbs_doc or args.apply_verbs:
+        from . import verbsdoc
+        if args.apply_verbs:
+            changed = verbsdoc.apply()
+            print(f"{sum(len(v) for v in changed.values())} changed words written to {EDITS_PATH}")
+        if args.verbs_doc:
+            con = sqlite3.connect(args.db)
+            con.row_factory = sqlite3.Row
+            print(f"{verbsdoc.write(con)} words in {verbsdoc.PATH}")
+        return
     con = sqlite3.connect(args.db)
     counts = build(con)
     con.commit()
