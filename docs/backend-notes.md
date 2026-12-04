@@ -22,20 +22,23 @@ game's data has a drawing; the goals below that are words are counted the same w
 
 - **Quest advice** (`VisualOnly*Requirements.CustomConditions`): the game's own free text. Words by
   nature; no structure to add.
-- **`unlock_criteria` "quest_content" and "none" blocks**: states, not requirements; shown as the
-  block's `text` ("No requirement"). No structure needed.
+- **`unlock_criteria` "quest_content" block**: a state, not a requirement; shown as the block's
+  `text`. A "none" block is a muted dash with "No requirement" for screen readers. No structure
+  needed.
 - **Goals with no drawing**: a goal relation whose `display.shape` is `words` (totals with no
   target such as damage dealt, attacks evaded, shortcuts created, rare species found; a kill within
-  a time; trapping in a location; Ranching's same-animal trigger) and a goal whose drawing lacks
-  a field it `needs` (a kill of any monster, a statistic with no verb) are drawn as their `text`.
+  a time; trapping in a location; Ranching's same-animal trigger) is drawn as its `text`. A kill of
+  any monster, an Astrology total, Ranching's time alive and a preserve or pet goal with no target
+  are drawn (4 December 2026).
   Their data (`value`, `level`, `named`, `flags`, `time_ms`, `conditions`) is exported beside the
   words, so a drawing can be added in `m2db/goals.py` `GOAL_DISPLAY` without new data.
-- **Goal conditions** (`goal_condition.*`: an enemy's combat level, armour or ward range, a
-  combat style or stance in use, a Slayer task, the active prayers' cost): combat style and
-  stance lead with whose they are (`verb`, "enemy uses"); the others have `shape: words` and
-  their `text`.
-- **Mastery Guild rank percentage**: `points_required` is a share (`value_kind: share`); what it
-  is a share of is in the game's code, so the pill shows the percentage only.
+- **Goal conditions** (`goal_condition.*`): combat style and stance lead with whose they are
+  (`verb`: "enemy uses", "with"), the enemy's combat level, armour and ward are ranges after their
+  word (`range_word`); a Slayer task and the active prayers' cost have `shape: words` and their
+  `text`. A pill goal draws its conditions as chips of its pill.
+- **Mastery Guild rank points**: `points_required` is a share; `rank_points` (origin owner) gives
+  the points, the share of the skill's total base points rounded up. The game's own rounding is
+  not known.
 
 ## Structure that would remove a workaround
 
