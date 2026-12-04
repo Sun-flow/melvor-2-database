@@ -15,7 +15,7 @@ import shutil
 import sys
 import time
 
-from . import categories, compare, images, reqs, server, overviews, tables, views
+from . import categories, compare, images, query, reqs, server, overviews, tables, views
 
 TREE_DEPTH = 2
 IMAGE_DIR = os.path.join("site", "public", "img")
@@ -146,6 +146,8 @@ def main(argv=None):
     write(args.out, "definitions.json", views.as_data())
     # Every relation with its family, value kind and pill drawing, the explorer's words and the facts.
     write(args.out, "relations.json", reqs.catalogue())
+    # Every tag and tag detail in columns, for a query page and build-time queries (m2db/query.py).
+    write(args.out, "tags.json", query.columnar(server.q))
     bonuses = server.api_bonuses({})
     for b in bonuses["bonuses"]:
         b["path"] = "bonus/" + kebab(b["label"].replace("%", "percent"))

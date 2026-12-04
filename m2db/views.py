@@ -30,7 +30,7 @@ says how to write one.
 """
 from __future__ import annotations
 
-from . import boosts, quests
+from . import boosts, query, quests
 
 BOOSTS = {
     "key": "boosts",
@@ -251,10 +251,10 @@ def members(q, definition):
     if each not in ("target_entity", "target_uid"):
         raise ValueError("an `each` definition makes one view per target_entity or target_uid")
     detail = DETAILS[definition["detail"]](q) if definition.get("detail") else {}
-    where = " AND in_game=?" if spec.get("in_game") is not None else ""
-    args = (spec["rel"],) + ((spec["in_game"],) if where else ())
+    where = {"in_game": spec["in_game"]} if spec.get("in_game") is not None else {}
     out = {}
-    for r in q(f"SELECT uid, {each} AS target, qualifier FROM tags WHERE rel=?{where} ORDER BY id", *args):
+    for r in query.select(q, rel=spec["rel"], where=where, columns=("uid", each, "qualifier")):
+        r["target"] = r[each]
         item = dict(detail[r["target"]][r["uid"]]) if detail else {}
         if spec.get("qualifier") == "groups":
             item["groups"] = ([None if g == "generic" else g for g in r["qualifier"].split(",")]
@@ -267,10 +267,11 @@ TARGETS = ("target_uid", "target_entity", "target_text", "qualifier")
 
 
 def _tag_rows(q, cond, in_game, order="id"):
-    where = ["rel=?"] + [f"{k}=?" for k in TARGETS if k in cond] + (["in_game=?"] if in_game is not None else [])
-    args = [cond["rel"]] + [cond[k] for k in TARGETS if k in cond] + ([in_game] if in_game is not None else [])
-    by = "list_no, id" if order == "list_no" else "id"
-    return q(f"SELECT uid, id FROM tags WHERE {' AND '.join(where)} ORDER BY {by}", *args)
+    """The tags of one condition, through query.select."""
+    where = {k: cond[k] for k in TARGETS if k in cond}
+    if in_game is not None:
+        where["in_game"] = in_game
+    return query.select(q, rel=cond["rel"], where=where, columns=("uid", "id"), order=order)
 
 
 def rows(q, definition):
