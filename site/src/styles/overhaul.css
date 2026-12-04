@@ -222,3 +222,8 @@ header.bg-surface { background: color-mix(in srgb, var(--page) 92%, transparent)
   .req-via { display: inline-flex; align-items: center; padding-right: 0.4rem; margin-right: 0.1rem; border-right: 1px solid var(--edge); }
   .req-words { display: inline; }
 }
+
+@layer components {
+  /* A lead that is a word: an action (equip, kill, find...), in the lead's muted colour. */
+  .req-lead-word { font-size: 0.75rem; letter-spacing: 0.02em; color: var(--body); }
+}

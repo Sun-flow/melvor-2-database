@@ -19,7 +19,8 @@ const words = (r.words || []).map((p: any) => p.t).join('');
 const said = (via ? 'Through ' + via.name + ': ' : '') + (mode === 'shown' ? 'Shown when: ' : '') + words;
 const times = (v: number | null) => (v != null && v > 1 ? '× ' + num(v) : null);
 
-type Shape = { icon: any; skill?: string | null; chips: { thing: Thing | null; figure?: string | null }[]; label?: string | null } | null;
+// A lead is a symbol (`icon`) or, where an action says it better, a word (`word`: equip, kill, find...).
+type Shape = { icon?: any; word?: string | null; skill?: string | null; chips: { thing: Thing | null; figure?: string | null }[]; label?: string | null } | null;
 const STATS = new Set(['ItemStatistic', 'EnemyStatistic', 'DungeonStatistic', 'SlayerMasterStatistic', 'AstrologyEventStatistic',
   'HuntingAnimalStatistic', 'HuntingAnimalSpecies', 'CurrencyStatistic', 'AgilityCourseStatistic', 'FarmingRecipe']);
 const shape: Shape =
@@ -28,9 +29,9 @@ const shape: Shape =
   : (r.type === 'QuestStepActive' || r.type === 'QuestTaskGoalActive') && r.target ? { icon: 'quest', chips: [{ thing: r.target }], label: r.step ? 'Step ' + r.step : null }
   : r.type === 'ShopPurchase' && r.target ? { icon: 'shop', chips: [{ thing: r.target, figure: times(r.value) }] }
   : r.type === 'MasteryGuildRank' && r.target ? { icon: 'guild', skill: r.entity, chips: [{ thing: r.target }] }
-  : r.type === 'EquipmentItemEquipped' && r.target ? { icon: 'equip', chips: [{ thing: r.target, figure: times(r.value) }] }
-  : r.type === 'ToolbeltItemEquipped' && r.target ? { icon: 'toolbelt', skill: r.entity, chips: [{ thing: r.target, figure: times(r.value) }] }
-  : STATS.has(r.type) && r.target && r.statistic_verb && r.value != null ? { icon: 'count', chips: [{ thing: r.target, figure: num(r.value) + ' ' + r.statistic_verb }] }
+  : r.type === 'EquipmentItemEquipped' && r.target ? { word: 'equip', chips: [{ thing: r.target, figure: times(r.value) }] }
+  : r.type === 'ToolbeltItemEquipped' && r.target ? { word: 'equip', skill: r.entity, chips: [{ thing: r.target, figure: times(r.value) }] }
+  : STATS.has(r.type) && r.target && r.statistic_verb && r.value != null ? { word: r.statistic_verb, chips: [{ thing: r.target, figure: times(r.value) }] }
   : null;
 const isLevel = (r.type === 'Level' && r.entity && r.level != null) || (r.type === 'AgilityTechniqueLevel' && r.target && r.level != null);
 const skillPic = shape?.skill ? skillImage(shape.skill) : null;
@@ -43,7 +44,8 @@ const viaPic = via?.uid != null ? imageOf(via.uid) : null;
 ) : shape ? (
   <span class="req-pill">
     <span class="req-lead" aria-hidden="true">
-      <ReqIcon name={mode === 'shown' ? 'shown' : shape.icon} />
+      {mode === 'shown' ? <ReqIcon name="shown" /> : null}
+      {shape.word ? <span class="req-lead-word">{shape.word}</span> : mode !== 'shown' && shape.icon ? <ReqIcon name={shape.icon} /> : null}
       {skillPic ? <Pic image={skillPic} size={18} class="req-chip-pic" /> : null}
       {viaPic ? <Pic image={viaPic} size={18} class="req-chip-pic" /> : null}
     </span>

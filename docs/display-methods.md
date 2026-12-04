@@ -22,10 +22,11 @@ Components: `site/src/components/Req.astro` (one requirement), `ReqList.astro` (
 2. **From the data, never from words.** Every pill is built from a structured field. Where the data
    only has words, the line is listed in `backend-notes.md` for the backend to give it structure.
    *Owner's, 4 December 2026.*
-3. **A pill is `[ lead : chips ]`.** The lead is a symbol for the kind of condition, then any
-   picture that qualifies it (the skill it is in, the parent it applies through). The chips are
-   the things it names, each a picture and name linking to its page. *Owner's shape (the Astrology
-   example below), generalised; 4 December 2026.*
+3. **A pill is `[ lead : chips ]`.** The lead is a symbol for the kind of condition, or a word
+   where an action says it better (equip, kill, find), then any picture that qualifies it (the
+   skill it is in, the parent it applies through). The chips are the things it names, each a
+   picture and name linking to its page. *Owner's shape (the Astrology example below),
+   generalised; word leads owner's, 4 December 2026.*
 4. **Bars only where the scale is real**: chances (0 to 100%) and levels (0 to the cap). Never
    against "the largest in this table" for counts. *Owner's, 3 and 4 December 2026.*
 5. **Several conditions of one kind stack**, one pill per line. "And" between them is left unsaid;
@@ -33,6 +34,9 @@ Components: `site/src/components/Req.astro` (one requirement), `ReqList.astro` (
    Proposed.*
 6. **Keep the data's own labels** for columns and headings; pills replace sentences inside cells,
    not the table's structure. *Owner's, 3 December 2026.*
+7. **A count is `× N` after the thing, and left out when it is 1.** *Owner's, 4 December 2026
+   ("[ find : wolf (3) ]"); written `× N` to match the site's quantities (design tenet 86).*
+8. **An empty cell shows a muted dash.** *Owner's, 4 December 2026; tenet 16.*
 
 ## Methods
 
@@ -59,17 +63,22 @@ Same as a skill level with the technique's picture; the bar runs to the techniqu
 
 A condition the thing has because of a parent (its recipe category, location, group): the parent's
 picture joins the lead, after the symbol. `[ 🔓 + Dragonrune Gear picture : Iridan + Major 2 ]`.
-A level through a parent: the parent's picture before the skill's. *Owner's, 4 December 2026.*
+A level through a parent: the parent's picture before the skill's. *Owner's, 4 December 2026;
+approved for Mill Farm 1's shop purchase.*
+
+Open: where the action and the parent could be confused (equip an item, through a location; buy
+through a parent), ask the owner. *Owner's, 4 December 2026.*
 
 ### Quest
 
 - Quest completed: `[ quest symbol : quest chip "completed" ]`. *Proposed.*
-- During a quest step: `[ quest symbol : quest chip + "Step N" ]`. *Proposed.*
+- During a quest step: `[ quest symbol : quest chip + "Step N" ]`. *Approved by the owner, 4 December 2026.*
 
 ### Shown when
 
 A condition for the thing to be shown at all, rather than unlocked: the lead's symbol is an eye,
-the chips as for the condition's kind. `[ 👁 : quest chip + "Step 3" ]`. *Proposed.*
+the chips as for the condition's kind. `[ 👁 : quest chip + "Step 3" ]`; the step's description is
+left out. *Approved by the owner, 4 December 2026.*
 
 ### Shop purchase
 
@@ -81,18 +90,26 @@ the chips as for the condition's kind. `[ 👁 : quest chip + "Step 3" ]`. *Prop
 
 ### Gear equipped
 
-- Equipment: `[ shield symbol : item chip "× N" ]`. *Proposed.*
-- Toolbelt: `[ toolbelt symbol + skill picture : item chip ]`. *Proposed.*
+- Equipment: `[ equip : item chip × N ]`. *Owner's, 4 December 2026 (the word "equip" in the lead).*
+- Toolbelt: `[ equip + skill picture : item chip ]`, the skill whose toolbelt it is. *Owner's word, 4
+  December 2026; the skill picture is Proposed.*
 
 ### Counted statistic
 
-Kills, items made or found, dungeons cleared, tasks done, events observed:
-`[ chart symbol : thing chip "N verb" ]`, for example `[ 📊 : Goblin "50 killed" ]`. The verb is
-the explorer's word for the statistic (`STATISTIC_VERBS`, `m2db/labels.py`). *Proposed.*
+Kills, items made or found, dungeons cleared, tasks done, events observed: the verb leads,
+`[ verb : thing chip × N ]`, the count left out when it is 1. `[ kill : Wolf × 3 ]`,
+`[ find : Map to Ashen Lands ]`. The verb is the explorer's instruction for the statistic
+(`STATISTIC_VERBS`, `m2db/labels.py`: make, cook, cut, catch, mine, burn, find, kill, task,
+clear, observe, trap, complete, sell for, harvest). *Owner's, 4 December 2026; the verbs
+themselves are Proposed.*
 
 ### One-time payment
 
-`[ coin symbol : currency chip "amount" ]`. *Proposed.*
+`[ coin symbol : currency chip "amount" ]`. *Approved by the owner, 4 December 2026.*
+
+### No requirement
+
+A muted dash, "No requirement" for screen readers. *Owner's, 4 December 2026.*
 
 ### No drawing yet
 

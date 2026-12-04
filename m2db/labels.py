@@ -71,17 +71,17 @@ LINK_KINDS = {
 # for the base game on 4 December 2026. An expansion may raise it: change it here.
 SKILL_LEVEL_CAP = 99
 
-# A statistic requirement's verb, short enough for a requirement pill ("50 killed"): the explorer's
-# wording for each statistic the game's requirements count. A statistic not listed has no verb and
-# the pill falls back to the requirement in words.
+# A statistic requirement's verb, for the lead of a requirement pill ("[ kill : Wolf × 3 ]"): the
+# explorer's wording, an instruction, for each statistic the game's requirements count. A statistic
+# not listed has no verb and the pill falls back to the requirement in words.
 STATISTIC_VERBS = {
-    "HerbloreItemGained": "made", "SmithingItemGained": "made", "CookingItemGained": "made",
-    "CraftingItemGained": "made", "WoodcuttingItemGained": "cut", "FishingItemGained": "caught",
-    "MiningItemGained": "mined", "FiremakingItemSpent": "burned", "BankItemFound": "found",
-    "CombatEnemyKilled": "killed", "EnemyTasksCompleted": "tasks done", "SlayerMasterTasksCompleted": "tasks done",
-    "CombatDungeonCompleted": "cleared", "AstrologyTimesEventObserved": "observed",
-    "HuntingAnimalSpeciesTrapped": "trapped", "HuntingAnimalTrapped": "trapped",
-    "AgilityCourseCompleted": "completed", "BankCurrencyFromSale": "from sales", "FarmingRecipeHarvested": "harvested",
+    "HerbloreItemGained": "make", "SmithingItemGained": "make", "CookingItemGained": "cook",
+    "CraftingItemGained": "make", "WoodcuttingItemGained": "cut", "FishingItemGained": "catch",
+    "MiningItemGained": "mine", "FiremakingItemSpent": "burn", "BankItemFound": "find",
+    "CombatEnemyKilled": "kill", "EnemyTasksCompleted": "task", "SlayerMasterTasksCompleted": "task",
+    "CombatDungeonCompleted": "clear", "AstrologyTimesEventObserved": "observe",
+    "HuntingAnimalSpeciesTrapped": "trap", "HuntingAnimalTrapped": "trap",
+    "AgilityCourseCompleted": "complete", "BankCurrencyFromSale": "sell for", "FarmingRecipeHarvested": "harvest",
 }
 
 OURS = "the explorer's wording, from the structure of the game's data file"

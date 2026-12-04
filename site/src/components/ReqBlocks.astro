@@ -25,7 +25,7 @@ const amount = (c: any) => num(c.qty_min) + (c.qty_max != null && c.qty_max !== 
           </span>
         )
         : b.kind === 'quest_content' ? <span class="t-label">Everything in it is quest content</span>
-        : b.kind === 'none' ? <span class="t-label">No requirement</span>
+        : b.kind === 'none' ? <Fragment><span class="t-label" aria-hidden="true">—</span><span class="sr-only">No requirement</span></Fragment>
         : null}
     </li>
   ))}
