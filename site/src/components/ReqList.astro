@@ -1,19 +1,29 @@
 ---
-// Requirements (req_data) as pills in one group: "and" between them is left unsaid, "or" is shown
-// between the two it joins, and before the first when its partner is not in this group (a table
-// that shows only some of a thing's conditions). A requirement the same as an earlier one, field
-// by field, is shown once. Used wherever a page lists requirements, and inside ReqBlocks.
+// Requirements (req_data) as pills in one group. "And" between them is left unsaid. Requirements
+// joined by "or" that are of the same kind share one pill ([ equip : A or B ]); an "or" between two
+// of different kinds is written between their pills, and before the first when its partner is not
+// in this group (a table that shows only some of a thing's conditions). A requirement the same as an
+// earlier one, field by field, is shown once. Used wherever a page lists requirements, and inside
+// ReqBlocks.
 import Req from './Req.astro';
+import { leadKey, type Thing } from '../lib/req-shape';
 
-interface Thing { uid: number | null; name: string }
 interface Props { reqs: any[]; via?: Thing | null; mode?: 'unlock' | 'shown' }
 const { reqs: all, via, mode } = Astro.props;
 const keyOf = (r: any) => JSON.stringify([r.type, r.entity, r.level, r.target?.uid ?? null, r.value, r.step ?? null, r.count ?? null]);
 const seen = new Set<string>();
 const reqs = all.filter((r) => { const k = keyOf(r); if (seen.has(k)) return false; seen.add(k); return true; });
+// Runs of alternatives: a requirement joins the run before it when it is that run's "or" and of its kind.
+const runs: any[][] = [];
+for (const r of reqs) {
+  const last = runs[runs.length - 1];
+  const lead = leadKey(r);
+  if (last && r.is_or && lead && leadKey(last[0]) === lead) last.push(r);
+  else runs.push([r]);
+}
 ---
-{reqs.length ? (
+{runs.length ? (
   <span class="req-list">
-    {reqs.map((r) => <Fragment>{r.is_or ? <span class="req-or">or</span> : null}<Req req={r} via={via} mode={mode} /></Fragment>)}
+    {runs.map((run) => <Fragment>{run[0].is_or ? <span class="req-or">or</span> : null}<Req req={run[0]} alts={run} via={via} mode={mode} /></Fragment>)}
   </span>
 ) : null}

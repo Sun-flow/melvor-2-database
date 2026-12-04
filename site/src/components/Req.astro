@@ -1,8 +1,9 @@
 ---
 // One requirement (req_data from m2db/server.py) as a pill, drawn from its fields, never its words.
-// The shape for each kind is in docs/display-methods.md: a lead (a symbol for the kind of condition,
-// then any picture that qualifies it: the skill, the parent it applies through), then the things it
-// names as chips. A kind with no drawing yet shows its words; docs/backend-notes.md lists those.
+// The shape for each kind (lib/req-shape.ts, docs/display-methods.md): a lead (a symbol or an action
+// word, then any picture that qualifies it: the skill, the parent it applies through), then the
+// things it names as chips. `alts` are alternatives of the same kind, one "or" another, drawn in
+// one pill: [ equip : A or B ]. A kind with no drawing yet shows its words.
 // `mode: "shown"` is a condition for the thing to be shown rather than unlocked.
 import Rich from './Rich.astro';
 import Pic from './Pic.astro';
@@ -10,36 +11,19 @@ import ReqIcon from './ReqIcon.astro';
 import ReqChip from './ReqChip.astro';
 import LevelPill from './LevelPill.astro';
 import { imageOf, skillImage } from '../lib/data';
-import { num } from '../lib/format';
+import { alternativeChips, isLevel, shapeOf, type Thing } from '../lib/req-shape';
 
-interface Thing { uid: number | null; name: string }
-interface Props { req: any; via?: Thing | null; mode?: 'unlock' | 'shown' }
-const { req: r, via, mode = 'unlock' } = Astro.props;
-const words = (r.words || []).map((p: any) => p.t).join('');
-const said = (via ? 'Through ' + via.name + ': ' : '') + (mode === 'shown' ? 'Shown when: ' : '') + words;
-const times = (v: number | null) => (v != null && v > 1 ? '× ' + num(v) : null);
-
-// A lead is a symbol (`icon`) or, where an action says it better, a word (`word`: equip, kill, find...).
-type Shape = { icon?: any; word?: string | null; skill?: string | null; chips: { thing: Thing | null; figure?: string | null }[]; label?: string | null } | null;
-const STATS = new Set(['ItemStatistic', 'EnemyStatistic', 'DungeonStatistic', 'SlayerMasterStatistic', 'AstrologyEventStatistic',
-  'HuntingAnimalStatistic', 'HuntingAnimalSpecies', 'CurrencyStatistic', 'AgilityCourseStatistic', 'FarmingRecipe']);
-const shape: Shape =
-  r.type === 'AstrologyMajorNodeUnlocked' && r.target ? { icon: 'unlock', chips: [{ thing: r.constellation }, { thing: r.target }] }
-  : r.type === 'QuestComplete' && r.target ? { icon: 'quest', chips: [{ thing: r.target, figure: 'completed' }] }
-  : (r.type === 'QuestStepActive' || r.type === 'QuestTaskGoalActive') && r.target ? { icon: 'quest', chips: [{ thing: r.target }], label: r.step ? 'Step ' + r.step : null }
-  : r.type === 'ShopPurchase' && r.target ? { icon: 'shop', chips: [{ thing: r.target, figure: times(r.value) }] }
-  : r.type === 'MasteryGuildRank' && r.target ? { icon: 'guild', skill: r.entity, chips: [{ thing: r.target }] }
-  : r.type === 'EquipmentItemEquipped' && r.target ? { word: 'equip', chips: [{ thing: r.target, figure: times(r.value) }] }
-  : r.type === 'ToolbeltItemEquipped' && r.target ? { word: 'equip', skill: r.entity, chips: [{ thing: r.target, figure: times(r.value) }] }
-  : STATS.has(r.type) && r.target && r.statistic_verb && r.value != null ? { word: r.statistic_verb, chips: [{ thing: r.target, figure: times(r.value) }] }
-  : (r.type === 'CharacterUsingStance' || r.type === 'CharacterUsingCombatStyle') && r.target ? { word: 'use', chips: [{ thing: r.target }] }
-  : r.type === 'AgilityNumTechniquesLevel' && r.count != null && r.level != null ? { word: 'techniques', skill: r.entity, chips: [], label: num(r.count) + ' at level ' + num(r.level) }
-  : null;
-const isLevel = (r.type === 'Level' && r.entity && r.level != null) || (r.type === 'AgilityTechniqueLevel' && r.target && r.level != null);
+interface Props { req: any; alts?: any[]; via?: Thing | null; mode?: 'unlock' | 'shown' }
+const { req: r, alts, via, mode = 'unlock' } = Astro.props;
+const all = alts && alts.length > 1 ? alts : [r];
+const wordsOf = (x: any) => (x.words || []).map((p: any) => p.t).join('');
+const said = (via ? 'Through ' + via.name + ': ' : '') + (mode === 'shown' ? 'Shown when: ' : '') + all.map(wordsOf).join(' or ');
+const shape = shapeOf(r);
+const bodies = shape ? alternativeChips(all.map((x) => shapeOf(x)!)) : [];
 const skillPic = shape?.skill ? skillImage(shape.skill) : null;
 const viaPic = via?.uid != null ? imageOf(via.uid) : null;
 ---
-{isLevel && mode === 'unlock' ? (
+{isLevel(r) && mode === 'unlock' && all.length === 1 ? (
   r.type === 'Level'
     ? <LevelPill entity={r.entity} name={r.entity_name} level={r.level} cap={r.level_cap} via={via} />
     : <LevelPill thing={r.target} name={r.target.name} level={r.level} cap={r.level_cap} via={via} />
@@ -47,13 +31,18 @@ const viaPic = via?.uid != null ? imageOf(via.uid) : null;
   <span class="req-pill">
     <span class="req-lead" aria-hidden="true">
       {mode === 'shown' ? <ReqIcon name="shown" /> : null}
-      {shape.word ? <span class="req-lead-word">{shape.word}</span> : mode !== 'shown' && shape.icon ? <ReqIcon name={shape.icon} /> : null}
+      {shape.word ? <span class="req-lead-word">{shape.word}</span> : mode !== 'shown' && shape.icon ? <ReqIcon name={shape.icon as any} /> : null}
       {skillPic ? <Pic image={skillPic} size={18} class="req-chip-pic" /> : null}
       {viaPic ? <Pic image={viaPic} size={18} class="req-chip-pic" /> : null}
     </span>
     <span class="req-body">
-      {shape.chips.map((c) => <ReqChip thing={c.thing} figure={c.figure} />)}
-      {shape.label ? <span class="req-chip req-chip-plain">{shape.label}</span> : null}
+      {bodies.map((b, i) => (
+        <Fragment>
+          {i ? <span class="req-alt-or">or</span> : null}
+          {b.chips.map((c) => <ReqChip thing={c.thing} figure={c.figure} />)}
+          {b.label ? <span class="req-chip req-chip-plain">{b.label}</span> : null}
+        </Fragment>
+      ))}
     </span>
     <span class="sr-only">{said}</span>
   </span>

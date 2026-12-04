@@ -29,14 +29,20 @@ Components: `site/src/components/Req.astro` (one requirement), `ReqList.astro` (
    generalised; word leads owner's, 4 December 2026.*
 4. **Bars only where the scale is real**: chances (0 to 100%) and levels (0 to the cap). Never
    against "the largest in this table" for counts. *Owner's, 3 and 4 December 2026.*
-5. **Several conditions of one kind stack**, one pill per line. "And" between them is left unsaid;
-   "or" is written between the two it joins. *Owner's (stacking), 4 December 2026; the "or" is
-   Proposed.*
+5. **Several conditions stack**, one pill per line. "And" between them is left unsaid. *Owner's,
+   4 December 2026.*
 6. **Keep the data's own labels** for columns and headings; pills replace sentences inside cells,
    not the table's structure. *Owner's, 3 December 2026.*
 7. **A count is `× N` after the thing, and left out when it is 1.** *Owner's, 4 December 2026
    ("[ find : wolf (3) ]"); written `× N` to match the site's quantities (design tenet 86).*
 8. **An empty cell shows a muted dash.** *Owner's, 4 December 2026; tenet 16.*
+9. **Alternatives of one kind share a pill**: `[ equip : Meteorite Air Sceptre or Refined Meteorite
+   Air Sceptre ]`. A thing all the alternatives name is said once: `[ 👁 : Unfortunate Teller  Step 1
+   or Step 2 ]`. Consecutive "shown when" conditions are one group, so their alternatives join the
+   same way. *Owner's, 4 December 2026.*
+10. **An "or" between different kinds** is written between their pills; an "or" whose partner the
+   table leaves out is written before the pill, as the original site does. *Proposed; the backend
+   could export the partner instead (`backend-notes.md`).*
 
 ## Methods
 

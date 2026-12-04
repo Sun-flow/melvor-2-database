@@ -1,5 +1,6 @@
 ---
-// Unlock criteria as pills, from their blocks (m2db/server.py unlock_criteria): one line per block.
+// Unlock criteria as pills, from their blocks (m2db/server.py unlock_criteria): one line per block,
+// except that consecutive display conditions share a line.
 // The thing's own conditions, conditions through a parent (its picture in each pill's lead), a
 // one-time payment, and when the thing is shown.
 import ReqList from './ReqList.astro';
@@ -9,17 +10,23 @@ import { num } from '../lib/format';
 
 interface Props { blocks: any[] }
 const { blocks } = Astro.props;
-// Display conditions come one per block; their "or" joins them to each other, so the first shows none.
-const firstShown = blocks.findIndex((b) => b.kind === 'shown' || b.kind === 'shown_after');
-const shownReqs = (b: any, i: number) => (i === firstShown ? b.reqs.map((r: any) => ({ ...r, is_or: false })) : b.reqs);
+// Display conditions come one per block and their "or" joins them to each other: consecutive ones
+// are one line, so alternatives of a kind share a pill ([ shown : quest  Step 1 or Step 2 ]).
+const isShown = (b: any) => b.kind === 'shown' || b.kind === 'shown_after';
+const lines: any[] = [];
+for (const b of blocks) {
+  const last = lines[lines.length - 1];
+  if (isShown(b) && last && isShown(last)) last.reqs = [...last.reqs, ...b.reqs];
+  else lines.push(isShown(b) ? { ...b, reqs: b.reqs.map((r: any) => ({ ...r, is_or: false })) } : b);
+}
 const amount = (c: any) => num(c.qty_min) + (c.qty_max != null && c.qty_max !== c.qty_min ? ' to ' + num(c.qty_max) : '');
 ---
 <ul class="plain criteria">
-  {blocks.map((b, i) => (
+  {lines.map((b) => (
     <li>
       {b.kind === 'own' ? <ReqList reqs={b.reqs} />
         : b.kind === 'via' ? <ReqList reqs={b.reqs} via={b.via} />
-        : b.kind === 'shown' || b.kind === 'shown_after' ? <ReqList reqs={shownReqs(b, i)} mode="shown" />
+        : isShown(b) ? <ReqList reqs={b.reqs} mode="shown" />
         : b.kind === 'pay' ? (
           <span class="req-pill">
             <span class="req-lead" aria-hidden="true"><ReqIcon name="pay" /></span>

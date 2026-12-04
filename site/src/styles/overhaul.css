@@ -227,3 +227,14 @@ header.bg-surface { background: color-mix(in srgb, var(--page) 92%, transparent)
   /* A lead that is a word: an action (equip, kill, find...), in the lead's muted colour. */
   .req-lead-word { font-size: 0.75rem; letter-spacing: 0.02em; color: var(--body); }
 }
+
+@layer components {
+  /* The "or" between alternatives inside one pill: [ equip : A or B ]. */
+  .req-alt-or { font-size: 0.75rem; color: var(--muted); padding: 0 0.1rem; }
+}
+
+@layer components {
+  /* A lead keeps its width: its word never breaks, and the chips wrap beside it. */
+  .req-lead { flex: none; }
+  .req-lead-word { white-space: nowrap; }
+}
