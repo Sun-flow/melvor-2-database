@@ -340,12 +340,20 @@ def facts(q, raw, owner_type=None):
     return out
 
 
+def requirement_line(r):
+    """A requirement of a thing's page (server.requirements_for) as a line: its words, its data
+    (reqs.of) and, where it is in an "or" run, the run (reqs.or_group)."""
+    line = {"text": r["text"], "parts": r["parts"], "is_or": r["is_or"], "json_path": r["json_path"], "req": r.get("req")}
+    if r.get("or_group"):
+        line["or_group"] = r["or_group"]
+    return line
+
+
 def other_requirements(requirements):
     """Requirements for something besides using the thing, grouped as [{field, label, rows}]."""
     out = []
     for key, label in OTHER_REQUIREMENTS.items():
-        rows = [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"], "json_path": r["json_path"]}
-                for r in requirements if r["field"] == key]
+        rows = [requirement_line(r) for r in requirements if r["field"] == key]
         if rows:
             out.append({"field": key, "label": label, "rows": rows})
     return out

@@ -241,8 +241,15 @@ def _other_needs(uids):
             c["more"] += 1
             continue
         parts = srv.req_parts(r)
-        c["lines"].append({"parts": parts, "text": srv.parts_text(parts), "is_or": r["is_or"], "req": srv.req_data(r)})
+        c["lines"].append(dict({"parts": parts, "text": srv.parts_text(parts), "is_or": r["is_or"], "req": srv.reqs.of(r["id"])},
+                               **_or_group(srv, r)))
     return out
+
+
+def _or_group(srv, r):
+    """{"or_group": ...} for a requirement in an "or" run (reqs.or_group), so its alternatives go with it; else {}."""
+    group = srv.reqs.or_group(r["id"])
+    return {"or_group": group} if group else {}
 
 
 def _costs(uids):
@@ -357,7 +364,7 @@ def unlocks(uid):
     gating, other = {}, {}
     for r in rows:
         line = {"parts": srv.req_parts(r), "is_or": r["is_or"], "field": r["field"], "json_path": r["json_path"],
-                "req": srv.req_data(r)}
+                "req": srv.reqs.of(r["id"]), **_or_group(srv, r)}
         line["text"] = srv.parts_text(line["parts"])
         bucket = gating if r["field"] in GATING_FIELDS else other.setdefault(r["field"], {})
         entry = bucket.get(r["object_uid"])

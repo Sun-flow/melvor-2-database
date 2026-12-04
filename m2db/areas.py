@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import combat
+from . import combat, details
 
 TYPES = ("CombatArea", "Dungeon", "SlayerMaster", "Enemy")
 BLOCK_SLOT_FIELD = "BlockSlots.UnlockRequirements"
@@ -131,8 +131,7 @@ def task_areas(q, raw):
 
 
 def requirement_lines(requirements, field):
-    return [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"], "json_path": r["json_path"]}
-            for r in requirements if r["field"] == field]
+    return [details.requirement_line(r) for r in requirements if r["field"] == field]
 
 
 def block_slots(raw, requirements):

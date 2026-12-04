@@ -13,7 +13,7 @@ import argparse
 import os
 import sqlite3
 
-from . import labels, server
+from . import labels, reqs, server
 
 # What the data looks like for each acquisition category (mirrors labels.category_of).
 NATIVE_ACQUISITION = {
@@ -203,8 +203,8 @@ def render(type_names):
                "such as \"5 times\". Every name in a sentence is a link.\n")
     pairs = [("Level", "{entity} level {level}")]
     # A tuple is phrases tried in order; the first that can be filled is used.
-    pairs += [(k, " | else: ".join(v) if isinstance(v, tuple) else v) for k, v in server.TYPE_PHRASES.items()]
-    pairs += [(f"*Statistic with Statistic = {s}", p) for s, p in server.STATISTIC_PHRASES.items()]
+    pairs += [(k, " | else: ".join(v) if isinstance(v, tuple) else v) for k, v in reqs.TYPE_PHRASES.items()]
+    pairs += [(f"*Statistic with Statistic = {s}", p) for s, p in reqs.STATISTIC_PHRASES.items()]
     pairs.append(("any other type or statistic with no phrase",
                   "<type or statistic name split into words>: {target} × {value}"))
     out.append(block(pairs))
