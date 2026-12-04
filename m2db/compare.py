@@ -219,15 +219,16 @@ def level_needs(q):
     """{item uid: [skill levels it needs to be worn]}, from the Level requirements of its Equipment."""
     names = {r["id"]: r["name"] for r in q("SELECT id, name FROM entities")}
     out = {}
-    for r in q("SELECT object_uid, entity, level, is_or FROM requirements WHERE type='Level' AND json_path LIKE ? ORDER BY id",
+    from . import reqs
+    for r in q("SELECT id, object_uid, entity, level, is_or FROM requirements WHERE type='Level' AND json_path LIKE ? ORDER BY id",
                f"%{EQUIPMENT_FIELD}%"):
         if r["entity"] is None or r["level"] is None:
             continue
         need = {"key": kebab(r["entity"].split(":")[-1]), "entity": r["entity"],
                 "name": names.get(r["entity"]) or r["entity"].split(":")[-1], "level": r["level"], "or": bool(r["is_or"])}
         have = out.setdefault(r["object_uid"], [])
-        if need not in have:
-            have.append(need)
+        if need not in [{k: v for k, v in h.items() if k != "req"} for h in have]:
+            have.append(dict(need, req=reqs.brief(r["id"])))
     return out
 
 

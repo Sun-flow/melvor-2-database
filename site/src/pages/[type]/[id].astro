@@ -54,7 +54,7 @@ const gains = (d.currencies || []).filter((c: any) => c.role === 'produce' && !(
 // first and unlabelled, then each other kind (to automate, to reroll...) under its own heading.
 const costGroups: any[] = d.cost_groups || [];
 const costCount = costGroups.reduce((a: number, g: any) => a + g.currencies.length + g.items.length, 0);
-const gating = (d.requirements || []).filter((r: any) => ['Requirements', 'UnlockRequirements', 'AccessRequirements'].includes(r.field));
+const gating = (d.requirements || []).filter((r: any) => r.gating);
 // Requirements for something besides using the thing (to automate it, to hunt without a trap), each under its own heading.
 const otherReqs: any[] = d.other_requirements || [];
 const reqCount = gating.length + otherReqs.reduce((a: number, g: any) => a + g.rows.length, 0);
@@ -125,11 +125,11 @@ const groupTag = (g: any): Tag => ({ to: href(g.path), image: g.thing_uid ? imag
 const OWN_ROWS = ['found', 'used', 'boosts'];
 // The levels this thing needs, as pills under the title: its gating requirements drawn as levels,
 // with the other members of any "or" run a level is in, so no "or" is left without its partner.
-// An item can state the same level twice (to wear it, and to use it in the toolbelt); that is shown once.
+// A row worded as an earlier gating row (an item's level to wear it and to use it in the
+// toolbelt) names it in `repeats` and is shown once.
 const isLevel = (r: any) => drawingOf(r.req).shape === 'level';
 const levelRuns = new Set(gating.filter(isLevel).flatMap((r: any) => r.or_group?.members ?? []));
-const levelLines = gating.filter((r: any, i: number) => (isLevel(r) || levelRuns.has(r.req.tag_id))
-  && gating.findIndex((x: any) => x.req.text === r.req.text && x.req.is_or === r.req.is_or) === i);
+const levelLines = gating.filter((r: any) => (isLevel(r) || levelRuns.has(r.req.tag_id)) && r.repeats == null);
 const tagRows: { label: string; tags: Tag[]; lines?: any[] }[] = [
   { label: 'Found in', tags: itemGroups.filter((g) => g.family === 'found').map(groupTag) },
   { label: 'Used in', tags: itemGroups.filter((g) => g.family === 'used').map(groupTag) },

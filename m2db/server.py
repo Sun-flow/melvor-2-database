@@ -343,6 +343,13 @@ def requirements_for(uid, fields=None):
         if group:
             r["or_group"] = group
         r["data"] = json.loads(r["data"])
+        # Whether it gates the thing (GATING_FIELDS), and where an earlier gating row is worded the
+        # same (an item's level to wear it and to use it in the toolbelt), that row's tag id.
+        r["gating"] = r["field"] in GATING_FIELDS
+        if r["gating"]:
+            earlier = next((x for x in out if x["gating"] and x["text"] == r["text"] and x["is_or"] == r["is_or"]), None)
+            if earlier:
+                r["repeats"] = earlier["req"]["tag_id"]
         out.append(r)
     return out
 
@@ -353,7 +360,8 @@ GATING_FIELDS = {"Requirements", "UnlockRequirements", "AccessRequirements"}
 def req_line(r):
     """A requirements row (requirements_for) cut to what a list of them shows: its words, field and
     "or", its data (req) and, in a run, its or_group (made slim by reqs.slim_lines)."""
-    line = {"text": r["text"], "parts": r["parts"], "field": r["field"], "is_or": r["is_or"], "req": r["req"]}
+    line = {"text": r["text"], "parts": r["parts"], "field": r["field"], "is_or": r["is_or"], "req": r["req"],
+            "gating": r["gating"]}
     if r.get("or_group"):
         line["or_group"] = r["or_group"]
     return line
@@ -1035,7 +1043,8 @@ def api_skill_progression(eid):
         if (belongs or "") == eid:
             continue
         path = q1("SELECT json_path FROM tags WHERE id=?", r["id"])["json_path"]
-        elsewhere.append({"level": _int(r["value"]), "object": summary(r["uid"]), "field": r["qualifier"],
+        elsewhere.append({"level": _int(r["value"]), "req": reqs.brief_of_tag(r["id"]), "object": summary(r["uid"]),
+                          "field": r["qualifier"],
                           "belongs": belongs, "belongs_name": entity_name(belongs), "json_path": path,
                           "_order": (r["value"], names[r["uid"]], r["id"])})
     elsewhere.sort(key=lambda x: x.pop("_order"))

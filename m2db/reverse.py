@@ -217,13 +217,16 @@ def _needs(uids):
     if not uids:
         return out
     names = _entity_names()
-    rows = _srv().q(f"""SELECT object_uid, entity, max(level) AS level FROM requirements
+    rows = _srv().q(f"""SELECT object_uid, entity, max(level) AS level, min(id) AS id FROM requirements r
                         WHERE type='Level' AND entity IS NOT NULL AND level IS NOT NULL
                         AND field IN {tuple(GATING_FIELDS)} AND object_uid IN ({_in(uids)})
+                        AND level = (SELECT max(level) FROM requirements x WHERE x.object_uid=r.object_uid
+                                     AND x.entity=r.entity AND x.type='Level' AND x.field IN {tuple(GATING_FIELDS)})
                         GROUP BY 1, 2 ORDER BY 1, 3 DESC""", *uids)
     for r in rows:
         out.setdefault(r["object_uid"], []).append(
-            {"entity": r["entity"], "name": names.get(r["entity"], r["entity"].split(":")[-1]), "level": r["level"]})
+            {"entity": r["entity"], "name": names.get(r["entity"], r["entity"].split(":")[-1]), "level": r["level"],
+             "req": _srv().reqs.brief(r["id"])})
     return out
 
 

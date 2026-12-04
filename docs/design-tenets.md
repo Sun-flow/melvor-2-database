@@ -358,8 +358,9 @@ December 2026; those marked *Mine* are candidates for the owner to confirm.
     before it gets no "or", and Data view shows the flag. *Mine. Status: met.*
 102. **A kind with no drawing shows its words; nothing is dropped.** *Mine. Status: met.*
 103. **One component draws requirements everywhere.** Tables, lists, quest steps and guild tasks
-    all draw through `Req.astro`. *Mine. Status: partly; a few tables hold levels as figures
-    rather than requirements and draw them with `LevelPill.astro` directly.*
+    all draw through `Req.astro`; member lists, the shop, comparisons and Global unlocks get each
+    level as requirement data (`req`). *Mine. Status: mostly met; an item category's source table
+    still draws its source's level with `LevelPill.astro` directly.*
 104. **The frontend draws from relation metadata and holds no per-type rules.** A kind's shape is
     its relation's `display` in the backend, and so are the words around it ("or", "through",
     the icons' words). *Mine. Status: met.*

@@ -13,11 +13,11 @@ import GroupTable from '../../components/GroupTable.astro';
 import BoostsFamily from '../../components/BoostsFamily.astro';
 import ReqBlocks from '../../components/ReqBlocks.astro';
 import ReqList from '../../components/ReqList.astro';
+import Req from '../../components/Req.astro';
 import NoReq from '../../components/NoReq.astro';
-import LevelPill from '../../components/LevelPill.astro';
 import CapNote from '../../components/CapNote.astro';
 import { capsOf, skillCap } from '../../lib/req-shape';
-import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skillOf, skills } from '../../lib/data';
+import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skills } from '../../lib/data';
 import { compareOfBoosts } from '../../lib/compare';
 import { num, plural, secs } from '../../lib/format';
 import { skillGuildToc } from '../../lib/guild';
@@ -29,10 +29,9 @@ export function getStaticPaths() {
 const { path } = Astro.props;
 const d: any = readJson(path + '.json');
 const e = d.entity;
-const GATING = ['Requirements', 'UnlockRequirements', 'AccessRequirements'];
 // An option whose requirements read as an earlier option's (same_as: the skill's own menu option
 // and its Legacy one, usually) is listed in Data view only.
-const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, same: u.same_as != null, reqs: u.requirements.filter((r: any) => GATING.includes(r.field)) }));
+const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, same: u.same_as != null, reqs: u.requirements.filter((r: any) => r.gating) }));
 const here: any[] = d.progression?.here || [];
 const elsewhere: any[] = d.progression?.elsewhere || [];
 // A table marked as a section of its own (the Quests system's quests) is not a skill unlock.
@@ -58,7 +57,6 @@ const groups = GROUPS.map((g) => ({ ...g, rows: here.filter((r) => r.group === g
 const groupHeads = tables.length > 0 || groups.length > 1;
 // Every global unlock is a level in this skill (m2db/server.py, api_skill_progression), drawn as a
 // level pill measured against this skill's level cap.
-const ownCap = skillOf(e.id)?.level_cap ?? null;
 const groupCaps = (rows: any[]) => capsOf(rows.flatMap((r: any) => (r.criteria_blocks || []).flatMap((b: any) => b.reqs || [])));
 const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
 
@@ -183,7 +181,7 @@ const toc = [
             {elsewhere.map((r) => (
               <tr data-text={r.object.name.toLowerCase()}>
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
-                <td data-label="Level"><LevelPill entity={e.id} name={e.name} level={r.level} cap={ownCap} /></td>
+                <td data-label="Level"><Req reqs={[r.req]} /></td>
                 <td data-label="Part of" class:list={[!r.belongs && 'blank']}>{r.belongs ? <Skill id={r.belongs} name={r.belongs_name} /> : null}</td>
               </tr>
             ))}

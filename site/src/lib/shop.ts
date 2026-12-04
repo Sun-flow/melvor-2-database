@@ -4,7 +4,7 @@ import { readJson, rowOfUid, type Part, type Summary } from './data';
 import { num } from './format';
 
 export interface ShopPurchase extends Summary {
-  needs: { entity: string; name: string; level: number }[];
+  needs: { entity: string; name: string; level: number; req: any }[];
   requires: { parts: Part[]; text: string; is_or: number }[];
   requires_more: number;
   cost: { amount: string; uid: number; name: string; type: string }[];

@@ -308,6 +308,24 @@ def of(requirement_id):
     return c.req_of_tag(c.by_src[requirement_id]["id"])
 
 
+# The fields a pill is drawn from (site/src/lib/req-shape.ts drawingOf), for a requirement shown
+# alone in a table cell: no list place, field or json_path.
+BRIEF_KEYS = ("tag_id", "rel", "entity", "entity_name", "level", "level_cap", "value", "target", "text", "verb", "step",
+              "count", "constellation")
+
+
+def brief_of_tag(tag_id):
+    """A requirement as the fields its pill is drawn from (BRIEF_KEYS), by its tag id."""
+    full = load().req_of_tag(tag_id)
+    return {k: full[k] for k in BRIEF_KEYS if full.get(k) is not None}
+
+
+def brief(requirement_id):
+    """brief_of_tag() by the requirements row's id."""
+    c = load()
+    return brief_of_tag(c.by_src[requirement_id]["id"])
+
+
 def words(requirement_id):
     """The requirement in words, as linkable parts."""
     c = load()

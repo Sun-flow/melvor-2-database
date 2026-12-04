@@ -11,8 +11,9 @@
 import Obj from './Obj.astro';
 import Pic from './Pic.astro';
 import Rich from './Rich.astro';
-import LevelPill from './LevelPill.astro';
-import { bonusOfKey, href, hrefUid, itemImageOf, skillOf } from '../lib/data';
+import Req from './Req.astro';
+import { bonusOfKey, href, hrefUid, itemImageOf } from '../lib/data';
+import { WORDS } from '../lib/req-shape';
 import { headerCells, sortChoices, UNSOURCED, type CompareGroup, type CompareRow } from '../lib/compare';
 import { num } from '../lib/format';
 
@@ -159,7 +160,7 @@ const anyTable = tables.length > 0;
                   {withNeeds ? (
                     <td class:list={['wide needs', !r.needs.length && 'blank']} data-label="Needs">{r.needs.length ? (
                       <div class="req-stack"><span class="req-list">
-                        {r.needs.map((n, i) => <Fragment>{i && n.or ? <span class="req-or">or</span> : null}<LevelPill entity={n.entity} name={n.name} level={n.level} cap={skillOf(n.entity)?.level_cap} /></Fragment>)}
+                        {r.needs.map((n, i) => <Fragment>{i && n.or ? <span class="req-or">{WORDS.or}</span> : null}<Req reqs={[n.req]} /></Fragment>)}
                       </span></div>
                     ) : null}</td>
                   ) : null}
