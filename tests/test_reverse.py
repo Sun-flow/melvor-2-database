@@ -133,3 +133,28 @@ class ReversePagesTest(unittest.TestCase):
         o = server.q1("""SELECT uid, type FROM objects o WHERE type='Item'
                          AND NOT EXISTS (SELECT 1 FROM requirements r WHERE r.target_uid=o.uid) LIMIT 1""")
         self.assertEqual(reverse.page_extras(o), {})
+
+
+@unittest.skipUnless(os.path.isfile(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data",
+                                                 "melvor2.db")), "run python -m m2db.build first")
+class ContainsFromTagsTest(unittest.TestCase):
+    """A container's member lists, read from tags, hold the edges reverse.CONTAINS names."""
+
+    def test_every_list_is_its_edges(self):
+        from m2db import reverse, server
+        server.DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data",
+                                      "melvor2.db").replace(os.sep, "/")
+        for spec in reverse.CONTAINS:
+            join, where = ("o.uid=e.dst_uid", "e.src_uid") if spec.get("out") else ("o.uid=e.src_uid", "e.dst_uid")
+            members = spec["members"]
+            type_filter = f"AND o.type IN ({','.join('?' * len(members))})" if members else ""
+            rows = server.q(f"""SELECT {where} AS c, o.uid, count(*) AS n FROM edges e JOIN objects o ON {join}
+                                JOIN objects k ON k.uid={where}
+                                WHERE k.type=? AND e.rel=? AND e.path IN ({','.join('?' * len(spec['paths']))}) {type_filter}
+                                GROUP BY 1, 2""", spec["container"], spec["rel"], *spec["paths"], *(members or ()))
+            want = {}
+            for r in rows:
+                want.setdefault(r["c"], {})[r["uid"]] = r["n"]
+            for c, got_want in want.items():
+                got = {r["uid"]: r["n"] for r in reverse._member_rows(spec, c)}
+                self.assertEqual(got, got_want, (spec["container"], spec["key"], c))

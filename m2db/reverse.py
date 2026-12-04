@@ -279,17 +279,24 @@ def _costs(uids):
 
 
 def _member_rows(spec, uid):
+    """The things a container lists, each with n, the number of its tags there (m2db.tags: the
+    parent relation or member_of tags the list reads, tags.contains_rel), through query.select."""
+    from . import query, tags
     srv = _srv()
-    paths = spec["paths"]
-    if spec.get("out"):
-        join, where = "o.uid=e.dst_uid", "e.src_uid=?"
-    else:
-        join, where = "o.uid=e.src_uid", "e.dst_uid=?"
+    rel = tags.contains_rel(spec)
+    where = {"qualifier": tags.contains_key(spec)} if rel == "member_of" else {}
+    counts = {}
+    for r in query.select(srv.q, rel=rel, target=uid, where=where, columns=("uid",)):
+        counts[r["uid"]] = counts.get(r["uid"], 0) + 1
+    if not counts:
+        return []
     members = spec["members"]
     type_filter = f"AND o.type IN ({_in(members)})" if members else ""
-    return srv.q(f"""SELECT {srv.SUMMARY}, count(*) AS n FROM edges e JOIN objects o ON {join}
-                     WHERE {where} AND e.rel=? AND e.path IN ({_in(paths)}) {type_filter}
-                     GROUP BY o.uid""", uid, spec["rel"], *paths, *(members or ()))
+    rows = srv.q(f"SELECT {srv.SUMMARY} FROM objects o WHERE o.uid IN ({_in(list(counts))}) {type_filter}",
+                 *counts, *(members or ()))
+    for r in rows:
+        r["n"] = counts[r["uid"]]
+    return rows
 
 
 def contains(uid, type_name):

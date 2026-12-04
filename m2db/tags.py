@@ -356,7 +356,7 @@ FAMILIES = {
     "equipment_slot": "classification", "weapon_type": "classification", "also_fills": "classification",
     "fits_in_slot": "classification", "slot_type": "classification", "ammo_type": "classification",
     "uses_ammo": "classification", "located_in": "membership", "heist_bonus_of": "membership",
-    "constellation": "membership", "in_category": "classification", "level_cap": "limit",
+    "constellation": "membership", "in_category": "classification", "level_cap": "limit", "member_of": "membership",
 }
 VALUE_KINDS = {"bonus value": "bonus"}
 
@@ -450,6 +450,10 @@ RELATIONS = {
                     "categories.build: every item category other than Found in, Used in and Boosts (those are found_in, "
                     "used_in and boosts); target_text is the category's key, qualifier its family, and the rule is the "
                     "category's basis on its page"),
+    "member_of": ("Listed in", "Lists", "thing", None, "game",
+                  "an edge one of a container's member lists reads (reverse.CONTAINS) where no parent relation holds "
+                  "it: the subject is the member, the target the container, one row per edge; qualifier is the list "
+                  "(<container type>.<key>)"),
     "level_cap": ("Level cap", "Level cap of", "none", "level", "game",
                   "the thing's LevelCap field (Agility techniques): the highest level it reaches; value is the cap"),
 }
@@ -504,7 +508,48 @@ def relation_rows(con):
         add(rel, label, reverse, target, unit, origin, basis, family="guild", display=dict(display, mode="guild"))
     for rel, row in figures.RELATIONS.items():
         add(rel, *row, family=figures.FAMILIES[rel])
+    add("member_of", *RELATIONS["member_of"])
     return out
+
+
+# reverse.CONTAINS lists whose edges an edge relation above already holds, member to container.
+CONTAINS_RELS = {"AmmoType.ammo": "ammo_type", "AmmoType.weapons": "uses_ammo", "EquipmentType.items": "equipment_slot",
+                 "WeaponType.weapons": "weapon_type", "EquipmentType.slots": "slot_type", "ToolbeltSlotType.slots": "slot_type",
+                 "PrayerSlotType.slots": "slot_type", "ToolbeltSlotType.items": "fits_in_slot",
+                 "PrayerSlotType.prayers": "fits_in_slot"}
+
+
+def contains_rel(spec):
+    """The relation whose tags hold a reverse.CONTAINS list: the parent relation where the list is
+    a member's own parent field, an edge relation that holds the same edges (CONTAINS_RELS), else
+    member_of (qualifier the list's key, contains_key(spec))."""
+    if contains_key(spec) in CONTAINS_RELS:
+        return CONTAINS_RELS[contains_key(spec)]
+    if not spec.get("out") and spec["rel"] in PARENT_RELS and spec["paths"] == ("." + spec["rel"],):
+        return PARENT_RELS[spec["rel"]]
+    return "member_of"
+
+
+def contains_key(spec):
+    return f"{spec['container']}.{spec['key']}"
+
+
+def tag_member_of(w, edges, contains):
+    """A member_of tag for each edge a reverse.CONTAINS list reads that no parent relation holds:
+    the subject is the member, the target the container, one tag per edge. Written last, so every
+    other tag keeps its id."""
+    for spec in contains:
+        if contains_rel(spec) != "member_of":
+            continue
+        members = set(spec["members"]) if spec["members"] else None
+        for e in edges:
+            if e["rel"] != spec["rel"] or e["path"] not in spec["paths"]:
+                continue
+            container, member = ((e["src_uid"], e["dst_uid"], ) if spec.get("out") else (e["dst_uid"], e["src_uid"]))
+            ctype, mtype = (e["src_type"], e["dst_type"]) if spec.get("out") else (e["dst_type"], e["src_type"])
+            if ctype != spec["container"] or (members is not None and mtype not in members):
+                continue
+            w.add(member, "member_of", "edges", e["id"], e["json_path"], target_uid=container, qualifier=contains_key(spec))
 
 
 def unresolved_ref(data):
@@ -692,6 +737,7 @@ def build(con):
     guild.tag_guild(q, w)
     figures.tag_figures(q, w)
     guild.tag_rank_points(q, w)
+    tag_member_of(w, edges, reverse.CONTAINS)
 
     counts = {}
     for row in w.rows:
