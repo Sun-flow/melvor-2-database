@@ -31,7 +31,8 @@ builders fill its columns. Later, a visitor's browser can query the same rows.
 
 ## What is in it
 
-`m2db/build.py` runs `m2db/tags.py` at the end of every build. It writes two tables.
+`m2db/build.py` runs `m2db/tags.py` at the end of every build. It writes five tables:
+`relations`, `tags`, `tag_details`, `vocab` and `facts`.
 
 `relations` has one row per relation:
 
@@ -40,10 +41,13 @@ builders fill its columns. Later, a visitor's browser can query the same rows.
 | `rel` | The relation's name, such as `found_in` or `unlocked_by.level`. |
 | `label` | What players see, in the site's own words ("Found in"). Game field names stay in Data view. |
 | `reverse_label` | The label read the other way, from the target ("Items found in it"). |
-| `target_kind` | `thing` (target_uid), `entity` (target_entity), `text` (target_text), or `thing+entity`: a thing, and the skill or system with the same id where there is one. |
-| `unit` | What `value` measures, where the relation has a value. |
+| `target_kind` | `thing` (target_uid), `entity` (target_entity), `text` (target_text), `thing+entity` (a thing, and a skill or system where there is one, as `basis` says), or `none` (no target, only a value). |
+| `family` | What kind of fact it records: `requirement`, `membership`, `classification`, `economy`, `production`, `effect` or `limit`. |
+| `value_kind` | What `value` measures, where the relation has a value: `level`, `count`, `quantity`, `step`, `chance`, `priority` or `bonus`. |
 | `origin` | `game`: a field of the game's data. `explorer`: a grouping of ours, made by the rule in `basis`. |
 | `basis` | Where the rows come from, in words. |
+| `display` | For a requirement relation, how a page draws one of its tags as a pill, as JSON (below). Empty for the others. |
+| `display_origin` | `explorer` where `display` is set: the drawing rule is ours, whatever the relation's own origin. |
 
 `tags` has one row per thing, relation and target:
 
@@ -60,7 +64,73 @@ builders fill its columns. Later, a visitor's browser can query the same rows.
 | `target_in_game` | The target thing's `objects.in_game`. |
 | `src_table`, `src_id`, `json_path` | The row it was read from: `objects` and `items` by uid, `entity_members` by rowid, every other table by id; and where in the game's data file. |
 
-Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)`, `(uid, rel)`.
+Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)`, `(uid, rel)`,
+`(src_table, src_id)`.
+
+`tag_details` holds facts of a tag that its columns do not hold, one row per tag and key:
+
+| Column | Meaning |
+| --- | --- |
+| `tag_id` | The tag (`tags.id`). |
+| `key` | {detail_keys} |
+| `value`, `value_text` | The fact, as a number or as text. |
+
+`vocab` holds the explorer's words for the game's ids: `kind`, `key` (the game's id), `word`,
+`origin` and `basis`. Kind `statistic_verb` is the verb that leads a statistic requirement's
+pill, keyed by the statistic's id.
+
+`facts` holds figures the game's data does not hold: `key`, `subject` (empty: it applies to every
+thing the key names), `value`, `value_text`, `origin` and `basis`. Origin `owner` is a figure the
+owner gave, with the date in its basis.
+
+{vocab_facts}
+
+### Drawing a requirement
+
+A requirement relation's `display` says how a page draws one of its tags, in its prefix's mode:
+`unlock` (`unlocked_by.*`), `feature` (`feature_needs.*`) or `shown` (`shown_when.*`: the thing
+is shown only then). Its keys:
+
+- `shape`: `level` (a level pill: picture, a bar to the cap, the level), `pill`
+  (`[ lead : chips ]`) or `words` (the requirement's text; no drawing yet).
+- `lead`: `{"icon": name}` a symbol (unlock, quest, shop, guild, shown), `{"word": w}` an action
+  word, or `{"word_from": "verb"}` the verb of the statistic the requirement counts.
+- `lead_picture`: `entity`, the picture of the skill or system the row names, or `target`.
+- `chips`: the things named, in order: `target`, or `constellation` then `target`.
+- `value`: `{"show": "times", "above": 1}` "× N" after the last chip, left out at 1;
+  `{"show": "label", "template": "Step {step}"}` a plain chip from the requirement's fields;
+  `{"show": "text", "text": "completed"}` a word on the target's chip; `{"show": "bar", "cap": ...}`
+  a bar to the cap, `{"fact": "skill_level_cap"}` or `{"rel": "level_cap", "of": "target"}`.
+- `needs`: fields the requirement must have for this drawing; without one it is drawn as its text.
+- `alternatives`: `one_pill` where requirements of the relation joined by "or" share one pill
+  (`[ equip : A or B ]`), `separate` where each is drawn alone.
+
+{displays}
+
+### A requirement as data
+
+`m2db/reqs.py` reads a requirement from its tag, its `tag_details`, its relation, `vocab`,
+`facts` and the `constellation` and `level_cap` tags of what it names, all loaded once. Every
+page that shows a requirement gets this shape (`req`), here an Astrology node requirement:
+
+```json
+{req_example}
+```
+
+`level` is set for a level relation, `value` for a count or quantity, `step` counts from 1 (the
+game's Step counts from 0), `count` is the techniques an AgilityNumTechniquesLevel requirement
+asks for, `level_cap` the cap its bar runs to. `text` is the requirement in words.
+
+The game's requirement lists give each row only `IsOr`, which joins it to the row before; there
+is no nesting or operator. A row flagged "or", or followed by one, carries its run as `or_group`:
+the row before the first "or" and the "or" rows after it, in list order. `grouping` says how far
+the data settles it:
+
+{groupings}
+
+```json
+{group_example}
+```
 
 Combat stats and recipe experience and time are not tagged yet.
 """
@@ -224,7 +294,7 @@ MISFITS = """\
   the quantity is text in `qualifier` ("1-3"), since one row has only one numeric range.
 - Every statistic requirement (items found, dungeons completed, monsters' tasks, Slayer
   masters' tasks, Astrology events, animals trapped, currency from sales, Agility courses) is one
-  relation, `*.statistic`; which statistic is in the requirement row's data.
+  relation, `*.statistic`; which statistic is in `tag_details` (key `statistic`).
 - `owned_by` copies `objects.entity`, which includes owners the build derived; the qualifier is
   `objects.entity_basis`, so the derived ones can be told apart. The relation's origin is `game`.
 - `in_category` holds every category, twins included; an item's page shows only the kept twin
@@ -235,18 +305,52 @@ MISFITS = """\
 """
 
 
+def row(cells):
+    return "| " + " | ".join(str(c).replace("|", "\\|") for c in cells) + " |"
+
+
+def intro(con):
+    """INTRO with the detail keys, vocabulary, facts, drawings and examples read from the database."""
+    from . import reqs, server, tags
+    keys = " ".join(f"`{k}`: {v}." for k, v in tags.DETAIL_KEYS.items())
+    vocab = ["| Kind | Key | Word | Origin |", "| --- | --- | --- | --- |"]
+    vocab += [row([v["kind"], f"`{v['key']}`", v["word"], v["origin"]])
+              for v in con.execute("SELECT * FROM vocab ORDER BY kind, key")]
+    facts = ["| Fact | Subject | Value | Origin | Basis |", "| --- | --- | --- | --- | --- |"]
+    facts += [row([f"`{f['key']}`", f["subject"] or "every", "%g" % f["value"] if f["value"] is not None else f["value_text"],
+                   f["origin"], f["basis"]]) for f in con.execute("SELECT * FROM facts ORDER BY key")]
+    displays = ["| Relation | Drawing |", "| --- | --- |"]
+    displays += [row([f"`{r['rel']}`", f"`{r['display']}`"])
+                 for r in con.execute("SELECT rel, display FROM relations WHERE display IS NOT NULL ORDER BY rowid")]
+    groupings = "\n".join(f"- `{k}`: {v}." for k, v in reqs.GROUPINGS.items())
+    node = con.execute("""SELECT src_id FROM tags WHERE src_table='requirements' AND rel='unlocked_by.astrology_node'
+                          ORDER BY id LIMIT 1""").fetchone()
+    first_or = con.execute("""SELECT t.src_id FROM tags t JOIN tag_details d ON d.tag_id=t.id AND d.key='type'
+                              WHERE t.src_table='requirements' AND t.is_or=1 AND d.value_text='EquipmentItemEquipped'
+                              ORDER BY t.id LIMIT 1""").fetchone()
+    server.DB_PATH = con.execute("PRAGMA database_list").fetchone()[2].replace(os.sep, "/")
+    shown = lambda d: json.dumps(d, indent=2, ensure_ascii=False)
+    group = reqs.or_group(first_or[0]) if first_or else None
+    if group:
+        group = dict(group, members=[{k: m[k] for k in ("tag_id", "rel", "type", "is_or", "text")} for m in group["members"]])
+    return (INTRO.replace("{detail_keys}", keys).replace("{vocab_facts}", "\n".join(vocab) + "\n\n" + "\n".join(facts))
+            .replace("{displays}", "\n".join(displays)).replace("{groupings}", groupings)
+            .replace("{req_example}", shown(reqs.of(node[0])) if node else "")
+            .replace("{group_example}", shown(group) if group else ""))
+
+
 def render(con):
     con.row_factory = sqlite3.Row
     counts = dict(con.execute("SELECT rel, count(*) FROM tags GROUP BY rel").fetchall())
     total = sum(counts.values())
-    out = [INTRO, f"## The relations\n\n{total:,} rows in {len(counts)} relations, from the game build in "
-                  f"the database this file was made from.\n",
-           "| Relation | Label | Read the other way | Target | Unit | Origin | Rows | Basis |",
-           "| --- | --- | --- | --- | --- | --- | ---: | --- |"]
+    out = [intro(con), f"## The relations\n\n{total:,} rows in {len(counts)} relations, from the game build in "
+                       f"the database this file was made from.\n",
+           "| Relation | Label | Read the other way | Target | Family | Value | Origin | Rows | Basis |",
+           "| --- | --- | --- | --- | --- | --- | --- | ---: | --- |"]
     for r in con.execute("SELECT * FROM relations ORDER BY rowid"):
-        cells = [f"`{r['rel']}`", r["label"], r["reverse_label"], r["target_kind"], r["unit"] or "",
+        cells = [f"`{r['rel']}`", r["label"], r["reverse_label"], r["target_kind"], r["family"], r["value_kind"] or "",
                  r["origin"], f"{counts.get(r['rel'], 0):,}", r["basis"]]
-        out.append("| " + " | ".join(str(c).replace("|", "\\|") for c in cells) + " |")
+        out.append(row(cells))
     out.append("")
     shown = lambda d: json.dumps(d, indent=2, ensure_ascii=False)
     listed = "\n".join(f"- `{d['key']}`: " + "; ".join(d.get("feeds") or [

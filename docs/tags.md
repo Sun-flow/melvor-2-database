@@ -13,7 +13,8 @@ builders fill its columns. Later, a visitor's browser can query the same rows.
 
 ## What is in it
 
-`m2db/build.py` runs `m2db/tags.py` at the end of every build. It writes two tables.
+`m2db/build.py` runs `m2db/tags.py` at the end of every build. It writes five tables:
+`relations`, `tags`, `tag_details`, `vocab` and `facts`.
 
 `relations` has one row per relation:
 
@@ -22,10 +23,13 @@ builders fill its columns. Later, a visitor's browser can query the same rows.
 | `rel` | The relation's name, such as `found_in` or `unlocked_by.level`. |
 | `label` | What players see, in the site's own words ("Found in"). Game field names stay in Data view. |
 | `reverse_label` | The label read the other way, from the target ("Items found in it"). |
-| `target_kind` | `thing` (target_uid), `entity` (target_entity), `text` (target_text), or `thing+entity`: a thing, and the skill or system with the same id where there is one. |
-| `unit` | What `value` measures, where the relation has a value. |
+| `target_kind` | `thing` (target_uid), `entity` (target_entity), `text` (target_text), `thing+entity` (a thing, and a skill or system where there is one, as `basis` says), or `none` (no target, only a value). |
+| `family` | What kind of fact it records: `requirement`, `membership`, `classification`, `economy`, `production`, `effect` or `limit`. |
+| `value_kind` | What `value` measures, where the relation has a value: `level`, `count`, `quantity`, `step`, `chance`, `priority` or `bonus`. |
 | `origin` | `game`: a field of the game's data. `explorer`: a grouping of ours, made by the rule in `basis`. |
 | `basis` | Where the rows come from, in words. |
+| `display` | For a requirement relation, how a page draws one of its tags as a pill, as JSON (below). Empty for the others. |
+| `display_origin` | `explorer` where `display` is set: the drawing rule is ours, whatever the relation's own origin. |
 
 `tags` has one row per thing, relation and target:
 
@@ -42,84 +46,262 @@ builders fill its columns. Later, a visitor's browser can query the same rows.
 | `target_in_game` | The target thing's `objects.in_game`. |
 | `src_table`, `src_id`, `json_path` | The row it was read from: `objects` and `items` by uid, `entity_members` by rowid, every other table by id; and where in the game's data file. |
 
-Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)`, `(uid, rel)`.
+Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)`, `(uid, rel)`,
+`(src_table, src_id)`.
+
+`tag_details` holds facts of a tag that its columns do not hold, one row per tag and key:
+
+| Column | Meaning |
+| --- | --- |
+| `tag_id` | The tag (`tags.id`). |
+| `key` | `type`: the requirement's Type in the game's data (requirements.type), such as ItemStatistic. `statistic`: the statistic a statistic requirement counts: its Statistic field, the game's id. `techniques`: how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field. `target_ref`: the id the requirement names where that id matches no thing in the data. |
+| `value`, `value_text` | The fact, as a number or as text. |
+
+`vocab` holds the explorer's words for the game's ids: `kind`, `key` (the game's id), `word`,
+`origin` and `basis`. Kind `statistic_verb` is the verb that leads a statistic requirement's
+pill, keyed by the statistic's id.
+
+`facts` holds figures the game's data does not hold: `key`, `subject` (empty: it applies to every
+thing the key names), `value`, `value_text`, `origin` and `basis`. Origin `owner` is a figure the
+owner gave, with the date in its basis.
+
+| Kind | Key | Word | Origin |
+| --- | --- | --- | --- |
+| statistic_verb | `MelvorBase:AgilityCourseCompleted` | complete | explorer |
+| statistic_verb | `MelvorBase:AstrologyTimesEventObserved` | observe | explorer |
+| statistic_verb | `MelvorBase:BankCurrencyFromSale` | sell for | explorer |
+| statistic_verb | `MelvorBase:BankItemFound` | find | explorer |
+| statistic_verb | `MelvorBase:CombatDungeonCompleted` | clear | explorer |
+| statistic_verb | `MelvorBase:CombatEnemyKilled` | kill | explorer |
+| statistic_verb | `MelvorBase:CookingItemGained` | cook | explorer |
+| statistic_verb | `MelvorBase:CraftingItemGained` | make | explorer |
+| statistic_verb | `MelvorBase:EnemyTasksCompleted` | task | explorer |
+| statistic_verb | `MelvorBase:FarmingRecipeHarvested` | harvest | explorer |
+| statistic_verb | `MelvorBase:FiremakingItemSpent` | burn | explorer |
+| statistic_verb | `MelvorBase:FishingItemGained` | catch | explorer |
+| statistic_verb | `MelvorBase:HerbloreItemGained` | make | explorer |
+| statistic_verb | `MelvorBase:HuntingAnimalSpeciesTrapped` | trap | explorer |
+| statistic_verb | `MelvorBase:HuntingAnimalTrapped` | trap | explorer |
+| statistic_verb | `MelvorBase:MiningItemGained` | mine | explorer |
+| statistic_verb | `MelvorBase:SlayerMasterTasksCompleted` | task | explorer |
+| statistic_verb | `MelvorBase:SmithingItemGained` | make | explorer |
+| statistic_verb | `MelvorBase:WoodcuttingItemGained` | cut | explorer |
+
+| Fact | Subject | Value | Origin | Basis |
+| --- | --- | --- | --- | --- |
+| `skill_level_cap` | every | 99 | owner | the highest level a skill reaches: the owner confirmed 99 for the base game on 4 December 2026; the game's data does not hold it |
+
+### Drawing a requirement
+
+A requirement relation's `display` says how a page draws one of its tags, in its prefix's mode:
+`unlock` (`unlocked_by.*`), `feature` (`feature_needs.*`) or `shown` (`shown_when.*`: the thing
+is shown only then). Its keys:
+
+- `shape`: `level` (a level pill: picture, a bar to the cap, the level), `pill`
+  (`[ lead : chips ]`) or `words` (the requirement's text; no drawing yet).
+- `lead`: `{"icon": name}` a symbol (unlock, quest, shop, guild, shown), `{"word": w}` an action
+  word, or `{"word_from": "verb"}` the verb of the statistic the requirement counts.
+- `lead_picture`: `entity`, the picture of the skill or system the row names, or `target`.
+- `chips`: the things named, in order: `target`, or `constellation` then `target`.
+- `value`: `{"show": "times", "above": 1}` "× N" after the last chip, left out at 1;
+  `{"show": "label", "template": "Step {step}"}` a plain chip from the requirement's fields;
+  `{"show": "text", "text": "completed"}` a word on the target's chip; `{"show": "bar", "cap": ...}`
+  a bar to the cap, `{"fact": "skill_level_cap"}` or `{"rel": "level_cap", "of": "target"}`.
+- `needs`: fields the requirement must have for this drawing; without one it is drawn as its text.
+- `alternatives`: `one_pill` where requirements of the relation joined by "or" share one pill
+  (`[ equip : A or B ]`), `separate` where each is drawn alone.
+
+| Relation | Drawing |
+| --- | --- |
+| `unlocked_by.level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "entity", "mode": "unlock", "needs": ["entity", "level"], "shape": "level", "value": {"cap": {"fact": "skill_level_cap"}, "show": "bar"}}` |
+| `unlocked_by.technique` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "target", "mode": "unlock", "needs": ["target", "level"], "shape": "level", "value": {"cap": {"of": "target", "rel": "level_cap"}, "show": "bar"}}` |
+| `unlocked_by.guild_rank` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "unlock", "needs": ["target"], "shape": "pill", "value": null}` |
+| `unlocked_by.shop_purchase` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shop"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `unlocked_by.quest_step` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "quest"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "Step {step}"}}` |
+| `unlocked_by.quest_complete` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "quest"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": {"show": "text", "text": "completed"}}` |
+| `unlocked_by.astrology_node` | `{"alternatives": "one_pill", "chips": ["constellation", "target"], "lead": {"icon": "unlock"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": null}` |
+| `unlocked_by.statistic` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "unlock", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `unlocked_by.toolbelt` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "equip"}, "lead_picture": "entity", "mode": "unlock", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `unlocked_by.equipped` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "equip"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `unlocked_by.species` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "unlock", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `unlocked_by.combat_style` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "use"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": null}` |
+| `unlocked_by.farming_recipe` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "unlock", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `shown_when.level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "shown", "needs": [], "shape": "words", "value": null}` |
+| `shown_when.shop_purchase` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `shown_when.quest_step` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "Step {step}"}}` |
+| `shown_when.quest_complete` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": ["target"], "shape": "pill", "value": {"show": "text", "text": "completed"}}` |
+| `shown_when.demo` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "shown", "needs": [], "shape": "words", "value": null}` |
+| `feature_needs.level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "entity", "mode": "feature", "needs": ["entity", "level"], "shape": "level", "value": {"cap": {"fact": "skill_level_cap"}, "show": "bar"}}` |
+| `feature_needs.technique_count` | `{"alternatives": "one_pill", "chips": [], "lead": {"word": "techniques"}, "lead_picture": "entity", "mode": "feature", "needs": ["count", "level"], "shape": "pill", "value": {"show": "label", "template": "{count} at level {level}"}}` |
+| `feature_needs.guild_rank` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "feature", "needs": ["target"], "shape": "pill", "value": null}` |
+| `feature_needs.shop_purchase` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shop"}, "lead_picture": null, "mode": "feature", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `feature_needs.statistic` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "feature", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `feature_needs.combat_style` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "use"}, "lead_picture": null, "mode": "feature", "needs": ["target"], "shape": "pill", "value": null}` |
+| `feature_needs.stance` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "use"}, "lead_picture": null, "mode": "feature", "needs": ["target"], "shape": "pill", "value": null}` |
+| `feature_needs.prayer_active` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
+| `feature_needs.action_active` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
+| `feature_needs.slayer_task` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
+
+### A requirement as data
+
+`m2db/reqs.py` reads a requirement from its tag, its `tag_details`, its relation, `vocab`,
+`facts` and the `constellation` and `level_cap` tags of what it names, all loaded once. Every
+page that shows a requirement gets this shape (`req`), here an Astrology node requirement:
+
+```json
+{
+  "tag_id": 36341,
+  "rel": "unlocked_by.astrology_node",
+  "kind": "astrology_node",
+  "mode": "unlock",
+  "type": "AstrologyMajorNodeUnlocked",
+  "field": "Requirements",
+  "list_no": 1,
+  "is_or": false,
+  "entity": "MelvorBase:Astrology",
+  "entity_name": "Astrology",
+  "level": null,
+  "value": null,
+  "target": {
+    "uid": 10480,
+    "type": "AstrologyNode",
+    "id": "IridanMajor2",
+    "name": "Major 2",
+    "entity": "MelvorBase:Astrology",
+    "registered": 1,
+    "registered_directly": 0,
+    "entity_name": "Astrology"
+  },
+  "text": "Unlock the Astrology node Major 2 of Iridan",
+  "constellation": {
+    "uid": 10286,
+    "type": "AstrologyConstellation",
+    "id": "Iridan",
+    "name": "Iridan",
+    "entity": "MelvorBase:Astrology",
+    "registered": 1,
+    "registered_directly": 1,
+    "entity_name": "Astrology"
+  }
+}
+```
+
+`level` is set for a level relation, `value` for a count or quantity, `step` counts from 1 (the
+game's Step counts from 0), `count` is the techniques an AgilityNumTechniquesLevel requirement
+asks for, `level_cap` the cap its bar runs to. `text` is the requirement in words.
+
+The game's requirement lists give each row only `IsOr`, which joins it to the row before; there
+is no nesting or operator. A row flagged "or", or followed by one, carries its run as `or_group`:
+the row before the first "or" and the "or" rows after it, in list order. `grouping` says how far
+the data settles it:
+
+- `whole_list`: every row of the list is in the run: any one of them.
+- `not_stated`: the list has other rows joined by "and"; the data does not say whether the "or" binds only the rows of the run or the rows before them too.
+- `no_partner`: the run's first row is flagged "or" and no row comes before it in its list.
+
+```json
+{
+  "list_no": 1,
+  "field": "UnlockRequirements",
+  "grouping": "not_stated",
+  "list_size": 3,
+  "members": [
+    {
+      "tag_id": 38623,
+      "rel": "unlocked_by.equipped",
+      "type": "EquipmentItemEquipped",
+      "is_or": false,
+      "text": "Have Meteorite Air Sceptre equipped"
+    },
+    {
+      "tag_id": 38624,
+      "rel": "unlocked_by.equipped",
+      "type": "EquipmentItemEquipped",
+      "is_or": true,
+      "text": "Have Refined Meteorite Air Sceptre equipped"
+    }
+  ]
+}
+```
 
 Combat stats and recipe experience and time are not tagged yet.
 
 ## The relations
 
-67,926 rows in 68 relations, from the game build in the database this file was made from.
+67,979 rows in 70 relations, from the game build in the database this file was made from.
 
-| Relation | Label | Read the other way | Target | Unit | Origin | Rows | Basis |
-| --- | --- | --- | --- | --- | --- | ---: | --- |
-| `type` | Type | Things of this type | text |  | game | 10,948 | objects.type: the kind of thing it is in the game's data |
-| `owned_by` | Part of | Holds | entity |  | game | 8,726 | objects.entity: the skill or system the thing is filed under; qualifier is objects.entity_basis, which says when the build derived it (Data view shows the same) |
-| `about` | Is about | Things about it | entity |  | game | 42 | objects.about_entity |
-| `listed_by` | Listed by | Lists | entity | priority | game | 8,525 | entity_members: the skill or system's EntityConfig list names the thing; qualifier is the list (list_key), list_no its place in the list, value its priority |
-| `found_in` | Found in | Items found in it | thing+entity |  | game | 2,639 | the item's BankTags entry with IsProduct set; the target is the BankTagCategory, and the skill or system of the same id where there is one |
-| `used_in` | Used in | Items used in it | thing+entity |  | game | 1,005 | the item's BankTags entry with IsIngredient set; the target is the BankTagCategory, and the skill or system of the same id where there is one |
-| `boosts` | Boosts | Items that boost | entity |  | explorer | 785 | boosts.by_entity: an item in the game with a bonus whose target_entity is the skill or system; a Combat bonus also counts for each combat skill its own data names (boosts.names_of), and the Prayer Point cost bonuses (no target_entity, stats_type Prayer) count for Combat and Prayer. On Combat's rows the qualifier lists the combat skills the item's bonuses name, 'generic' for a bonus naming none |
-| `gives_bonus` | Bonuses | Given by | text | bonus value | game | 2,598 | modifiers: the bonus's stat_name, its value, and in the qualifier the skill or system it names (target_entity) |
-| `unlocked_by.level` | Unlocked by: level in | Unlocks: level in | entity | level | game | 3,361 | requirements of type Level in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level |
-| `unlocked_by.technique` | Unlocked by: technique level | Unlocks: technique level | thing | level | game | 19 | requirements of type AgilityTechniqueLevel in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level |
-| `unlocked_by.guild_rank` | Unlocked by: Mastery Guild rank | Unlocks: Mastery Guild rank | thing |  | game | 227 | requirements of type MasteryGuildRank in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `unlocked_by.shop_purchase` | Unlocked by: shop purchase | Unlocks: shop purchase | thing | quantity | game | 289 | requirements of type ShopPurchase in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity |
-| `unlocked_by.quest_step` | Unlocked by: quest step | Unlocks: quest step | thing | step | game | 36 | requirements of type QuestStepActive, QuestTaskGoalActive in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quest step |
-| `unlocked_by.quest_complete` | Unlocked by: quest completed | Unlocks: quest completed | thing |  | game | 30 | requirements of type QuestComplete in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `unlocked_by.astrology_node` | Unlocked by: Astrology node | Unlocks: Astrology node | thing |  | game | 16 | requirements of type AstrologyMajorNodeUnlocked in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `unlocked_by.statistic` | Unlocked by: statistic | Unlocks: statistic | thing | count | game | 227 | requirements of type ItemStatistic, DungeonStatistic, EnemyStatistic, SlayerMasterStatistic, AstrologyEventStatistic, HuntingAnimalStatistic, CurrencyStatistic, AgilityCourseStatistic in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count |
-| `unlocked_by.toolbelt` | Unlocked by: item in the toolbelt | Unlocks: item in the toolbelt | thing | quantity | game | 28 | requirements of type ToolbeltItemEquipped in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity |
-| `unlocked_by.equipped` | Unlocked by: item equipped | Unlocks: item equipped | thing | quantity | game | 25 | requirements of type EquipmentItemEquipped in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity |
-| `unlocked_by.species` | Unlocked by: species trapped | Unlocks: species trapped | thing | count | game | 7 | requirements of type HuntingAnimalSpecies in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count |
-| `unlocked_by.combat_style` | Unlocked by: combat style in use | Unlocks: combat style in use | thing |  | game | 1 | requirements of type CharacterUsingCombatStyle in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `unlocked_by.farming_recipe` | Unlocked by: crop harvested | Unlocks: crop harvested | thing | count | game | 2 | requirements of type FarmingRecipe in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count |
-| `shown_when.level` | Shown when: level in | Shows: level in | entity | level | game | 1 | requirements of type Level in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level |
-| `shown_when.shop_purchase` | Shown when: shop purchase | Shows: shop purchase | thing | quantity | game | 10 | requirements of type ShopPurchase in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity |
-| `shown_when.quest_step` | Shown when: quest step | Shows: quest step | thing | step | game | 146 | requirements of type QuestStepActive, QuestTaskGoalActive in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quest step |
-| `shown_when.quest_complete` | Shown when: quest completed | Shows: quest completed | thing |  | game | 10 | requirements of type QuestComplete in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `shown_when.demo` | Shown when: locked in the demo, by | Shows: locked in the demo, by | entity |  | game | 1 | requirements of type DemoLocked in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `feature_needs.level` | Feature needs: level in | Needed for a feature of: level in | entity | level | game | 53 | requirements of type Level in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level |
-| `feature_needs.technique_count` | Feature needs: techniques at a level in | Needed for a feature of: techniques at a level in | entity | level | game | 4 | requirements of type AgilityNumTechniquesLevel in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level |
-| `feature_needs.guild_rank` | Feature needs: Mastery Guild rank | Needed for a feature of: Mastery Guild rank | thing |  | game | 17 | requirements of type MasteryGuildRank in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `feature_needs.shop_purchase` | Feature needs: shop purchase | Needed for a feature of: shop purchase | thing | quantity | game | 87 | requirements of type ShopPurchase in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity |
-| `feature_needs.statistic` | Feature needs: statistic | Needed for a feature of: statistic | thing | count | game | 20 | requirements of type ItemStatistic, DungeonStatistic, EnemyStatistic, SlayerMasterStatistic, AstrologyEventStatistic, HuntingAnimalStatistic, CurrencyStatistic, AgilityCourseStatistic in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count |
-| `feature_needs.combat_style` | Feature needs: combat style in use | Needed for a feature of: combat style in use | thing |  | game | 2 | requirements of type CharacterUsingCombatStyle in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `feature_needs.stance` | Feature needs: stance in use | Needed for a feature of: stance in use | thing |  | game | 8 | requirements of type CharacterUsingStance in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `feature_needs.prayer_active` | Feature needs: a prayer active | Needed for a feature of: a prayer active | entity |  | game | 1 | requirements of type PrayerActive in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `feature_needs.action_active` | Feature needs: an action active in | Needed for a feature of: an action active in | entity |  | game | 23 | requirements of type ActionIsActive in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `feature_needs.slayer_task` | Feature needs: on a task of | Needed for a feature of: on a task of | entity |  | game | 1 | requirements of type FightingSlayerTask in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value |
-| `produces.craft` | Made with a recipe | Gives | thing | chance | game | 1,062 | item_sources with method craft: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `produces.dungeon_reward` | Dungeon completion reward | Gives | thing | chance | game | 14 | item_sources with method dungeon_reward: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `produces.event` | Given by a random event | Gives | thing | chance | game | 7 | item_sources with method event: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `produces.monster_drop` | Dropped by a monster | Gives | thing | chance | game | 794 | item_sources with method monster_drop: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `produces.open_container` | Found inside a container | Gives | thing | chance | game | 325 | item_sources with method open_container: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `produces.quest_reward` | Quest reward | Gives | thing | chance | game | 52 | item_sources with method quest_reward: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `produces.reward_mode` | Given by a skill's reward mode | Gives | thing | chance | game | 22 | item_sources with method reward_mode: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `produces.shop` | Bought in the shop | Gives | thing | chance | game | 167 | item_sources with method shop: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `produces.skill_action` | Given by a skill action | Gives | thing | chance | game | 980 | item_sources with method skill_action: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `produces.upgrade` | Upgraded from another item | Gives | thing | chance | game | 124 | item_sources with method upgrade: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `uses_up.item` | Uses up | Used up by | thing | quantity | game | 3,761 | item_uses with role consume; qualifier is the field (detail) |
-| `references.item` | Mentions | Mentioned by | thing | quantity | game | 1,250 | item_uses with role reference; qualifier is the field (detail) |
-| `requires.item` | Needs the item | Needed by | thing | quantity | game | 200 | item_uses with role requirement; qualifier is the field (detail) |
-| `costs.currency` | Costs | Spent on | thing | quantity | game | 643 | currency_amounts with role consume: value qty_min, value_max qty_max; qualifier is the field |
-| `gives.currency` | Gives | Given by | thing | quantity | game | 2,054 | currency_amounts with role produce: value qty_min, value_max qty_max; qualifier is the field |
-| `sells_for` | Sells for | Items that sell for it | thing | quantity | game | 1,811 | items.sells_for_currency and sells_for_quantity |
-| `parent.category` | Category | In this category | thing |  | game | 5,074 | the thing's Category field, where server.PARENT_FIELDS or reverse.CONTAINS reads it |
-| `parent.subcategory` | Subcategory | In this subcategory | thing |  | game | 1,310 | the thing's Subcategory field, where reverse.CONTAINS reads it |
-| `parent.location` | Location | Here | thing |  | game | 106 | the thing's Location field, where server.PARENT_FIELDS or reverse.CONTAINS reads it |
-| `parent.potion_group` | Potion group | Potions | thing |  | game | 155 | a Herblore recipe's PotionGroup field |
-| `parent.book` | Spellbook | Spells | thing |  | game | 48 | a spell's Book field |
-| `element` | Element | Things of this element | thing |  | game | 487 | the thing's Element field, or a weapon's Capabilities.Weapon.Elements |
-| `equipment_slot` | Slot | Items worn here | thing |  | game | 741 | Capabilities.Equipment.Type |
-| `weapon_type` | Weapon type | Weapons | thing |  | game | 218 | Capabilities.Weapon.Type |
-| `also_fills` | Also fills | Also filled by | thing |  | game | 130 | Capabilities.Equipment.OccupiesSlots |
-| `fits_in_slot` | Fits in | Things that fit | thing |  | game | 481 | Capabilities.Toolbelt.FitsInSlot of an item, or a prayer's FitsInSlot |
-| `slot_type` | Slot type | Slots | thing |  | game | 190 | a slot's FitsType |
-| `ammo_type` | Ammo type | Ammo of this type | thing |  | game | 50 | Capabilities.Equipment.AmmoType |
-| `uses_ammo` | Uses ammo | Weapons that use it | thing |  | game | 71 | Capabilities.Weapon.RequiredAmmoType |
-| `located_in` | Found at | Found here | thing |  | game | 307 | a place's list that names the thing, as server.LOCATION_RELATIONS reads it: a combat area's Enemies, a dungeon's Enemy, a Thieving location's AvailableDistractions, an Agility course's Paths |
-| `heist_bonus_of` | Heist bonus of | Heist bonuses | thing |  | game | 12 | a Thieving target's HeistBonuses |
-| `in_category` | Item category | Items | text |  | explorer | 5,360 | categories.build: every item category other than Found in, Used in and Boosts (those are found_in, used_in and boosts); target_text is the category's key, qualifier its family, and the rule is the category's basis on its page |
+| Relation | Label | Read the other way | Target | Family | Value | Origin | Rows | Basis |
+| --- | --- | --- | --- | --- | --- | --- | ---: | --- |
+| `type` | Type | Things of this type | text | classification |  | game | 10,948 | objects.type: the kind of thing it is in the game's data |
+| `owned_by` | Part of | Holds | entity | membership |  | game | 8,726 | objects.entity: the skill or system the thing is filed under; qualifier is objects.entity_basis, which says when the build derived it (Data view shows the same) |
+| `about` | Is about | Things about it | entity | membership |  | game | 42 | objects.about_entity |
+| `listed_by` | Listed by | Lists | entity | membership | priority | game | 8,525 | entity_members: the skill or system's EntityConfig list names the thing; qualifier is the list (list_key), list_no its place in the list, value its priority |
+| `found_in` | Found in | Items found in it | thing+entity | membership |  | game | 2,639 | the item's BankTags entry with IsProduct set; the target is the BankTagCategory, and the skill or system of the same id where there is one |
+| `used_in` | Used in | Items used in it | thing+entity | membership |  | game | 1,005 | the item's BankTags entry with IsIngredient set; the target is the BankTagCategory, and the skill or system of the same id where there is one |
+| `boosts` | Boosts | Items that boost | entity | effect |  | explorer | 785 | boosts.by_entity: an item in the game with a bonus whose target_entity is the skill or system; a Combat bonus also counts for each combat skill its own data names (boosts.names_of), and the Prayer Point cost bonuses (no target_entity, stats_type Prayer) count for Combat and Prayer. On Combat's rows the qualifier lists the combat skills the item's bonuses name, 'generic' for a bonus naming none |
+| `gives_bonus` | Bonuses | Given by | text | effect | bonus | game | 2,598 | modifiers: the bonus's stat_name, its value, and in the qualifier the skill or system it names (target_entity) |
+| `unlocked_by.level` | Unlocked by: level in | Unlocks: level in | entity | requirement | level | game | 3,361 | requirements of type Level in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; tag_details hold its type |
+| `unlocked_by.technique` | Unlocked by: technique level | Unlocks: technique level | thing+entity | requirement | level | game | 19 | requirements of type AgilityTechniqueLevel in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.guild_rank` | Unlocked by: Mastery Guild rank | Unlocks: Mastery Guild rank | thing+entity | requirement |  | game | 227 | requirements of type MasteryGuildRank in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.shop_purchase` | Unlocked by: shop purchase | Unlocks: shop purchase | thing+entity | requirement | quantity | game | 289 | requirements of type ShopPurchase in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.quest_step` | Unlocked by: quest step | Unlocks: quest step | thing+entity | requirement | step | game | 36 | requirements of type QuestStepActive, QuestTaskGoalActive in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quest step (the game's Step, counted from 0); target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.quest_complete` | Unlocked by: quest completed | Unlocks: quest completed | thing+entity | requirement |  | game | 30 | requirements of type QuestComplete in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.astrology_node` | Unlocked by: Astrology node | Unlocks: Astrology node | thing+entity | requirement |  | game | 16 | requirements of type AstrologyMajorNodeUnlocked in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.statistic` | Unlocked by: statistic | Unlocks: statistic | thing | requirement | count | game | 227 | requirements of type ItemStatistic, DungeonStatistic, EnemyStatistic, SlayerMasterStatistic, AstrologyEventStatistic, HuntingAnimalStatistic, CurrencyStatistic, AgilityCourseStatistic in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count; tag_details hold its type, statistic |
+| `unlocked_by.toolbelt` | Unlocked by: item in the toolbelt | Unlocks: item in the toolbelt | thing+entity | requirement | quantity | game | 28 | requirements of type ToolbeltItemEquipped in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.equipped` | Unlocked by: item equipped | Unlocks: item equipped | thing+entity | requirement | quantity | game | 25 | requirements of type EquipmentItemEquipped in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.species` | Unlocked by: species trapped | Unlocks: species trapped | thing | requirement | count | game | 7 | requirements of type HuntingAnimalSpecies in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count; tag_details hold its type, statistic |
+| `unlocked_by.combat_style` | Unlocked by: combat style in use | Unlocks: combat style in use | thing+entity | requirement |  | game | 1 | requirements of type CharacterUsingCombatStyle in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.farming_recipe` | Unlocked by: crop harvested | Unlocks: crop harvested | thing | requirement | count | game | 2 | requirements of type FarmingRecipe in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count; tag_details hold its type, statistic |
+| `shown_when.level` | Shown when: level in | Shows: level in | entity | requirement | level | game | 1 | requirements of type Level in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; tag_details hold its type |
+| `shown_when.shop_purchase` | Shown when: shop purchase | Shows: shop purchase | thing+entity | requirement | quantity | game | 10 | requirements of type ShopPurchase in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `shown_when.quest_step` | Shown when: quest step | Shows: quest step | thing+entity | requirement | step | game | 146 | requirements of type QuestStepActive, QuestTaskGoalActive in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quest step (the game's Step, counted from 0); target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `shown_when.quest_complete` | Shown when: quest completed | Shows: quest completed | thing+entity | requirement |  | game | 10 | requirements of type QuestComplete in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `shown_when.demo` | Shown when: locked in the demo, by | Shows: locked in the demo, by | entity | requirement |  | game | 1 | requirements of type DemoLocked in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; tag_details hold its type |
+| `feature_needs.level` | Feature needs: level in | Needed for a feature of: level in | entity | requirement | level | game | 53 | requirements of type Level in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; tag_details hold its type |
+| `feature_needs.technique_count` | Feature needs: techniques at a level in | Needed for a feature of: techniques at a level in | entity | requirement | level | game | 4 | requirements of type AgilityNumTechniquesLevel in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; tag_details hold its type, techniques |
+| `feature_needs.guild_rank` | Feature needs: Mastery Guild rank | Needed for a feature of: Mastery Guild rank | thing+entity | requirement |  | game | 17 | requirements of type MasteryGuildRank in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `feature_needs.shop_purchase` | Feature needs: shop purchase | Needed for a feature of: shop purchase | thing+entity | requirement | quantity | game | 87 | requirements of type ShopPurchase in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `feature_needs.statistic` | Feature needs: statistic | Needed for a feature of: statistic | thing | requirement | count | game | 20 | requirements of type ItemStatistic, DungeonStatistic, EnemyStatistic, SlayerMasterStatistic, AstrologyEventStatistic, HuntingAnimalStatistic, CurrencyStatistic, AgilityCourseStatistic in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count; tag_details hold its type, statistic |
+| `feature_needs.combat_style` | Feature needs: combat style in use | Needed for a feature of: combat style in use | thing+entity | requirement |  | game | 2 | requirements of type CharacterUsingCombatStyle in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `feature_needs.stance` | Feature needs: stance in use | Needed for a feature of: stance in use | thing+entity | requirement |  | game | 8 | requirements of type CharacterUsingStance in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `feature_needs.prayer_active` | Feature needs: a prayer active | Needed for a feature of: a prayer active | entity | requirement |  | game | 1 | requirements of type PrayerActive in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; tag_details hold its type |
+| `feature_needs.action_active` | Feature needs: an action active in | Needed for a feature of: an action active in | entity | requirement |  | game | 23 | requirements of type ActionIsActive in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; tag_details hold its type |
+| `feature_needs.slayer_task` | Feature needs: on a task of | Needed for a feature of: on a task of | entity | requirement |  | game | 1 | requirements of type FightingSlayerTask in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; tag_details hold its type |
+| `produces.craft` | Made with a recipe | Gives | thing | production | chance | game | 1,062 | item_sources with method craft: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.dungeon_reward` | Dungeon completion reward | Gives | thing | production | chance | game | 14 | item_sources with method dungeon_reward: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.event` | Given by a random event | Gives | thing | production | chance | game | 7 | item_sources with method event: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.monster_drop` | Dropped by a monster | Gives | thing | production | chance | game | 794 | item_sources with method monster_drop: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.open_container` | Found inside a container | Gives | thing | production | chance | game | 325 | item_sources with method open_container: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.quest_reward` | Quest reward | Gives | thing | production | chance | game | 52 | item_sources with method quest_reward: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.reward_mode` | Given by a skill's reward mode | Gives | thing | production | chance | game | 22 | item_sources with method reward_mode: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.shop` | Bought in the shop | Gives | thing | production | chance | game | 167 | item_sources with method shop: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.skill_action` | Given by a skill action | Gives | thing | production | chance | game | 980 | item_sources with method skill_action: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.upgrade` | Upgraded from another item | Gives | thing | production | chance | game | 124 | item_sources with method upgrade: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `uses_up.item` | Uses up | Used up by | thing | economy | quantity | game | 3,761 | item_uses with role consume; qualifier is the field (detail) |
+| `references.item` | Mentions | Mentioned by | thing | economy | quantity | game | 1,250 | item_uses with role reference; qualifier is the field (detail) |
+| `requires.item` | Needs the item | Needed by | thing | economy | quantity | game | 200 | item_uses with role requirement; qualifier is the field (detail) |
+| `costs.currency` | Costs | Spent on | thing | economy | quantity | game | 643 | currency_amounts with role consume: value qty_min, value_max qty_max; qualifier is the field |
+| `gives.currency` | Gives | Given by | thing | economy | quantity | game | 2,054 | currency_amounts with role produce: value qty_min, value_max qty_max; qualifier is the field |
+| `sells_for` | Sells for | Items that sell for it | thing | economy | quantity | game | 1,811 | items.sells_for_currency and sells_for_quantity |
+| `parent.category` | Category | In this category | thing | membership |  | game | 5,074 | the thing's Category field, where server.PARENT_FIELDS or reverse.CONTAINS reads it |
+| `parent.subcategory` | Subcategory | In this subcategory | thing | membership |  | game | 1,310 | the thing's Subcategory field, where reverse.CONTAINS reads it |
+| `parent.location` | Location | Here | thing | membership |  | game | 106 | the thing's Location field, where server.PARENT_FIELDS or reverse.CONTAINS reads it |
+| `parent.potion_group` | Potion group | Potions | thing | membership |  | game | 155 | a Herblore recipe's PotionGroup field |
+| `parent.book` | Spellbook | Spells | thing | membership |  | game | 48 | a spell's Book field |
+| `element` | Element | Things of this element | thing | classification |  | game | 487 | the thing's Element field, or a weapon's Capabilities.Weapon.Elements |
+| `equipment_slot` | Slot | Items worn here | thing | classification |  | game | 741 | Capabilities.Equipment.Type |
+| `weapon_type` | Weapon type | Weapons | thing | classification |  | game | 218 | Capabilities.Weapon.Type |
+| `also_fills` | Also fills | Also filled by | thing | classification |  | game | 130 | Capabilities.Equipment.OccupiesSlots |
+| `fits_in_slot` | Fits in | Things that fit | thing | classification |  | game | 481 | Capabilities.Toolbelt.FitsInSlot of an item, or a prayer's FitsInSlot |
+| `slot_type` | Slot type | Slots | thing | classification |  | game | 190 | a slot's FitsType |
+| `ammo_type` | Ammo type | Ammo of this type | thing | classification |  | game | 50 | Capabilities.Equipment.AmmoType |
+| `uses_ammo` | Uses ammo | Weapons that use it | thing | classification |  | game | 71 | Capabilities.Weapon.RequiredAmmoType |
+| `located_in` | Found at | Found here | thing | membership |  | game | 307 | a place's list that names the thing, as server.LOCATION_RELATIONS reads it: a combat area's Enemies, a dungeon's Enemy, a Thieving location's AvailableDistractions, an Agility course's Paths |
+| `heist_bonus_of` | Heist bonus of | Heist bonuses | thing | membership |  | game | 12 | a Thieving target's HeistBonuses |
+| `constellation` | Constellation | Major nodes | thing | membership |  | game | 48 | an Astrology constellation's MajorNodes list names the node; the row reads from the node to the constellation |
+| `in_category` | Item category | Items | text | classification |  | explorer | 5,360 | categories.build: every item category other than Found in, Used in and Boosts (those are found_in, used_in and boosts); target_text is the category's key, qualifier its family, and the rule is the category's basis on its page |
+| `level_cap` | Level cap | Level cap of | none | limit | level | game | 5 | the thing's LevelCap field (Agility techniques): the highest level it reaches; value is the cap |
 
 ## How a definition is written
 
@@ -633,7 +815,7 @@ export too), so a baseline for `m2db.exportdiff` can be taken at any time.
   the quantity is text in `qualifier` ("1-3"), since one row has only one numeric range.
 - Every statistic requirement (items found, dungeons completed, monsters' tasks, Slayer
   masters' tasks, Astrology events, animals trapped, currency from sales, Agility courses) is one
-  relation, `*.statistic`; which statistic is in the requirement row's data.
+  relation, `*.statistic`; which statistic is in `tag_details` (key `statistic`).
 - `owned_by` copies `objects.entity`, which includes owners the build derived; the qualifier is
   `objects.entity_basis`, so the derived ones can be told apart. The relation's origin is `game`.
 - `in_category` holds every category, twins included; an item's page shows only the kept twin
