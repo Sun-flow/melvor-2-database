@@ -11,8 +11,8 @@ OVERVIEW = {
             ("gives", "skill:Hunting", "Item:Bone"),
         ]),
         ("[](Currency:PrayerPoints) from the [Prayer recipes](RecipeCategory:Prayer) of [](skill:Firemaking)", [
-            ("currency", "RecipeCategory:Prayer", "Currency:PrayerPoints", {"role": "produce", "count": 3}),
-            ("currency", "skill:Firemaking", "Currency:PrayerPoints", {"role": "produce", "some": True, "count": 3}),
+            ("currency", "RecipeCategory:Prayer", "Currency:PrayerPoints", {"role": "produce", "count": 5}),
+            ("currency", "skill:Firemaking", "Currency:PrayerPoints", {"role": "produce", "some": True, "count": 5}),
         ]),
         ("[Prayer](category:made-prayer-potion) and [Super Prayer potions](category:made-super-prayer-potion) "
          "from [](skill:Herblore)", [

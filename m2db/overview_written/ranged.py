@@ -8,7 +8,7 @@ OVERVIEW = {
          "from [](skill:Fletching)", [
             ("makes", "skill:Fletching", ["Item:AdamantArrows", "Item:RubyBolts", "Item:AdamantJavelin"]),
             ("level_gated", ["category:ammo-arrows", "category:ammo-bolts", "category:ammo-javelins"],
-             "skill:Ranged", {"count": 38}),
+             "skill:Ranged", {"count": 39}),
         ]),
         ("[Bows](category:tier-bows) and [crossbows](category:tier-crossbows) from [](skill:Fletching)", [
             ("makes", "skill:Fletching", ["category:tier-bows", "category:tier-crossbows"]),

@@ -254,6 +254,9 @@ STATISTIC_VERBS = {
     "MelvorBase:FarmingItemGained": "harvest", "MelvorBase:CombatItemGained": "loot",
     "MelvorBase:RanchingItemGained": "collect", "MelvorBase:AgilityItemGained": "earn",
     "MelvorBase:FiremakingItemGained": "burn for",
+    # Beastcrafting's rings and amulets are its recipes' products, so made; Thieving's items come
+    # from its targets, so stolen.
+    "MelvorBase:BeastcraftingItemGained": "make", "MelvorBase:ThievingItemGained": "steal",
 }
 # Statistics with no verb: their goals name no thing (a total) or count what the data does not
 # explain, so their pill falls back to the sentence (DISPLAY "statistic" needs a target and a verb).

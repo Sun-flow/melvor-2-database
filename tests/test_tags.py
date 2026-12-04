@@ -10,53 +10,59 @@ from m2db import boosts, categories, server, tables, tags, views
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "data", "melvor2.db")
 
-# Rows per relation in the current game data. A game update changes these; check the new
-# counts against the source tables before pinning them again.
+# Rows per relation that no single source table holds (the explorer's groupings, edges read by
+# path, the guild and the figures), in the current game data. A game update changes these; check
+# the new counts against their rules before pinning them again. Every other relation's count is
+# read from its source table by source_counts().
 COUNTS = {
-    "type": 10948, "owned_by": 8726, "about": 42, "listed_by": 8525, "found_in": 2639, "used_in": 1005,
-    "boosts": 785, "gives_bonus": 2598,
-    "unlocked_by.level": 3361, "unlocked_by.astrology_node": 16, "unlocked_by.shop_purchase": 289,
-    "unlocked_by.guild_rank": 227, "unlocked_by.toolbelt": 28, "unlocked_by.statistic": 227,
-    "unlocked_by.quest_complete": 30, "unlocked_by.species": 7, "unlocked_by.quest_step": 36,
-    "unlocked_by.combat_style": 1, "unlocked_by.technique": 19, "unlocked_by.equipped": 25,
-    "unlocked_by.farming_recipe": 2,
-    "shown_when.quest_step": 146, "shown_when.quest_complete": 10, "shown_when.demo": 1, "shown_when.level": 1,
-    "shown_when.shop_purchase": 10,
-    "feature_needs.guild_rank": 17, "feature_needs.shop_purchase": 87, "feature_needs.level": 53,
-    "feature_needs.technique_count": 4, "feature_needs.statistic": 20, "feature_needs.action_active": 23,
-    "feature_needs.stance": 8, "feature_needs.combat_style": 2, "feature_needs.prayer_active": 1,
-    "feature_needs.slayer_task": 1,
-    "produces.craft": 1062, "produces.dungeon_reward": 14, "produces.event": 7, "produces.monster_drop": 794,
-    "produces.open_container": 325, "produces.quest_reward": 52, "produces.reward_mode": 22, "produces.shop": 167,
-    "produces.skill_action": 980, "produces.upgrade": 124,
-    "uses_up.item": 3761, "references.item": 1250, "requires.item": 200, "costs.currency": 643,
-    "gives.currency": 2054, "sells_for": 1811,
-    "parent.category": 5074, "parent.subcategory": 1310, "parent.location": 106, "parent.potion_group": 155,
-    "parent.book": 48, "element": 487, "equipment_slot": 741, "weapon_type": 218, "also_fills": 130,
-    "fits_in_slot": 481, "slot_type": 190, "ammo_type": 50, "uses_ammo": 71, "located_in": 307,
-    "heist_bonus_of": 12, "constellation": 48, "in_category": 5360, "level_cap": 5,
-    # Quest and Mastery Guild goals (m2db.goals)
-    "goal.kill": 534, "goal.gain_item": 122, "goal.cut": 50, "goal.mine": 77, "goal.make": 175, "goal.burn": 45,
-    "goal.trap": 67, "goal.pickpocket": 4, "goal.clear": 1, "goal.complete_course": 3, "goal_while.technique": 28,
-    "goal.observe": 3, "goal.plant": 3, "goal_while.major_nodes": 49, "goal_while.statistic": 640,
-    "goal.tree_damage": 6, "goal_while.level": 150, "goal.instant_cut": 6, "goal.gain_item_value": 72,
-    "goal.early_break": 6, "goal.fish": 69, "goal.harvest": 51, "goal.preserve": 51, "goal.skip_step": 6,
-    "goal_while.pet_unlocked": 27, "goal.cook": 125, "goal_trigger.same_animal": 108, "goal.pet_animal": 6,
-    "goal_while.animals_at_level": 6, "goal_while.rare_species": 5, "goal_while.collectables": 4,
-    "goal_while.species": 2, "goal.trap_in": 35, "goal.pickpocket_type": 74, "goal_trigger.toolbelt": 4,
-    "goal.brew": 168, "goal.complete_step": 86, "goal_while.technique_count": 5, "goal_while.shortcuts": 5,
-    "goal_while.minor_nodes": 48, "goal.kill_in_time": 33, "goal_trigger.equipped": 140, "goal.damage_dealt": 182,
-    "goal.big_hits": 34, "goal.apply_effect": 10, "goal.evade": 71, "goal.ward_negated": 9,
-    "goal.hitpoints_stolen": 15, "goal.effect_damage": 15, "goal.auto_eat_healing": 17, "goal.spend": 51,
-    "goal_condition.combat_level": 811, "goal_condition.combat_style": 490, "goal_condition.stance": 218,
-    "goal_condition.armour": 16, "goal_condition.ward": 9, "goal_condition.slayer_task": 54,
-    "goal_condition.prayer_cost": 40,
+    "found_in": 2639, "used_in": 1005, "boosts": 785,
+    "parent.category": 5078, "parent.subcategory": 1313, "parent.location": 106, "parent.potion_group": 155,
+    "parent.book": 48, "element": 487, "equipment_slot": 741, "weapon_type": 218, "also_fills": 131,
+    "fits_in_slot": 481, "slot_type": 190, "ammo_type": 51, "uses_ammo": 71, "located_in": 307,
+    "heist_bonus_of": 12, "constellation": 48, "in_category": 5366, "level_cap": 5,
     # The Mastery Guild (m2db.guild)
-    "points_required": 175, "base_points": 6, "follows_task": 1520, "guild_skill": 3367,
+    "points_required": 175, "base_points": 6, "follows_task": 1520, "guild_skill": 3369,
     # Combat stats, experience and time
     "stat": 9459, "power_rating": 416, "protection_rating": 526, "number_format": 26,
-    "enemy_level": 1152, "heals": 57, "experience": 1453, "interval": 2178,
+    "enemy_level": 1152, "heals": 57, "experience": 1455, "interval": 2180,
 }
+
+
+def source_counts(q):
+    """Rows per relation as the source tables and the game's own goal lists count them."""
+    from m2db import goals
+    out = collections.Counter()
+
+    def one(rel, sql, *args):
+        n = q(sql, *args)[0]["n"]
+        if n:
+            out[rel] += n
+    one("type", "SELECT count(*) AS n FROM objects")
+    one("owned_by", "SELECT count(*) AS n FROM objects WHERE entity IS NOT NULL")
+    one("about", "SELECT count(*) AS n FROM objects WHERE about_entity IS NOT NULL")
+    one("listed_by", "SELECT count(*) AS n FROM entity_members")
+    one("gives_bonus", "SELECT count(*) AS n FROM modifiers")
+    for r in q("SELECT type, field, count(*) AS n FROM requirements GROUP BY type, field"):
+        prefix = ("unlocked_by" if r["field"] in tags.GATING_FIELDS else "shown_when" if r["field"] in tags.DISPLAY_FIELDS
+                  else "feature_needs")
+        out[f"{prefix}.{tags.REQUIREMENT_KINDS[r['type']][0]}"] += r["n"]
+    for r in q("SELECT method, count(*) AS n FROM item_sources GROUP BY method"):
+        out["produces." + r["method"]] += r["n"]
+    for role, rel in (("consume", "uses_up.item"), ("reference", "references.item"), ("requirement", "requires.item")):
+        one(rel, "SELECT count(*) AS n FROM item_uses WHERE role=?", role)
+    for role, rel in (("consume", "costs.currency"), ("produce", "gives.currency")):
+        one(rel, "SELECT count(*) AS n FROM currency_amounts WHERE role=?", role)
+    one("sells_for", """SELECT count(*) AS n FROM items i JOIN objects c ON c.ref=i.sells_for_currency
+                        AND c.type='Currency' WHERE i.sells_for_quantity IS NOT NULL""")
+    for o in q("SELECT type, json, json_path FROM objects WHERE type IN ('Quest', 'MasteryGuildTask')"):
+        for field, lst, _, _ in goals.goal_lists(json.loads(o["json"]), o["json_path"], o["type"]):
+            for _, g in lst:
+                out[f"{goals.PREFIX_OF_FIELD[field]}.{goals.kind_of(g.get('Type'))['kind']}"] += 1
+                for c in (g.get("Data") or {}).get("Conditions") or []:
+                    if isinstance(c, dict):
+                        t = (c.get("Type") or "").split(":")[-1]
+                        out["goal_condition." + goals.CONDITION_KINDS.get(t, (goals.snake(t),))[0]] += 1
+    return dict(out)
 
 
 @unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
@@ -81,11 +87,12 @@ class TagsTest(unittest.TestCase):
 
     def test_rows_per_relation(self):
         got = {r["rel"]: r["n"] for r in server.q("SELECT rel, count(*) AS n FROM tags GROUP BY rel")}
-        self.assertEqual(got, COUNTS)
+        expected = {**source_counts(server.q), **COUNTS}
+        self.assertEqual(got, expected)
 
     def test_every_relation_is_registered_with_an_origin_and_a_basis(self):
         rels = {r["rel"]: r for r in server.q("SELECT * FROM relations")}
-        self.assertEqual(set(rels), set(COUNTS))
+        self.assertEqual(set(rels), {r["rel"] for r in server.q("SELECT DISTINCT rel FROM tags")})
         for r in rels.values():
             self.assertIn(r["origin"], ("game", "explorer"), r["rel"])
             self.assertTrue(r["label"] and r["reverse_label"] and r["basis"] and r["family"], r["rel"])
