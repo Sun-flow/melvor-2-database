@@ -1,9 +1,13 @@
 ---
-// The Mastery Guild's part of one thing's page (m2db/guild.py): a task's difficulty, skill and
-// chain; the skill a pet's trigger names; what a guild bonus's text says beyond its bonuses.
+// The Mastery Guild's part of one thing's page (m2db/guild.py): a task's goals (as pills),
+// difficulty, skill and chain; the skill a pet's trigger names; what a guild bonus's text says
+// beyond its bonuses.
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import Skill from './Skill.astro';
+import Goals from './Goals.astro';
+import CapNote from './CapNote.astro';
+import { capsOf } from '../lib/req-shape';
 import { rewardHasMore } from '../lib/guild';
 import { num, plural } from '../lib/format';
 
@@ -13,6 +17,7 @@ const { guild: g, name } = Astro.props;
 {g?.kind === 'task' ? (
   <Section id="guild" title="Mastery Guild" count={g.chain.length ? plural(g.chain.length, 'task') : null}>
     <dl class="kv">
+      {(g.goals || []).length ? <Fragment><dt>Goal</dt><dd><Goals goals={g.goals} /></dd></Fragment> : null}
       <dt>Difficulty</dt>
       <dd>{g.difficulty ? <Fragment><Obj of={g.difficulty} />{g.base_points != null ? <span class="t-label"> · {plural(g.base_points, 'base point')}</span> : null}</Fragment> : <span class="text-muted">Not in the game's data</span>}</dd>
       <dt>Skill</dt>
@@ -22,6 +27,7 @@ const { guild: g, name } = Astro.props;
         <span class="t-label block" data-view="data">{g.tie_text}</span>
       </dd>
     </dl>
+    <CapNote caps={capsOf(g.goals || [])} />
     {g.chain.length ? (
       <div class="mt-4">
         <h3 class="t-key">Chain</h3>

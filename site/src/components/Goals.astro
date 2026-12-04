@@ -1,0 +1,23 @@
+---
+// Goals (m2db/goals.py: a Mastery Guild task's goals) as pills, each followed by the conditions it
+// is counted under. A goal whose relation has no drawing shows its words.
+import Req from './Req.astro';
+
+interface Props { goals: any[] }
+const { goals } = Astro.props;
+---
+{goals.length ? (
+  <ul class="plain goals">
+    {goals.map((g) => (
+      <li>
+        <Req reqs={[g]} />
+        {(g.conditions || []).length ? (
+          <ul class="plain goal-conditions">
+            {g.conditions.map((c: any) => <li><Req reqs={[c]} /></li>)}
+          </ul>
+        ) : null}
+        <code class="req-source t-label" data-view="data">{[g.field, g.json_path].filter(Boolean).join(' ') || g.rel}</code>
+      </li>
+    ))}
+  </ul>
+) : null}

@@ -1,17 +1,25 @@
 ---
-// A quest's steps: what the journal says, what to do, what to hand over, and the dialogue.
+// A quest's steps: what the journal says, what to do, what to hand over, and the dialogue. Each
+// "Do" and "While" line is its goal (m2db/goals.py) drawn as a pill; a goal with no drawing keeps
+// its words and the things it names. The game's advice stays in the game's words.
 import Section from './Section.astro';
 import Obj from './Obj.astro';
+import Req from './Req.astro';
+import CapNote from './CapNote.astro';
 import { num, plural } from '../lib/format';
+import { capsOf, drawingOf } from '../lib/req-shape';
 
 interface Line { speaker: { uid: number | null; name: string; id?: string } | null; text: string }
-interface Goal { text: string; things: any[] }
+interface Goal { text: string; things: any[]; goal?: any }
 interface Task { goals: Goal[]; conditions: Goal[]; hand_over: { thing: any; quantity: number | null }[] }
 interface Step { n: number; description: string | null; completed: string | null; tasks: Task[]; dialogue: Line[] }
 interface Props { quest: { steps: Step[]; advice: { text: string; required: boolean }[]; completion_dialogue: Line[]; custom_rewards: string | null } }
 const { quest } = Astro.props;
 const isNarration = (l: Line) => l.speaker?.id === 'System';
 const hasWork = (t: Task) => t.goals.length || t.conditions.length || t.hand_over.length;
+/** Whether a goal line is drawn as words: its goal has no drawing, or the line has no goal data. */
+const asWords = (g: Goal) => !g.goal || drawingOf(g.goal).shape === 'words';
+const goals = quest.steps.flatMap((s) => s.tasks.flatMap((t) => [...t.goals, ...t.conditions])).map((g) => g.goal).filter(Boolean);
 ---
 <Section id="steps" title="Steps" count={num(quest.steps.length)}>
   {quest.advice.length ? (
@@ -23,23 +31,30 @@ const hasWork = (t: Task) => t.goals.length || t.conditions.length || t.hand_ove
     {quest.steps.map((s) => (
       <li class="card">
         <h3 class="t-key">Step {s.n}</h3>
-        {s.description ? <p class="mt-1">{s.description}</p> : null}
+        {s.description ? <p class="t-body mt-1">{s.description}</p> : null}
         {s.tasks.some(hasWork) ? (
           <ul class="plain mt-2">
             {s.tasks.filter(hasWork).map((t) => (
               <Fragment>
-                {t.goals.map((g) => <li><span class="t-label mr-2">Do</span>{g.text}{g.things.map((x) => <Fragment>{' '}<span class="t-label">(<Obj of={x} icon />)</span></Fragment>)}</li>)}
-                {t.conditions.map((g) => <li><span class="t-label mr-2">While</span>{g.text}</li>)}
+                {[...t.goals.map((g) => ['Do', g] as const), ...t.conditions.map((g) => ['While', g] as const)].map(([label, g]) => (
+                  <li class="goal-line">
+                    <span class="t-label">{label}</span>
+                    {asWords(g) ? (
+                      <span>{g.text}{g.things.map((x) => <Fragment>{' '}<span class="t-label">(<Obj of={x} icon />)</span></Fragment>)}</span>
+                    ) : <Req reqs={[g.goal]} />}
+                    {g.goal ? <code class="req-source t-label" data-view="data">{g.goal.field}</code> : null}
+                  </li>
+                ))}
                 {t.hand_over.map((c) => <li><span class="t-label mr-2">Hand over</span>{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c.thing} icon /></li>)}
               </Fragment>
             ))}
           </ul>
         ) : null}
-        {s.completed ? <p class="mt-2"><span class="t-label mr-2">When done</span>{s.completed}</p> : null}
+        {s.completed ? <p class="t-body mt-2"><span class="t-label mr-2">When done</span>{s.completed}</p> : null}
         {s.dialogue.length ? (
           <details class="fold mt-3">
             <summary class="tap">Dialogue<span class="t-label">{plural(s.dialogue.length, 'line')}</span></summary>
-            <div class="body dialogue">
+            <div class="body dialogue t-body">
               {s.dialogue.map((l) => (
                 <p class:list={[isNarration(l) && 'narration']}>
                   {isNarration(l) ? null : <b class="speaker">{l.speaker?.name}</b>}{l.text}
@@ -54,7 +69,7 @@ const hasWork = (t: Task) => t.goals.length || t.conditions.length || t.hand_ove
   {quest.completion_dialogue.length ? (
     <details class="fold mt-3">
       <summary class="tap">Dialogue when the quest is finished<span class="t-label">{plural(quest.completion_dialogue.length, 'line')}</span></summary>
-      <div class="body dialogue">
+      <div class="body dialogue t-body">
         {quest.completion_dialogue.map((l) => (
           <p class:list={[isNarration(l) && 'narration']}>
             {isNarration(l) ? null : <b class="speaker">{l.speaker?.name}</b>}{l.text}
@@ -63,6 +78,7 @@ const hasWork = (t: Task) => t.goals.length || t.conditions.length || t.hand_ove
       </div>
     </details>
   ) : null}
-  {quest.custom_rewards ? <p class="mt-3"><span class="t-label mr-2">Also on finishing</span>{quest.custom_rewards}</p> : null}
+  {quest.custom_rewards ? <p class="t-body mt-3"><span class="t-label mr-2">Also on finishing</span>{quest.custom_rewards}</p> : null}
+  <CapNote caps={capsOf(goals)} />
   <p class="t-label mt-3">Step text and dialogue are the game's own words. Names in square brackets, such as [Companion Name], are filled in by the game.</p>
 </Section>

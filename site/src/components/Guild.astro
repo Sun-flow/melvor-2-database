@@ -1,11 +1,16 @@
 ---
-// A skill's Mastery Guild and pets (m2db/guild.py): its tasks counted by difficulty and listed,
-// then its ranks with the points each needs, what each gives and what each unlocks, then its pets.
+// A skill's Mastery Guild and pets (m2db/guild.py): its tasks counted by difficulty and listed with
+// their goals as pills, then its ranks with the points each needs (its points_required tag, as a
+// pill), what each gives and what each unlocks, then its pets.
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import Pic from './Pic.astro';
 import Rich from './Rich.astro';
 import Skill from './Skill.astro';
+import Req from './Req.astro';
+import Goals from './Goals.astro';
+import CapNote from './CapNote.astro';
+import { capsOf } from '../lib/req-shape';
 import { imageOf } from '../lib/data';
 import { chainStep } from '../lib/guild';
 import { num, plural } from '../lib/format';
@@ -18,12 +23,13 @@ const pets: any[] = g?.pets || [];
 const diffs: any[] = (g?.difficulties || []).filter((x: any) => x.count || x.not_in_game);
 const notInGame = tasks.length - (g?.task_in_game || 0);
 const FILTER_FROM = 15;
-const textOf = (r: any) => [r.name, r.difficulty?.name].filter(Boolean).join(' ').toLowerCase();
+const textOf = (r: any) => [r.name, r.difficulty?.name, ...(r.goals || []).map((g: any) => g.text)].filter(Boolean).join(' ').toLowerCase();
+const anyGoals = tasks.some((r: any) => (r.goals || []).length);
 ---
 {tasks.length ? (
   <Section id="guild-tasks" title="Mastery Guild tasks" count={plural(tasks.length, 'task')}>
     <p class="t-label mb-3">{name}'s tasks by difficulty. Each difficulty's page lists its tasks for every skill.</p>
-    <table class="dt">
+    <table class="dt" data-unranked>
       <caption class="sr-only">{name}'s Mastery Guild tasks by difficulty</caption>
       <thead><tr><th scope="col">Difficulty</th><th scope="col" class="num">Base points</th><th scope="col" class="num">Tasks</th></tr></thead>
       <tbody>
@@ -67,7 +73,7 @@ const textOf = (r: any) => [r.name, r.difficulty?.name].filter(Boolean).join(' '
       </div>
       <table class="dt">
         <caption class="sr-only">Every {name} Mastery Guild task</caption>
-        <thead><tr><th scope="col">Task</th><th scope="col">Difficulty</th><th scope="col" class="num">Base points</th><th scope="col">Chain</th></tr></thead>
+        <thead><tr><th scope="col">Task</th>{anyGoals ? <th scope="col">Goal</th> : null}<th scope="col">Difficulty</th><th scope="col" class="num">Base points</th><th scope="col">Chain</th></tr></thead>
         <tbody>
           {tasks.map((r: any) => (
             <tr data-text={textOf(r)} data-kind={r.difficulty?.name || ''} data-sort-name={r.name.toLowerCase()} data-sort-steps={r.steps}>
@@ -76,6 +82,7 @@ const textOf = (r: any) => [r.name, r.difficulty?.name].filter(Boolean).join(' '
                 {r.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
                 {r.tie === 'goal' ? <span class="flag ml-2" data-view="data">tied by its goal: worked out</span> : null}
               </td>
+              {anyGoals ? <td data-label="Goal" class:list={[!(r.goals || []).length && 'blank']}><Goals goals={r.goals || []} /></td> : null}
               <td data-label="Difficulty" class:list={[!r.difficulty && 'blank']}>{r.difficulty ? <Obj of={r.difficulty} /> : null}</td>
               <td data-label="Base points" class:list={['md:text-right md:tabular-nums', r.base_points == null && 'blank']}>{num(r.base_points)}</td>
               <td data-label="Chain" class:list={[r.steps < 2 && 'blank']}>{chainStep(r.step, r.steps)}</td>
@@ -84,6 +91,7 @@ const textOf = (r: any) => [r.name, r.difficulty?.name].filter(Boolean).join(' '
         </tbody>
       </table>
       <button type="button" class="btn tap" data-more data-controls hidden></button>
+      <CapNote caps={capsOf(tasks.flatMap((r: any) => r.goals || []))} />
     </div>
   </Section>
 ) : null}
@@ -91,14 +99,14 @@ const textOf = (r: any) => [r.name, r.difficulty?.name].filter(Boolean).join(' '
 {ranks.length ? (
   <Section id="guild-ranks" title="Mastery Guild ranks" count={plural(ranks.length, 'rank')}>
     <p class="t-label mb-3">In the game's order. Points required is the figure the game's data gives each rank.</p>
-    <table class="dt">
+    <table class="dt" data-unranked>
       <caption class="sr-only">{name}'s Mastery Guild ranks</caption>
-      <thead><tr><th scope="col">Rank</th><th scope="col" class="num">Points required</th><th scope="col">Gives</th><th scope="col">Unlocks</th></tr></thead>
+      <thead><tr><th scope="col">Rank</th><th scope="col">Points required</th><th scope="col">Gives</th><th scope="col">Unlocks</th></tr></thead>
       <tbody>
         {ranks.map((x: any) => (
           <tr>
             <td class="lead" data-label="Rank"><Obj of={x.rank} /></td>
-            <td data-label="Points required" class:list={['md:text-right md:tabular-nums', !x.percent_text && 'blank']}>{x.percent_text}</td>
+            <td data-label="Points required" class:list={[!x.points_required && !x.percent_text && 'blank']}>{x.points_required ? <Req reqs={[x.points_required]} /> : x.percent_text}</td>
             <td data-label="Gives" class:list={[!x.bonus && 'blank']}>
               {x.bonus ? (
                 <Fragment>
@@ -142,7 +150,7 @@ const textOf = (r: any) => [r.name, r.difficulty?.name].filter(Boolean).join(' '
             <Pic image={imageOf(p.pet.uid)} size={48} class="pic-inline" /><Obj of={p.pet} />
             {p.pet.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
           </h3>
-          {p.description ? <p class="mt-1">{p.description}</p> : null}
+          {p.description ? <p class="t-body mt-1">{p.description}</p> : null}
           <dl class="kv mt-2">
             {p.trigger ? (
               <Fragment>
