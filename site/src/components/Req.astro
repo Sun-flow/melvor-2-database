@@ -1,11 +1,10 @@
 ---
-// One requirement (req_data from m2db/server.py) as a pill, drawn from its fields, never its words.
+// One requirement (reqs.of from m2db/reqs.py) as a pill, drawn from its fields, never its words.
 // The shape for each kind (lib/req-shape.ts, docs/display-methods.md): a lead (a symbol or an action
 // word, then any picture that qualifies it: the skill, the parent it applies through), then the
 // things it names as chips. `alts` are alternatives of the same kind, one "or" another, drawn in
 // one pill: [ equip : A or B ]. A kind with no drawing yet shows its words.
 // `mode: "shown"` is a condition for the thing to be shown rather than unlocked.
-import Rich from './Rich.astro';
 import Pic from './Pic.astro';
 import ReqIcon from './ReqIcon.astro';
 import ReqChip from './ReqChip.astro';
@@ -16,8 +15,7 @@ import { alternativeChips, isLevel, shapeOf, type Thing } from '../lib/req-shape
 interface Props { req: any; alts?: any[]; via?: Thing | null; mode?: 'unlock' | 'shown' }
 const { req: r, alts, via, mode = 'unlock' } = Astro.props;
 const all = alts && alts.length > 1 ? alts : [r];
-const wordsOf = (x: any) => (x.words || []).map((p: any) => p.t).join('');
-const said = (via ? 'Through ' + via.name + ': ' : '') + (mode === 'shown' ? 'Shown when: ' : '') + all.map(wordsOf).join(' or ');
+const said = (via ? 'Through ' + via.name + ': ' : '') + (mode === 'shown' ? 'Shown when: ' : '') + all.map((x) => x.text).join(' or ');
 const shape = shapeOf(r);
 const bodies = shape ? alternativeChips(all.map((x) => shapeOf(x)!)) : [];
 const skillPic = shape?.skill ? skillImage(shape.skill) : null;
@@ -47,5 +45,5 @@ const viaPic = via?.uid != null ? imageOf(via.uid) : null;
     <span class="sr-only">{said}</span>
   </span>
 ) : (
-  <span class="req-words" data-req-type={r.type}>{via ? <Fragment>Through <ReqChip thing={via} />: </Fragment> : null}{mode === 'shown' ? 'Shown when: ' : ''}<Rich parts={r.words} /></span>
+  <span class="req-words" data-req-type={r.type}>{via ? <Fragment>Through <ReqChip thing={via} />: </Fragment> : null}{mode === 'shown' ? 'Shown when: ' : ''}{r.text}</span>
 )}

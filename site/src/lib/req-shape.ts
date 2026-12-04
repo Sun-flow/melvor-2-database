@@ -1,5 +1,5 @@
 // The shape of a requirement pill (docs/display-methods.md), worked out from a requirement's data
-// (req_data from m2db/server.py): its lead and the chips it names. Pure: no markup. Req.astro draws
+// (reqs.of from m2db/reqs.py): its lead and the chips it names. Pure: no markup. Req.astro draws
 // a shape; ReqList.astro uses leadKey to put alternatives of one kind in one pill.
 import { num } from './format';
 
@@ -25,8 +25,8 @@ export function shapeOf(r: any): Shape | null {
   if (r.type === 'MasteryGuildRank' && r.target) return { icon: 'guild', skill: r.entity, chips: [{ thing: r.target }] };
   if (r.type === 'EquipmentItemEquipped' && r.target) return { word: 'equip', chips: [{ thing: r.target, figure: times(r.value) }] };
   if (r.type === 'ToolbeltItemEquipped' && r.target) return { word: 'equip', skill: r.entity, chips: [{ thing: r.target, figure: times(r.value) }] };
-  if (STATS.has(r.type) && r.target && r.statistic_verb && r.value != null)
-    return { word: r.statistic_verb, chips: [{ thing: r.target, figure: times(r.value) }] };
+  if (STATS.has(r.type) && r.target && r.verb && r.value != null)
+    return { word: r.verb, chips: [{ thing: r.target, figure: times(r.value) }] };
   if ((r.type === 'CharacterUsingStance' || r.type === 'CharacterUsingCombatStyle') && r.target) return { word: 'use', chips: [{ thing: r.target }] };
   if (r.type === 'AgilityNumTechniquesLevel' && r.count != null && r.level != null)
     return { word: 'techniques', skill: r.entity, chips: [], label: num(r.count) + ' at level ' + num(r.level) };

@@ -58,7 +58,7 @@ const gating = (d.requirements || []).filter((r: any) => ['Requirements', 'Unloc
 // Requirements for something besides using the thing (to automate it, to hunt without a trap), each under its own heading.
 const otherReqs: any[] = d.other_requirements || [];
 const reqCount = gating.length + otherReqs.reduce((a: number, g: any) => a + g.rows.length, 0);
-// The overhaul draws requirements as pills from their data (req_data): the gating ones as one
+// The overhaul draws requirements as pills from their data (reqs.of): the gating ones as one
 // group per field, as the skill pages' unlock criteria group them, and each other kind's rows,
 // which are the thing's requirement rows in that field.
 const gatingGroups: { field: string; reqs: any[] }[] = [];
