@@ -2,11 +2,14 @@
 
 Usage:  python -m m2db.tags [--db data/melvor2.db] [--doc docs/tags.md]
 
-m2db.build runs build() at its end, so every database has the two tables:
+m2db.build runs build() at its end, so every database has these tables:
 
     relations  one row per relation: its label as players see it ("Found in"), the label read
-               the other way ("Items found in it"), what kind of target it has, the unit of its
-               value, its origin and its basis (where its rows come from, in words).
+               the other way ("Items found in it"), what kind of target it has, its family
+               (requirement, membership, ...), what its value measures (value_kind), its origin
+               and its basis (where its rows come from, in words). A requirement relation also
+               has display: how a page draws one of its tags as a pill, as JSON (DISPLAY below),
+               with display_origin "explorer", since the drawing rule is ours.
     tags       one row per thing (uid), relation (rel) and target. The target is a thing
                (target_uid), a skill or system (target_entity) or a word (target_text), as the
                relation's target_kind says; found_in and used_in name the bank tag's thing and,
@@ -18,14 +21,23 @@ m2db.build runs build() at its end, so every database has the two tables:
                uid, rel prefix and list_no. in_game is the subject's, target_in_game the target
                thing's. src_table, src_id and json_path say which row of which table it was read
                from (objects and items by uid, entity_members by rowid, the rest by id).
+    tag_details  facts of a tag that its columns do not hold: (tag_id, key, value, value_text).
+               A requirement's game type, the statistic it counts, the number of techniques it
+               asks for, and the id it names where that id matches no thing (DETAIL_KEYS).
+    vocab      the explorer's words for the game's ids: (kind, key, word, origin, basis). Kind
+               "statistic_verb" is the verb that leads a statistic requirement's pill.
+    facts      figures the game's data does not hold: (key, subject, value, value_text, origin,
+               basis), such as the skill level cap the owner gave.
 
 Origin "game": the row is a field of the game's data, copied from a table m2db.build filled.
 Origin "explorer": the row is a grouping of ours, made by the rule the relation's basis names.
+Origin "owner": a figure the owner gave, with the date in its basis.
 Those rules stay where they are written (boosts.by_entity, categories.build); this module only
 calls them. Every thing is tagged, in the game or not: a page that wants only things in the game
 asks for in_game = 1.
 
-Combat `stat` tags and recipe experience and time are not tagged yet.
+Combat `stat` tags and recipe experience and time are not tagged yet. m2db.reqs reads a requirement
+as data from its tag, tag_details and relation.
 """
 from __future__ import annotations
 
@@ -35,23 +47,35 @@ import re
 import sqlite3
 
 SCHEMA = """
+DROP TABLE IF EXISTS tag_details;
 DROP TABLE IF EXISTS tags;
 DROP TABLE IF EXISTS relations;
+DROP TABLE IF EXISTS vocab;
+DROP TABLE IF EXISTS facts;
 CREATE TABLE relations (
-  rel TEXT PRIMARY KEY, label TEXT, reverse_label TEXT, target_kind TEXT, unit TEXT, origin TEXT, basis TEXT);
+  rel TEXT PRIMARY KEY, label TEXT, reverse_label TEXT, target_kind TEXT, family TEXT, value_kind TEXT,
+  origin TEXT, basis TEXT, display TEXT, display_origin TEXT);
 CREATE TABLE tags (
   id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, rel TEXT NOT NULL REFERENCES relations(rel),
   target_uid INTEGER, target_entity TEXT, target_text TEXT, value REAL, value_max REAL, qualifier TEXT,
   list_no INTEGER, is_or INTEGER, in_game INTEGER NOT NULL, target_in_game INTEGER,
   src_table TEXT NOT NULL, src_id INTEGER, json_path TEXT);
+CREATE TABLE tag_details (
+  tag_id INTEGER NOT NULL REFERENCES tags(id), key TEXT NOT NULL, value REAL, value_text TEXT);
+CREATE TABLE vocab (kind TEXT NOT NULL, key TEXT NOT NULL, word TEXT NOT NULL, origin TEXT NOT NULL, basis TEXT NOT NULL,
+  PRIMARY KEY (kind, key));
+CREATE TABLE facts (key TEXT NOT NULL, subject TEXT, value REAL, value_text TEXT, origin TEXT NOT NULL, basis TEXT NOT NULL);
 """
 INDEXES = """
 CREATE INDEX tags_rel_target_uid ON tags(rel, target_uid);
 CREATE INDEX tags_rel_target_entity ON tags(rel, target_entity, value);
 CREATE INDEX tags_rel_target_text ON tags(rel, target_text);
 CREATE INDEX tags_uid_rel ON tags(uid, rel);
+CREATE INDEX tags_src ON tags(src_table, src_id);
+CREATE INDEX tag_details_tag ON tag_details(tag_id, key);
 """
 TARGET_COLUMNS = {"thing": "target_uid", "entity": "target_entity", "text": "target_text"}
+# target_kind "none": the row has no target, only a value (level_cap).
 # The key column of each source table, for a tag's src_id.
 SRC_KEYS = {"objects": "uid", "items": "object_uid", "entity_members": "rowid"}
 
@@ -65,17 +89,18 @@ REQUIREMENT_PREFIX = {"unlocked_by": ("Unlocked by", "Unlocks", "a field that ga
                                         "any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, "
                                         "TraplessRequirements, SecondaryRequirements, HighlightRequirements, "
                                         "BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs")}
-# requirement type -> (kind, target kind, words, unit of value)
+# requirement type -> (kind, target kind, words, value kind). "thing+entity": the target is a thing,
+# and target_entity is the skill or system the row's Component names, where it names one.
 REQUIREMENT_KINDS = {
     "Level": ("level", "entity", "level in", "level"),
     "AgilityNumTechniquesLevel": ("technique_count", "entity", "techniques at a level in", "level"),
-    "AgilityTechniqueLevel": ("technique", "thing", "technique level", "level"),
-    "MasteryGuildRank": ("guild_rank", "thing", "Mastery Guild rank", None),
-    "ShopPurchase": ("shop_purchase", "thing", "shop purchase", "quantity"),
-    "QuestStepActive": ("quest_step", "thing", "quest step", "step"),
-    "QuestTaskGoalActive": ("quest_step", "thing", "quest step", "step"),
-    "QuestComplete": ("quest_complete", "thing", "quest completed", None),
-    "AstrologyMajorNodeUnlocked": ("astrology_node", "thing", "Astrology node", None),
+    "AgilityTechniqueLevel": ("technique", "thing+entity", "technique level", "level"),
+    "MasteryGuildRank": ("guild_rank", "thing+entity", "Mastery Guild rank", None),
+    "ShopPurchase": ("shop_purchase", "thing+entity", "shop purchase", "quantity"),
+    "QuestStepActive": ("quest_step", "thing+entity", "quest step", "step"),
+    "QuestTaskGoalActive": ("quest_step", "thing+entity", "quest step", "step"),
+    "QuestComplete": ("quest_complete", "thing+entity", "quest completed", None),
+    "AstrologyMajorNodeUnlocked": ("astrology_node", "thing+entity", "Astrology node", None),
     "ItemStatistic": ("statistic", "thing", "statistic", "count"),
     "DungeonStatistic": ("statistic", "thing", "statistic", "count"),
     "EnemyStatistic": ("statistic", "thing", "statistic", "count"),
@@ -84,18 +109,146 @@ REQUIREMENT_KINDS = {
     "HuntingAnimalStatistic": ("statistic", "thing", "statistic", "count"),
     "CurrencyStatistic": ("statistic", "thing", "statistic", "count"),
     "AgilityCourseStatistic": ("statistic", "thing", "statistic", "count"),
-    "ToolbeltItemEquipped": ("toolbelt", "thing", "item in the toolbelt", "quantity"),
-    "EquipmentItemEquipped": ("equipped", "thing", "item equipped", "quantity"),
+    "ToolbeltItemEquipped": ("toolbelt", "thing+entity", "item in the toolbelt", "quantity"),
+    "EquipmentItemEquipped": ("equipped", "thing+entity", "item equipped", "quantity"),
     "HuntingAnimalSpecies": ("species", "thing", "species trapped", "count"),
-    "CharacterUsingCombatStyle": ("combat_style", "thing", "combat style in use", None),
+    "CharacterUsingCombatStyle": ("combat_style", "thing+entity", "combat style in use", None),
     "FarmingRecipe": ("farming_recipe", "thing", "crop harvested", "count"),
-    "CharacterUsingStance": ("stance", "thing", "stance in use", None),
+    "CharacterUsingStance": ("stance", "thing+entity", "stance in use", None),
     "PrayerActive": ("prayer_active", "entity", "a prayer active", None),
     "ActionIsActive": ("action_active", "entity", "an action active in", None),
     "FightingSlayerTask": ("slayer_task", "entity", "on a task of", None),
     "DemoLocked": ("demo", "entity", "locked in the demo, by", None),
 }
 LIST_INDEX = re.compile(r"\[\d+\]$")
+
+# Facts of a requirement tag that its columns do not hold, in tag_details: key -> basis.
+DETAIL_KEYS = {
+    "type": "the requirement's Type in the game's data (requirements.type), such as ItemStatistic",
+    "statistic": "the statistic a statistic requirement counts: its Statistic field, the game's id",
+    "techniques": "how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field",
+    "target_ref": "the id the requirement names where that id matches no thing in the data",
+}
+
+# --- Drawing a requirement ------------------------------------------------------------------------
+# How a page draws a tag of each requirement kind, in unlock mode, as a pill (docs/display-methods.md).
+# shape: "level" (a level pill: picture, a bar to the cap, the level), "pill" ([ lead : chips ]) or
+#   "words" (the requirement's text; no drawing yet).
+# lead: {"icon": name} a symbol, {"word": w} an action word, or {"word_from": "verb"} the verb of
+#   the statistic the requirement counts (vocab kind statistic_verb).
+# lead_picture: "entity" the picture of the skill or system the row names; "target" the target's.
+# chips: the things named, in order: "target", or "constellation" (the target node's constellation,
+#   relation `constellation`) then "target".
+# value: how the value is shown. {"show": "times", "above": 1} "× N" after the last chip, left out
+#   at 1 or less; {"show": "label", "template": ...} a plain chip from the requirement's fields
+#   ({step}, {count}, {level}); {"show": "text", "text": ...} a word on the target's chip;
+#   {"show": "bar", "cap": ...} a bar to the cap: {"fact": key} from facts, {"rel": "level_cap",
+#   "of": "target"} the target's level_cap tag.
+# needs: fields the requirement must have for the drawing; without one it is drawn as its text.
+# alternatives: "one_pill" requirements of the same relation joined by "or" share a pill
+#   ([ equip : A or B ]); "separate" each is drawn on its own.
+_TIMES = {"show": "times", "above": 1}
+DISPLAY = {
+    "level": {"shape": "level", "lead_picture": "entity", "chips": [],
+              "value": {"show": "bar", "cap": {"fact": "skill_level_cap"}}, "needs": ["entity", "level"],
+              "alternatives": "separate"},
+    "technique": {"shape": "level", "lead_picture": "target", "chips": [],
+                  "value": {"show": "bar", "cap": {"rel": "level_cap", "of": "target"}}, "needs": ["target", "level"],
+                  "alternatives": "separate"},
+    "technique_count": {"shape": "pill", "lead": {"word": "techniques"}, "lead_picture": "entity", "chips": [],
+                        "value": {"show": "label", "template": "{count} at level {level}"}, "needs": ["count", "level"]},
+    "guild_rank": {"shape": "pill", "lead": {"icon": "guild"}, "lead_picture": "entity", "chips": ["target"],
+                   "needs": ["target"]},
+    "shop_purchase": {"shape": "pill", "lead": {"icon": "shop"}, "chips": ["target"], "value": _TIMES, "needs": ["target"]},
+    "quest_step": {"shape": "pill", "lead": {"icon": "quest"}, "chips": ["target"],
+                   "value": {"show": "label", "template": "Step {step}"}, "needs": ["target"]},
+    "quest_complete": {"shape": "pill", "lead": {"icon": "quest"}, "chips": ["target"],
+                       "value": {"show": "text", "text": "completed"}, "needs": ["target"]},
+    "astrology_node": {"shape": "pill", "lead": {"icon": "unlock"}, "chips": ["constellation", "target"],
+                       "needs": ["target"]},
+    "statistic": {"shape": "pill", "lead": {"word_from": "verb"}, "chips": ["target"], "value": _TIMES,
+                  "needs": ["target", "verb", "value"]},
+    "species": {"shape": "pill", "lead": {"word_from": "verb"}, "chips": ["target"], "value": _TIMES,
+                "needs": ["target", "verb", "value"]},
+    "farming_recipe": {"shape": "pill", "lead": {"word_from": "verb"}, "chips": ["target"], "value": _TIMES,
+                       "needs": ["target", "verb", "value"]},
+    "toolbelt": {"shape": "pill", "lead": {"word": "equip"}, "lead_picture": "entity", "chips": ["target"],
+                 "value": _TIMES, "needs": ["target"]},
+    "equipped": {"shape": "pill", "lead": {"word": "equip"}, "chips": ["target"], "value": _TIMES, "needs": ["target"]},
+    "combat_style": {"shape": "pill", "lead": {"word": "use"}, "chips": ["target"], "needs": ["target"]},
+    "stance": {"shape": "pill", "lead": {"word": "use"}, "chips": ["target"], "needs": ["target"]},
+    "prayer_active": {"shape": "words"},
+    "action_active": {"shape": "words"},
+    "slayer_task": {"shape": "words"},
+    "demo": {"shape": "words"},
+}
+# The mode each prefix draws in: "unlock" and "feature" as DISPLAY says; "shown" (a condition for
+# the thing to be shown at all) leads with the "shown" icon, keeps an action word, drops the kind's
+# icon, and draws a level as its text.
+DISPLAY_MODES = {"unlocked_by": "unlock", "shown_when": "shown", "feature_needs": "feature"}
+
+
+def display_of(prefix, kind):
+    """The drawing of a requirement relation (DISPLAY) in its prefix's mode, as stored in relations.display."""
+    d = dict(DISPLAY[kind], mode=DISPLAY_MODES[prefix])
+    d.setdefault("lead_picture", None)
+    d.setdefault("value", None)
+    d.setdefault("needs", [])
+    d.setdefault("alternatives", "one_pill" if d["shape"] == "pill" else "separate")
+    if d["mode"] == "shown" and d["shape"] != "words":
+        lead = d.get("lead") or {}
+        d["lead"] = {"icon": "shown", **({"word": lead["word"]} if "word" in lead else {}),
+                     **({"word_from": lead["word_from"]} if "word_from" in lead else {})}
+        if d["shape"] == "level":
+            d = {"shape": "words", "mode": "shown", "lead_picture": None, "value": None, "needs": [],
+                 "alternatives": "separate"}
+    d.setdefault("lead", None)
+    d.setdefault("chips", [])
+    return d
+
+
+# The verb that leads a statistic requirement's pill ("[ kill : Wolf × 3 ]"): the explorer's
+# instruction for each statistic the game's requirements count (vocab kind statistic_verb).
+STATISTIC_VERBS = {
+    "MelvorBase:HerbloreItemGained": "make", "MelvorBase:SmithingItemGained": "make",
+    "MelvorBase:CookingItemGained": "cook", "MelvorBase:CraftingItemGained": "make",
+    "MelvorBase:WoodcuttingItemGained": "cut", "MelvorBase:FishingItemGained": "catch",
+    "MelvorBase:MiningItemGained": "mine", "MelvorBase:FiremakingItemSpent": "burn",
+    "MelvorBase:BankItemFound": "find", "MelvorBase:CombatEnemyKilled": "kill",
+    "MelvorBase:EnemyTasksCompleted": "task", "MelvorBase:SlayerMasterTasksCompleted": "task",
+    "MelvorBase:CombatDungeonCompleted": "clear", "MelvorBase:AstrologyTimesEventObserved": "observe",
+    "MelvorBase:HuntingAnimalSpeciesTrapped": "trap", "MelvorBase:HuntingAnimalTrapped": "trap",
+    "MelvorBase:AgilityCourseCompleted": "complete", "MelvorBase:BankCurrencyFromSale": "sell for",
+    "MelvorBase:FarmingRecipeHarvested": "harvest",
+}
+VERB_BASIS = ("the explorer's instruction for the statistic, the action word that leads its requirement pill "
+              "(docs/display-methods.md, Counted statistic)")
+
+# Figures the game's data does not hold: (key, subject, value, value_text, origin, basis).
+# MelvorBase.json has no experience table and no MaxLevel or LevelCap on a skill: its LevelCap
+# fields are Agility techniques' (the level_cap relation) and its MaxLevel fields an Astral
+# Offerings reward's.
+FACTS = [
+    ("skill_level_cap", None, 99, None, "owner",
+     "the highest level a skill reaches: the owner confirmed 99 for the base game on 4 December 2026; the game's "
+     "data does not hold it"),
+]
+
+# Each relation's family: what kind of fact it records. Requirement and produces relations are
+# set by relation_rows().
+FAMILIES = {
+    "type": "classification", "owned_by": "membership", "about": "membership", "listed_by": "membership",
+    "found_in": "membership", "used_in": "membership", "boosts": "effect", "gives_bonus": "effect",
+    "uses_up.item": "economy", "references.item": "economy", "requires.item": "economy",
+    "costs.currency": "economy", "gives.currency": "economy", "sells_for": "economy",
+    "parent.category": "membership", "parent.subcategory": "membership", "parent.location": "membership",
+    "parent.potion_group": "membership", "parent.book": "membership", "element": "classification",
+    "equipment_slot": "classification", "weapon_type": "classification", "also_fills": "classification",
+    "fits_in_slot": "classification", "slot_type": "classification", "ammo_type": "classification",
+    "uses_ammo": "classification", "located_in": "membership", "heist_bonus_of": "membership",
+    "constellation": "membership", "in_category": "classification", "level_cap": "limit",
+}
+VALUE_KINDS = {"bonus value": "bonus"}
 
 # --- Edges ---------------------------------------------------------------------------------------
 # The parent relations: the field of a thing naming the group or place it is in, as
@@ -118,9 +271,10 @@ EDGE_RELATIONS = [
     ("ammo_type", "AmmoType", (".Capabilities.<cap>.AmmoType",), ("AmmoType",), "src"),
     ("uses_ammo", "RequiredAmmoType", (".Capabilities.<cap>.RequiredAmmoType",), ("AmmoType",), "src"),
     ("heist_bonus_of", "HeistBonuses", (".HeistBonuses[]",), None, "dst"),
+    ("constellation", "MajorNodes", (".MajorNodes[]",), None, "dst"),
 ]
 
-# rel -> (label, reverse label, target kind, unit, origin, basis). Requirement and produces
+# rel -> (label, reverse label, target kind, value kind, origin, basis). Requirement and produces
 # relations are added by relation_rows().
 RELATIONS = {
     "type": ("Type", "Things of this type", "text", None, "game", "objects.type: the kind of thing it is in the game's data"),
@@ -179,19 +333,31 @@ RELATIONS = {
                    "a place's list that names the thing, as server.LOCATION_RELATIONS reads it: a combat area's "
                    "Enemies, a dungeon's Enemy, a Thieving location's AvailableDistractions, an Agility course's Paths"),
     "heist_bonus_of": ("Heist bonus of", "Heist bonuses", "thing", None, "game", "a Thieving target's HeistBonuses"),
+    "constellation": ("Constellation", "Major nodes", "thing", None, "game",
+                      "an Astrology constellation's MajorNodes list names the node; the row reads from the node to "
+                      "the constellation"),
     "in_category": ("Item category", "Items", "text", None, "explorer",
                     "categories.build: every item category other than Found in, Used in and Boosts (those are found_in, "
                     "used_in and boosts); target_text is the category's key, qualifier its family, and the rule is the "
                     "category's basis on its page"),
+    "level_cap": ("Level cap", "Level cap of", "none", "level", "game",
+                  "the thing's LevelCap field (Agility techniques): the highest level it reaches; value is the cap"),
 }
 
 
 def relation_rows(con):
-    """Every relation, in the order the tags are written."""
+    """Every relation, in the order the tags are written: (rel, label, reverse_label, target_kind,
+    family, value_kind, origin, basis, display, display_origin)."""
+    import json
     from . import labels
     out = []
+
+    def add(rel, label, reverse, target, unit, origin, basis, family=None, display=None):
+        out.append((rel, label, reverse, target, family or FAMILIES[rel], VALUE_KINDS.get(unit, unit), origin, basis,
+                    json.dumps(display, ensure_ascii=False, sort_keys=True) if display else None,
+                    "explorer" if display else None))
     for rel in ("type", "owned_by", "about", "listed_by", "found_in", "used_in", "boosts", "gives_bonus"):
-        out.append((rel,) + RELATIONS[rel])
+        add(rel, *RELATIONS[rel])
     for prefix, (label, reverse, basis) in REQUIREMENT_PREFIX.items():
         seen = set()
         for kind, target, words, unit in REQUIREMENT_KINDS.values():
@@ -199,21 +365,33 @@ def relation_rows(con):
                 continue
             seen.add(kind)
             types = ", ".join(t for t, k in REQUIREMENT_KINDS.items() if k[0] == kind)
-            value = {"level": "value is the level", "step": "value is the quest step", "count": "value is the count",
-                     "quantity": "value is the quantity"}.get(unit, "no value")
-            out.append((f"{prefix}.{kind}", f"{label}: {words}", f"{reverse}: {words}", target, unit, "game",
-                        f"requirements of type {types} in {basis}; qualifier is the field, list_no the list within the "
-                        f"thing, is_or the row's IsOr; {value}"))
+            value = {"level": "value is the level", "step": "value is the quest step (the game's Step, counted from 0)",
+                     "count": "value is the count", "quantity": "value is the quantity"}.get(unit, "no value")
+            entity = ("; target_entity is the skill or system the row's Component names" if target == "thing+entity"
+                      else "")
+            add(f"{prefix}.{kind}", f"{label}: {words}", f"{reverse}: {words}", target, unit, "game",
+                f"requirements of type {types} in {basis}; qualifier is the field, list_no the list within the "
+                f"thing, is_or the row's IsOr; {value}{entity}; tag_details hold its type"
+                + (", statistic" if kind in ("statistic", "species", "farming_recipe") else "")
+                + (", techniques" if kind == "technique_count" else ""),
+                family="requirement", display=display_of(prefix, kind))
     for method in sorted(labels.METHODS):
-        out.append((f"produces.{method}", labels.METHODS[method], "Gives", "thing", "chance", "game",
-                    f"item_sources with method {method}: the source gives the item; value is chance_estimate (the "
-                    "explorer's estimate of the chance per action from the game's chance, weight and roll chance; "
-                    "NULL where the data gives none), qualifier the quantity ('2' or '1-3')"))
+        add(f"produces.{method}", labels.METHODS[method], "Gives", "thing", "chance", "game",
+            f"item_sources with method {method}: the source gives the item; value is chance_estimate (the "
+            "explorer's estimate of the chance per action from the game's chance, weight and roll chance; "
+            "NULL where the data gives none), qualifier the quantity ('2' or '1-3')", family="production")
     for rel in ("uses_up.item", "references.item", "requires.item", "costs.currency", "gives.currency", "sells_for",
                 *PARENT_RELS.values(), "element", "equipment_slot", "weapon_type", "also_fills", "fits_in_slot",
-                "slot_type", "ammo_type", "uses_ammo", "located_in", "heist_bonus_of", "in_category"):
-        out.append((rel,) + RELATIONS[rel])
+                "slot_type", "ammo_type", "uses_ammo", "located_in", "heist_bonus_of", "constellation", "in_category",
+                "level_cap"):
+        add(rel, *RELATIONS[rel])
     return out
+
+
+def unresolved_ref(data):
+    """The game id a requirement's data names besides its statistic, for a row whose target matched no thing."""
+    return next((v for k, v in data.items() if isinstance(v, str) and k != "Statistic"
+                 and re.match(r"^MelvorBase:\w+$", v)), None)
 
 
 def number(v):
@@ -229,13 +407,22 @@ def quantity_text(lo, hi):
 class Writer:
     def __init__(self, con):
         self.rows = []
+        self.details = []
         self.in_game = dict(con.execute("SELECT uid, in_game FROM objects"))
 
     def add(self, uid, rel, src_table, src_id, json_path=None, target_uid=None, target_entity=None, target_text=None,
-            value=None, value_max=None, qualifier=None, list_no=None, is_or=None):
-        self.rows.append((uid, rel, target_uid, target_entity, target_text, value, value_max, qualifier, list_no,
+            value=None, value_max=None, qualifier=None, list_no=None, is_or=None, details=None):
+        """Add a tag; its id is its place in the order tags are added, from 1. `details` are its
+        tag_details, {key: number or text}."""
+        tag_id = len(self.rows) + 1
+        self.rows.append((tag_id, uid, rel, target_uid, target_entity, target_text, value, value_max, qualifier, list_no,
                           is_or, self.in_game[uid], self.in_game.get(target_uid) if target_uid is not None else None,
                           src_table, src_id, json_path))
+        for key, v in (details or {}).items():
+            if v is not None:
+                number = isinstance(v, (int, float)) and not isinstance(v, bool)
+                self.details.append((tag_id, key, v if number else None, None if number else str(v)))
+        return tag_id
 
 
 def build(con):
@@ -306,10 +493,14 @@ def build(con):
         list_no = mine.setdefault(place, len(mine) + 1)
         data = json.loads(r["data"] or "{}")
         value = r["level"] if unit == "level" else data.get("Step") if unit == "step" else r["value"] if unit else None
-        aim = {"target_uid": r["target_uid"]} if target == "thing" else {"target_entity": r["entity"]}
+        aim = ({"target_entity": r["entity"]} if target == "entity" else
+               {"target_uid": r["target_uid"], "target_entity": r["entity"] if target == "thing+entity" else None})
+        details = {"type": r["type"], "statistic": data.get("Statistic") if isinstance(data.get("Statistic"), str) else None,
+                   "techniques": data.get("NumTechniques") if r["type"] == "AgilityNumTechniquesLevel" else None,
+                   "target_ref": unresolved_ref(data) if r["target_uid"] is None else None}
         by_prefix[prefix].append(dict(uid=r["object_uid"], rel=f"{prefix}.{kind}", src_table="requirements",
                                       src_id=r["id"], json_path=r["json_path"], value=value, qualifier=r["field"],
-                                      list_no=list_no, is_or=r["is_or"], **aim))
+                                      list_no=list_no, is_or=r["is_or"], details=details, **aim))
     for prefix in REQUIREMENT_PREFIX:
         for row in by_prefix[prefix]:
             w.add(**row)
@@ -367,12 +558,22 @@ def build(con):
         for it in c["items"]:
             w.add(it["uid"], "in_category", "objects", it["uid"], target_text=c["key"], qualifier=c["family"])
 
+    # A thing's own level cap (Agility techniques' LevelCap).
+    for o in q("SELECT uid, json, json_path FROM objects WHERE json LIKE '%\"LevelCap\"%' ORDER BY uid"):
+        cap = json.loads(o["json"]).get("LevelCap")
+        if isinstance(cap, (int, float)) and not isinstance(cap, bool):
+            w.add(o["uid"], "level_cap", "objects", o["uid"], f"{o['json_path']}.LevelCap", value=cap)
+
     counts = {}
     for row in w.rows:
-        counts[row[1]] = counts.get(row[1], 0) + 1
+        counts[row[2]] = counts.get(row[2], 0) + 1
     # A relation is registered only where it has rows (a requirement type appears in some fields only).
-    con.executemany("INSERT INTO relations VALUES (?,?,?,?,?,?,?)", [r for r in relation_rows(con) if r[0] in counts])
-    con.executemany("INSERT INTO tags VALUES (NULL,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", w.rows)
+    con.executemany("INSERT INTO relations VALUES (?,?,?,?,?,?,?,?,?,?)", [r for r in relation_rows(con) if r[0] in counts])
+    con.executemany("INSERT INTO tags VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", w.rows)
+    con.executemany("INSERT INTO tag_details VALUES (?,?,?,?)", w.details)
+    con.executemany("INSERT INTO vocab VALUES (?,?,?,?,?)",
+                    [("statistic_verb", k, v, "explorer", VERB_BASIS) for k, v in sorted(STATISTIC_VERBS.items())])
+    con.executemany("INSERT INTO facts VALUES (?,?,?,?,?,?)", FACTS)
     con.executescript(INDEXES)
     con.row_factory = old_factory
     return counts
