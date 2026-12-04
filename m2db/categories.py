@@ -154,6 +154,14 @@ def build(q):
             for uid in members:
                 bank_tags.setdefault(uid, []).append((d, tag_refs[target]))
 
+    # Slot, ammo, weapon and element: the members of views.ITEM_TAG_FAMILIES, read from their tags.
+    refs = {r["uid"]: r["ref"] for r in q("SELECT uid, ref FROM objects")}
+    tagged = {}   # item uid -> [(definition, the target's ref)], in the tags' order
+    for d in views.ITEM_TAG_FAMILIES:
+        for target, members in views.members(q, d).items():
+            for uid in members:
+                tagged.setdefault(uid, []).append((d, refs[target]))
+
     items = q(f"SELECT {combat.SUMMARY}, o.ref, o.description, o.json FROM objects o WHERE o.type='Item' ORDER BY o.name")
     by_uid, by_ref = {}, {}
     for it in items:
@@ -171,27 +179,22 @@ def build(q):
             put(g.named(spec["family"], ref, ("BankTagCategory",),
                         lambda n, spec=spec: spec["description"].format(name=n), spec["basis"]))
 
+        for d in views.ITEM_TAG_FAMILIES[:2]:
+            for dd, ref in tagged.get(it["uid"], ()):
+                if dd is d:
+                    put(g.named(d["family"], ref, tuple(d["types"]), lambda n, d=d: d["describe"].format(name=n), d["basis"]))
         eq, weapon, belt = caps.get("MelvorBase:Equipment"), caps.get("MelvorBase:Weapon"), caps.get("MelvorBase:Toolbelt")
         if isinstance(eq, dict):
-            if eq.get("Type"):
-                put(g.named("slot", eq["Type"], ("EquipmentType",), lambda n: f"Equipment worn in the {n} slot.",
-                            "Capabilities.Equipment.Type"))
-            if eq.get("AmmoType"):
-                put(g.named("ammo", eq["AmmoType"], ("AmmoType",), lambda n: f"Ammunition of the {n} type.",
-                            "Capabilities.Equipment.AmmoType"))
             if eq.get("OccupiesSlots"):
                 put(g.add("use", "two-slots", "Equipment that fills two slots", "Equipment that also takes up a second slot.",
                           "Capabilities.Equipment.OccupiesSlots is not empty"))
             if eq.get("Attacks"):
                 put(g.add("use", "special-attack", "Equipment with a special attack", "Equipment that has a special attack of its own.",
                           "Capabilities.Equipment.Attacks is not empty"))
-        if isinstance(weapon, dict):
-            if weapon.get("Type"):
-                put(g.named("weapon", weapon["Type"], ("WeaponType",), lambda n: f"Weapons of the {n} type.",
-                            "Capabilities.Weapon.Type"))
-            for element in weapon.get("Elements") or []:
-                put(g.named("element", element, ("Element",), lambda n: f"Weapons of the {n} element.",
-                            "Capabilities.Weapon.Elements"))
+        for d in views.ITEM_TAG_FAMILIES[2:]:
+            for dd, ref in tagged.get(it["uid"], ()):
+                if dd is d:
+                    put(g.named(d["family"], ref, tuple(d["types"]), lambda n, d=d: d["describe"].format(name=n), d["basis"]))
         if isinstance(belt, dict) and belt.get("FitsInSlot"):
             parent = None
             kind_ref = slot_kind.get(belt["FitsInSlot"])

@@ -119,6 +119,21 @@ USED_IN = {
               "the Used in by skill comparisons (compare.relation_groups)"],
 }
 
+# --- Item categories read from tags (categories.build) ---------------------------------------------
+# One category per target of the relation, holding the items tagged with it: the slot an item is
+# worn in, its ammo type, its weapon type and its weapon's elements. "describe" is the category's
+# sentence ({name}, the target's name), "basis" the field the tag is read from.
+ITEM_TAG_FAMILIES = [
+    {"key": "category_slot", "family": "slot", "rows": {"rel": "equipment_slot", "each": "target_uid", "in_game": None},
+     "types": ["EquipmentType"], "describe": "Equipment worn in the {name} slot.", "basis": "Capabilities.Equipment.Type"},
+    {"key": "category_ammo", "family": "ammo", "rows": {"rel": "ammo_type", "each": "target_uid", "in_game": None},
+     "types": ["AmmoType"], "describe": "Ammunition of the {name} type.", "basis": "Capabilities.Equipment.AmmoType"},
+    {"key": "category_weapon", "family": "weapon", "rows": {"rel": "weapon_type", "each": "target_uid", "in_game": None},
+     "types": ["WeaponType"], "describe": "Weapons of the {name} type.", "basis": "Capabilities.Weapon.Type"},
+    {"key": "category_element", "family": "element", "rows": {"rel": "element", "each": "target_uid", "in_game": None},
+     "types": ["Element"], "describe": "Weapons of the {name} element.", "basis": "Capabilities.Weapon.Elements"},
+]
+
 # --- The stat comparisons (compare.equipment_groups, monster_group, food_group) ------------------
 # Rows: equipment by its slot and weapons by their type, one comparison per target (members()), and
 # every monster (rows()). Each row's figures are its figure tags (m2db.figures), read by
@@ -593,7 +608,8 @@ def value(column, ctx, target, uid, item):
 
 
 # Every definition, in the order definitions.json lists them.
-DEFINITIONS = [BOOSTS, FOUND_IN, USED_IN] + TABLES + [QUESTS, COMPARE_SLOTS, COMPARE_WEAPONS, COMPARE_MONSTERS]
+DEFINITIONS = ([BOOSTS, FOUND_IN, USED_IN] + TABLES + [QUESTS, COMPARE_SLOTS, COMPARE_WEAPONS, COMPARE_MONSTERS]
+               + ITEM_TAG_FAMILIES)
 
 
 def as_data():
