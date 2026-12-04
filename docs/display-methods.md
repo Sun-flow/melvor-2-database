@@ -13,7 +13,8 @@ Each entry is marked:
 
 Components: `site/src/components/Req.astro` (one requirement), `ReqList.astro` (a group of them),
 `ReqBlocks.astro` (unlock criteria), `LevelPill.astro`, `ReqChip.astro`, `ReqIcon.astro`. Data:
-`req_data()` and `unlock_criteria()` in `m2db/server.py`.
+`reqs.of()` (`m2db/reqs.py`, read from the tags table) and `unlock_criteria()` in `m2db/server.py`;
+each requirement relation's drawing is `display` in `relations.json` (`docs/tags.md`).
 
 ## Principles
 
@@ -49,7 +50,7 @@ Components: `site/src/components/Req.astro` (one requirement), `ReqList.astro` (
 ### Skill level
 
 `[ skill picture | bar | level ]`, linking to the skill. The bar runs from 0 to the skill level
-cap, 99 (`SKILL_LEVEL_CAP`, `m2db/labels.py`; the game's data does not hold it). Hover and screen
+cap, 99 (the `skill_level_cap` fact, origin owner, in `m2db/tags.py`; the game's data does not hold it). Hover and screen
 readers get "Smithing level 55 of 99". *Owner's, 4 December 2026.*
 
 Several skills for one unlock (Blessed Core: Firemaking 72 and Smithing 72): the pills stack.
@@ -105,7 +106,7 @@ left out. *Approved by the owner, 4 December 2026.*
 Kills, items made or found, dungeons cleared, tasks done, events observed: the verb leads,
 `[ verb : thing chip × N ]`, the count left out when it is 1. `[ kill : Wolf × 3 ]`,
 `[ find : Map to Ashen Lands ]`. The verb is the explorer's instruction for the statistic
-(`STATISTIC_VERBS`, `m2db/labels.py`: make, cook, cut, catch, mine, burn, find, kill, task,
+(vocab kind `statistic_verb`, `STATISTIC_VERBS` in `m2db/tags.py`: make, cook, cut, catch, mine, burn, find, kill, task,
 clear, observe, trap, complete, sell for, harvest). *Owner's, 4 December 2026; the verbs
 themselves are Proposed.*
 

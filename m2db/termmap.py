@@ -3,7 +3,7 @@
 Usage:  python -m m2db.termmap [--db data/melvor2.db] [--out docs/term-map.md]
 
 The category trees, type names, link kinds and requirement sentences are read from the code
-that does the replacing (labels.py, server.py), so the document cannot drift from them.
+that does the replacing (labels.py, reqs.py), so the document cannot drift from them.
 The native-side descriptions and the page wording lists below are written by hand and have
 to be kept in step with labels.category_of / use_category and with web/app.js.
 """
@@ -177,7 +177,7 @@ def render(type_names):
            "explorer's own wording. Trees show how a page section is laid out: each branch is a\n"
            "sub-section, and `row:` lists the columns of its table.\n",
            "This file is generated. Regenerate it with `python -m m2db.termmap` after changing\n"
-           "`m2db/labels.py`, the requirement phrases in `m2db/server.py`, or the hand-written\n"
+           "`m2db/labels.py`, the requirement phrases in `m2db/reqs.py`, or the hand-written\n"
            "lists in `m2db/termmap.py`.\n"]
 
     out.append("## Acquisition: where an item comes from\n\n`item_sources.method` is the loader's "

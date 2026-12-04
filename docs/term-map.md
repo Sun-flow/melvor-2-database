@@ -7,7 +7,7 @@ explorer's own wording. Trees show how a page section is laid out: each branch i
 sub-section, and `row:` lists the columns of its table.
 
 This file is generated. Regenerate it with `python -m m2db.termmap` after changing
-`m2db/labels.py`, the requirement phrases in `m2db/server.py`, or the hand-written
+`m2db/labels.py`, the requirement phrases in `m2db/reqs.py`, or the hand-written
 lists in `m2db/termmap.py`.
 
 ## Acquisition: where an item comes from
