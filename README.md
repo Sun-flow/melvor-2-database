@@ -116,5 +116,9 @@ content is never committed or shared with this project: it belongs to the game.
   with example queries.
 - [For game designers](docs/for-game-designers.md): using the database as a design
   reference.
+- [Display methods](docs/display-methods.md): how the frontend overhaul build draws each kind of
+  information (requirement pills and the like), with the owner's guidelines.
+- [Notes for the backend](docs/backend-notes.md): what the site still shows as words because the
+  export gives it no structure.
 - [How it works](docs/how-it-works.md): for developers. Where the data lives in the
   game, how the database is built, the web API, the tests and the known limitations.
