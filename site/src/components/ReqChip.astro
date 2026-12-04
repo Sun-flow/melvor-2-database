@@ -1,0 +1,17 @@
+---
+// A thing inside a requirement pill: its picture and name, linking to its page. With `figure`, a
+// short count after the name ("× 2", "50 killed").
+import Pic from './Pic.astro';
+import { hrefUid, imageOf } from '../lib/data';
+
+interface Props { thing: { uid: number | null; name: string } | null; figure?: string | null }
+const { thing, figure } = Astro.props;
+const to = thing?.uid != null ? hrefUid(thing.uid) : null;
+const image = thing?.uid != null ? imageOf(thing.uid) : null;
+const Tag = to ? 'a' : 'span';
+---
+{thing ? (
+  <Tag href={to ?? undefined} class="req-chip">
+    {image ? <Pic image={image} size={18} class="req-chip-pic" /> : null}<span>{thing.name}</span>{figure ? <span class="req-chip-figure">{figure}</span> : null}
+  </Tag>
+) : null}

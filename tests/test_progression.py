@@ -174,31 +174,30 @@ class UnlockCriteriaTest(unittest.TestCase):
                 self.assertTrue(texts, r["object"]["name"])
                 self.assertEqual(len(texts), len(set(texts)), (e["id"], r["object"]["name"], texts))
 
-    def test_levels_as_data_are_the_things_own_level_rows(self):
-        # criteria_levels holds the thing's own level requirements as data; criteria_other the rest
-        # in words. Every level in the data is a Level row of the thing's own, and every own Level
-        # row is in one form or the other.
+    def test_each_line_is_its_block_in_words(self):
+        # unlock_criteria gives the conditions as data (blocks) and in words (lines), one line per
+        # block. Each requirement in a block is one of its rows, as data, with its words.
         for e in server.q("SELECT id FROM entities WHERE is_skill=1"):
             for r in server.api_skill_progression(e["id"])["here"]:
-                uid, name = r["object"]["uid"], r["object"]["name"]
-                rows = server.q(f"""SELECT entity, level FROM requirements WHERE object_uid=? AND type='Level'
-                                    AND field IN {server.GATING_ORDER}""", uid)
-                own = {(x["entity"], x["level"]) for x in rows}
-                data = {(x["entity"], x["level"]) for x in r["criteria_levels"]}
-                self.assertLessEqual(data, own, (e["id"], name))
-                words = " | ".join(server.parts_text(line) for line in r["criteria_other"])
-                for ent, level in own - data:
-                    self.assertIn(f"{server.entity_name(ent)} level {level}", words, (e["id"], name))
+                blocks, lines = r["criteria_blocks"], r["criteria"]
+                self.assertEqual([server.parts_text(server.criteria_words(b)) for b in blocks],
+                                 [server.parts_text(line) for line in lines], (e["id"], r["object"]["name"]))
+                own = {(x["entity"], x["level"]) for x in server.q(
+                    f"""SELECT entity, level FROM requirements WHERE object_uid=? AND type='Level'
+                        AND field IN {server.GATING_ORDER}""", r["object"]["uid"])}
+                data = {(x["entity"], x["level"]) for b in blocks if b["kind"] == "own"
+                        for x in b["reqs"] if x["type"] == "Level"}
+                self.assertEqual(data, own, (e["id"], r["object"]["name"]))
 
-    def test_levels_come_as_data_and_an_or_list_stays_in_words(self):
-        r = row("Thieving", "Locked Thug Chest")
-        self.assertEqual(r["criteria_levels"], [{"entity": "MelvorBase:Thieving", "name": "Thieving", "level": 10}])
-        self.assertEqual([server.parts_text(line) for line in r["criteria_other"]],
-                         ["Have Lockpick in the Thieving toolbelt or have Thug Chest Key in the Thieving toolbelt"])
-        both = row("Firemaking", "Blessed Core")
-        self.assertEqual([(x["name"], x["level"]) for x in both["criteria_levels"]], [("Firemaking", 72), ("Smithing", 72)])
-        self.assertEqual(both["criteria_other"], [])
-
+    def test_a_requirement_as_data(self):
+        both = row("Firemaking", "Blessed Core")["criteria_blocks"]
+        self.assertEqual([(x["entity_name"], x["level"], x["level_cap"]) for x in both[0]["reqs"]],
+                         [("Firemaking", 72, 99), ("Smithing", 72, 99)])
+        node = [x for b in row("Smithing", "Dragonrune Bar")["criteria_blocks"] for x in b.get("reqs", [])
+                if x["type"] == "AstrologyMajorNodeUnlocked"][0]
+        self.assertEqual((node["constellation"]["name"], node["target"]["type"]), ("Iridan", "AstrologyNode"))
+        via = [b for b in row("Smithing", "Dragonrune Gloves")["criteria_blocks"] if b["kind"] == "via"][0]
+        self.assertEqual(via["via"]["name"], "Dragonrune Gear")
 
 if __name__ == "__main__":
     unittest.main()

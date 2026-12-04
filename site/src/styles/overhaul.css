@@ -200,3 +200,25 @@ header.bg-surface { background: color-mix(in srgb, var(--page) 92%, transparent)
   .pill-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
   .criteria > li + li { margin-top: 0.35rem; }
 }
+
+@layer components {
+  /* Requirement pills (docs/display-methods.md): a lead with the kind's symbol and any qualifying
+     picture, a hairline, then the things the requirement names as chips. */
+  .req-list { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; }
+  .criteria .req-list, .req-stack .req-list { flex-direction: column; align-items: flex-start; }
+  .req-or { font-size: 0.75rem; color: var(--muted); padding-left: 0.4rem; }
+  .req-pill { display: inline-flex; align-items: stretch; border: 1px solid var(--edge); border-radius: 4px;
+    background: var(--thead); color: var(--heading); vertical-align: middle; line-height: 1.2; max-width: 100%; }
+  .req-lead { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.45rem; color: var(--muted);
+    border-right: 1px solid var(--edge); }
+  .req-icon { flex: none; }
+  .req-body { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.2rem 0.3rem; min-width: 0; }
+  .req-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.4rem; border-radius: 3px;
+    background: var(--surface); border: 1px solid var(--divider); color: var(--heading); white-space: nowrap; font-size: 0.8125rem; }
+  a.req-chip:hover { border-color: var(--bar); text-decoration: none; color: var(--heading); }
+  .req-chip-pic { width: 1.125rem; height: 1.125rem; }
+  .req-chip-figure { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .req-chip-plain { color: var(--body); }
+  .req-via { display: inline-flex; align-items: center; padding-right: 0.4rem; margin-right: 0.1rem; border-right: 1px solid var(--edge); }
+  .req-words { display: inline; }
+}

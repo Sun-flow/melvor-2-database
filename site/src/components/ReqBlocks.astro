@@ -1,0 +1,32 @@
+---
+// Unlock criteria as pills, from their blocks (m2db/server.py unlock_criteria): one line per block.
+// The thing's own conditions, conditions through a parent (its picture in each pill's lead), a
+// one-time payment, and when the thing is shown.
+import ReqList from './ReqList.astro';
+import ReqIcon from './ReqIcon.astro';
+import ReqChip from './ReqChip.astro';
+import { num } from '../lib/format';
+
+interface Props { blocks: any[] }
+const { blocks } = Astro.props;
+const amount = (c: any) => num(c.qty_min) + (c.qty_max != null && c.qty_max !== c.qty_min ? ' to ' + num(c.qty_max) : '');
+---
+<ul class="plain criteria">
+  {blocks.map((b) => (
+    <li>
+      {b.kind === 'own' ? <ReqList reqs={b.reqs} />
+        : b.kind === 'via' ? <ReqList reqs={b.reqs} via={b.via} />
+        : b.kind === 'shown' || b.kind === 'shown_after' ? <ReqList reqs={b.reqs} mode="shown" />
+        : b.kind === 'pay' ? (
+          <span class="req-pill">
+            <span class="req-lead" aria-hidden="true"><ReqIcon name="pay" /></span>
+            <span class="req-body"><ReqChip thing={b.cost.currency} figure={amount(b.cost)} /></span>
+            <span class="sr-only">Pay {amount(b.cost)} {b.cost.currency.name} once to unlock</span>
+          </span>
+        )
+        : b.kind === 'quest_content' ? <span class="t-label">Everything in it is quest content</span>
+        : b.kind === 'none' ? <span class="t-label">No requirement</span>
+        : null}
+    </li>
+  ))}
+</ul>

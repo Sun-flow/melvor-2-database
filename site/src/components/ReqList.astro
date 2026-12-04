@@ -1,0 +1,14 @@
+---
+// Requirements (req_data) as pills in one group: "and" between them is left unsaid, "or" is shown
+// between the two it joins. Used wherever a page lists requirements, and inside ReqBlocks.
+import Req from './Req.astro';
+
+interface Thing { uid: number | null; name: string }
+interface Props { reqs: any[]; via?: Thing | null; mode?: 'unlock' | 'shown' }
+const { reqs, via, mode } = Astro.props;
+---
+{reqs.length ? (
+  <span class="req-list">
+    {reqs.map((r, i) => <Fragment>{i && r.is_or ? <span class="req-or">or</span> : null}<Req req={r} via={via} mode={mode} /></Fragment>)}
+  </span>
+) : null}

@@ -519,7 +519,8 @@ def criteria(ctx, target, uid, item):
     """Its unlock criteria, worded as on the skill's by-level table (server.unlock_criteria), in
     the table's owner, or in the skill it is filed under where the table spans skills."""
     from . import server
-    return {"lines": server.unlock_criteria(uid, target or ctx.entity_of(uid))["lines"]}
+    crit = server.unlock_criteria(uid, target or ctx.entity_of(uid))
+    return {"lines": crit["lines"], "blocks": crit["blocks"]}
 
 
 def _gates(ctx, uid):

@@ -12,7 +12,7 @@ import Guild from '../../components/Guild.astro';
 import Overview from '../../components/Overview.astro';
 import GroupTable from '../../components/GroupTable.astro';
 import BoostsFamily from '../../components/BoostsFamily.astro';
-import Criteria from '../../components/Criteria.astro';
+import ReqBlocks from '../../components/ReqBlocks.astro';
 import { overhaul } from '../../lib/design';
 import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skills } from '../../lib/data';
 import { compareOfBoosts } from '../../lib/compare';
@@ -135,7 +135,7 @@ const toc = [
                 data-sort-level={r.level != null ? String(r.level) : ''} data-sort-name={r.object.name.toLowerCase()}>
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
                 <td data-label="Unlock criteria">
-                  {overhaul ? <Criteria levels={r.criteria_levels} lines={r.criteria_other} /> : <ul class="plain">{r.criteria.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul>}
+                  {overhaul ? <ReqBlocks blocks={r.criteria_blocks} /> : <ul class="plain">{r.criteria.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul>}
                 </td>
                 <td data-label="Gives" class:list={[!r.products.length && 'blank']}><div>
                   {r.products.slice(0, GIVES).map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}

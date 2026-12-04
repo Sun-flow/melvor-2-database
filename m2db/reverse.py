@@ -241,7 +241,7 @@ def _other_needs(uids):
             c["more"] += 1
             continue
         parts = srv.req_parts(r)
-        c["lines"].append({"parts": parts, "text": srv.parts_text(parts), "is_or": r["is_or"]})
+        c["lines"].append({"parts": parts, "text": srv.parts_text(parts), "is_or": r["is_or"], "req": srv.req_data(r)})
     return out
 
 
@@ -356,7 +356,8 @@ def unlocks(uid):
             gives_more[m["object_uid"]] = gives_more.get(m["object_uid"], 0) + 1
     gating, other = {}, {}
     for r in rows:
-        line = {"parts": srv.req_parts(r), "is_or": r["is_or"], "field": r["field"], "json_path": r["json_path"]}
+        line = {"parts": srv.req_parts(r), "is_or": r["is_or"], "field": r["field"], "json_path": r["json_path"],
+                "req": srv.req_data(r)}
         line["text"] = srv.parts_text(line["parts"])
         bucket = gating if r["field"] in GATING_FIELDS else other.setdefault(r["field"], {})
         entry = bucket.get(r["object_uid"])

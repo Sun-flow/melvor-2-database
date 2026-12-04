@@ -65,7 +65,8 @@ def cell(kind, page, owner, summary):
     reqs = page.get("requirements") or []
     o = page["object"]
     if kind == "criteria":
-        return {"lines": _srv().unlock_criteria(o["uid"], owner or o["entity"])["lines"]}
+        crit = _srv().unlock_criteria(o["uid"], owner or o["entity"])
+        return {"lines": crit["lines"], "blocks": crit["blocks"]}
     if kind == "skill":
         return {"lines": [[{"t": o["entity_name"], "entity": o["entity"]}]]} if o["entity"] else None
     if kind == "locations":
