@@ -204,7 +204,8 @@ def _ranks(eid):
         pct = raw.get("PointPercentRequired")
         ranks.append({"rank": _brief(r), "percent": pct,
                       "percent_text": details.percent(pct) if isinstance(pct, (int, float)) else None,
-                      "bonus": None, "gives": [], "game_text": [], "coming_soon": [], "unlocks": []})
+                      "bonus": None, "gives": [], "game_text": [], "coming_soon": [], "unlocks": [],
+                      "points_required": points_required(r["uid"])})
     # A bonus belongs to the rank its requirement names.
     at = {x["rank"]["uid"]: x for x in ranks}
     marks = ",".join("?" * len(at))
@@ -228,6 +229,28 @@ def _ranks(eid):
     return ranks
 
 
+def points_required(uid):
+    """A rank's points_required tag as data: {tag_id, rel, value, value_kind, entity, entity_name}, or None."""
+    t = _srv().q1("SELECT id, value, target_entity FROM tags WHERE uid=? AND rel='points_required'", uid)
+    if not t:
+        return None
+    return {"tag_id": t["id"], "rel": "points_required", "value": t["value"], "value_kind": "share",
+            "entity": t["target_entity"], "entity_name": _loaded("entities", _entity_names).get(t["target_entity"])}
+
+
+def task_goals(uid):
+    """A task's goals as data (goals.of_task), read once per task."""
+    from . import goals
+    return _loaded(("goals", uid), lambda: goals.of_task(uid))
+
+
+def task_tags(uid):
+    """The ids of a task's guild tags: {parent.category, follows_task, guild_skill: tag id}, where it has them."""
+    rows = _srv().q("""SELECT rel, id FROM tags WHERE uid=? AND rel IN ('parent.category', 'follows_task', 'guild_skill')
+                       ORDER BY id""", uid)
+    return {r["rel"]: r["id"] for r in rows}
+
+
 def _task_rows(eid):
     tasks = _loaded("tasks", _tasks)
     mine = [t for t in tasks.values() if t["skill"] == eid]
@@ -238,7 +261,7 @@ def _task_rows(eid):
         rows.append({"uid": t["uid"], "name": t["name"], "type": t["type"], "registered": t["registered"],
                      "difficulty": {"uid": d.get("uid"), "name": d.get("name"), "type": CATEGORY} if d else None,
                      "base_points": d.get("base_points"), "step": chain.index(t["uid"]) + 1, "steps": len(chain),
-                     "tie": t["tie"]})
+                     "tie": t["tie"], "goals": task_goals(t["uid"]), "tags": task_tags(t["uid"])})
     rows.sort(key=lambda r: (r["base_points"] if r["base_points"] is not None else 99, r["name"].lower(), r["uid"]))
     return rows
 
@@ -326,7 +349,65 @@ def task_detail(uid):
             "base_points": d["base_points"] if d else None,
             "chain": chain if len(chain) > 1 else [],
             "skill": t["skill"], "skill_name": names.get(t["skill"]), "tie": t["tie"],
-            "tie_text": TIE_TEXT.get(t["tie"]) if t["tie"] else "No skill's list names this task and its goal names no one skill, so it is not tied to a skill."}
+            "tie_text": TIE_TEXT.get(t["tie"]) if t["tie"] else "No skill's list names this task and its goal names no one skill, so it is not tied to a skill.",
+            "goals": task_goals(uid), "tags": task_tags(uid)}
+
+
+# ---------------------------------------------------------------- tags (m2db.tags)
+
+# The guild's relations: rel -> (label, reverse label, target kind, value kind, origin, basis, display).
+# A task's difficulty is its parent.category tag (its Category field); a guild bonus's reward is its
+# gives_bonus tags and the rank it needs its unlocked_by.guild_rank tag.
+RELATIONS = {
+    "points_required": ("Points required", "Ranks of", "entity", "share", "game",
+                        "a Mastery Guild rank's PointPercentRequired, a share from 0 to 1; target_entity is the skill "
+                        "whose EntityConfig list names the rank. The game's data does not say what the share is of",
+                        {"shape": "pill", "lead": {"icon": "guild"}, "lead_picture": "entity", "chips": [],
+                         "value": {"show": "percent"}, "needs": ["value"]}),
+    "base_points": ("Base points", "Difficulty with base points", "none", "points", "game",
+                    "a Mastery Guild difficulty's (MasteryGuildCategory) BasePoints; how they become a task's points "
+                    "is in the game's code, not its data",
+                    {"shape": "pill", "lead": {"icon": "guild"}, "chips": [],
+                     "value": {"show": "label", "template": "{value} base points"}, "needs": ["value"]}),
+    "follows_task": ("Follows", "Followed by", "thing", None, "game",
+                     "a Mastery Guild task's LinkedTask: the task before it in its chain",
+                     {"shape": "pill", "lead": {"word": "after"}, "chips": ["target"], "needs": ["target"]}),
+    "guild_skill": ("Guild task of", "Guild tasks", "entity", None, "explorer",
+                    "guild._tasks: the skill whose EntityConfig list names the task (qualifier 'listed'), else the one "
+                    "skill its goals' Data.Component names (qualifier 'goal'); a task tied by neither has no row",
+                    {"shape": "pill", "lead": {"icon": "guild"}, "lead_picture": "entity", "chips": [], "needs": []}),
+}
+
+
+def tag_guild(q, w):
+    """Write the guild's tags (Writer w): ranks' points, difficulties' base points, tasks' chains and skills."""
+    listed = {}
+    for r in q(f"""SELECT m.object_uid, m.entity FROM entity_members m JOIN objects o ON o.uid=m.object_uid
+                   WHERE o.type IN ('{TASK}','{RANK}') ORDER BY m.rowid"""):
+        listed.setdefault(r["object_uid"], set()).add(r["entity"])
+    listed = {uid: next(iter(e)) for uid, e in listed.items() if len(e) == 1}
+    skills = {r["id"] for r in q("SELECT id FROM entities")}
+    for r in q(f"SELECT uid, json, json_path FROM objects WHERE type='{RANK}' ORDER BY uid"):
+        pct = json.loads(r["json"]).get("PointPercentRequired")
+        if isinstance(pct, (int, float)) and not isinstance(pct, bool) and r["uid"] in listed:
+            w.add(r["uid"], "points_required", "objects", r["uid"], f"{r['json_path']}.PointPercentRequired",
+                  target_entity=listed[r["uid"]], value=pct)
+    for r in q(f"SELECT uid, json, json_path FROM objects WHERE type='{CATEGORY}' ORDER BY uid"):
+        pts = json.loads(r["json"]).get("BasePoints")
+        if isinstance(pts, (int, float)) and not isinstance(pts, bool):
+            w.add(r["uid"], "base_points", "objects", r["uid"], f"{r['json_path']}.BasePoints", value=pts)
+    tasks = q(f"SELECT uid, json, json_path FROM objects WHERE type='{TASK}' ORDER BY uid")
+    for e in q(f"""SELECT e.id, e.src_uid, e.dst_uid, e.json_path FROM edges e JOIN objects o ON o.uid=e.src_uid
+                   WHERE o.type='{TASK}' AND e.path='.LinkedTask' ORDER BY e.id"""):
+        w.add(e["src_uid"], "follows_task", "edges", e["id"], e["json_path"], target_uid=e["dst_uid"])
+    for r in tasks:
+        skill, tie = listed.get(r["uid"]), TIE_LISTED
+        if not skill:
+            raw = json.loads(r["json"])
+            named = _named_entity([raw.get(k) for k in GOAL_KEYS])
+            skill, tie = (named, TIE_GOAL) if named in skills else (None, None)
+        if skill:
+            w.add(r["uid"], "guild_skill", "objects", r["uid"], r["json_path"], target_entity=skill, qualifier=tie)
 
 
 def page_extras(o):

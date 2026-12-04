@@ -36,8 +36,11 @@ Those rules stay where they are written (boosts.by_entity, categories.build); th
 calls them. Every thing is tagged, in the game or not: a page that wants only things in the game
 asks for in_game = 1.
 
-Combat `stat` tags and recipe experience and time are not tagged yet. m2db.reqs reads a requirement
-as data from its tag, tag_details and relation.
+Quest and Mastery Guild goals are tagged by m2db.goals, the guild's ranks, difficulties and task
+chains by m2db.guild (tag_guild), combat stats, monster levels, healing, experience and time by
+m2db.figures; each module holds its relations' rules, and their tags come after the ones above,
+so those keep their ids. m2db.reqs reads a requirement as data from its tag, tag_details and
+relation, m2db.goals a goal.
 """
 from __future__ import annotations
 
@@ -77,7 +80,7 @@ CREATE INDEX tag_details_tag ON tag_details(tag_id, key);
 TARGET_COLUMNS = {"thing": "target_uid", "entity": "target_entity", "text": "target_text"}
 # target_kind "none": the row has no target, only a value (level_cap).
 # The key column of each source table, for a tag's src_id.
-SRC_KEYS = {"objects": "uid", "items": "object_uid", "entity_members": "rowid"}
+SRC_KEYS = {"objects": "uid", "items": "object_uid", "entity_members": "rowid", "monsters": "object_uid"}
 
 # --- Requirements --------------------------------------------------------------------------------
 # The field a requirement list sits in decides the relation's first word; its type the second.
@@ -345,6 +348,7 @@ RELATIONS = {
 }
 
 
+
 def relation_rows(con):
     """Every relation, in the order the tags are written: (rel, label, reverse_label, target_kind,
     family, value_kind, origin, basis, display, display_origin)."""
@@ -385,6 +389,14 @@ def relation_rows(con):
                 "slot_type", "ammo_type", "uses_ammo", "located_in", "heist_bonus_of", "constellation", "in_category",
                 "level_cap"):
         add(rel, *RELATIONS[rel])
+    # Written after the relations above, so the tags of those keep their ids.
+    from . import figures, goals, guild
+    for rel, label, reverse, target, unit, origin, basis, family, display in goals.relation_rows():
+        add(rel, label, reverse, target, unit, origin, basis, family=family, display=display)
+    for rel, (label, reverse, target, unit, origin, basis, display) in guild.RELATIONS.items():
+        add(rel, label, reverse, target, unit, origin, basis, family="guild", display=dict(display, mode="guild"))
+    for rel, row in figures.RELATIONS.items():
+        add(rel, *row, family=figures.FAMILIES[rel])
     return out
 
 
@@ -563,6 +575,12 @@ def build(con):
         cap = json.loads(o["json"]).get("LevelCap")
         if isinstance(cap, (int, float)) and not isinstance(cap, bool):
             w.add(o["uid"], "level_cap", "objects", o["uid"], f"{o['json_path']}.LevelCap", value=cap)
+
+    # Added after every tag above, so those keep their ids.
+    from . import figures, goals, guild
+    goals.tag_goals(q, w, entities)
+    guild.tag_guild(q, w)
+    figures.tag_figures(q, w)
 
     counts = {}
     for row in w.rows:
