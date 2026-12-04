@@ -119,6 +119,23 @@ USED_IN = {
               "the Used in by skill comparisons (compare.relation_groups)"],
 }
 
+# --- The stat comparisons (compare.equipment_groups, monster_group, food_group) ------------------
+# Rows: equipment by its slot and weapons by their type, one comparison per target (members()), and
+# every monster (rows()). Each row's figures are its figure tags (m2db.figures), read by
+# compare.Figures: combat stats and ratings, monster levels and healing. A column's cell is the
+# figure as the stat block writes it; the other columns (special attack, element, ammo, areas,
+# levels needed) are read by compare from the thing's data.
+STAT_FIGURES = ("stat", "power_rating", "protection_rating", "enemy_level", "heals")
+COMPARE_SLOTS = {"key": "compare_slots", "rows": {"rel": "equipment_slot", "each": "target_uid", "in_game": None},
+                 "figures": list(STAT_FIGURES[:3]),
+                 "feeds": ["the Equipment by slot comparisons (compare.equipment_groups)"]}
+COMPARE_WEAPONS = {"key": "compare_weapons", "rows": {"rel": "weapon_type", "each": "target_uid", "in_game": None},
+                   "figures": list(STAT_FIGURES[:3]),
+                   "feeds": ["the Weapons by type comparisons (compare.equipment_groups)"]}
+COMPARE_MONSTERS = {"key": "compare_monsters", "rows": {"rel": "type", "target_text": "Enemy", "in_game": None},
+                    "figures": ["stat", "power_rating", "protection_rating", "enemy_level"],
+                    "feeds": ["the Monsters comparison (compare.monster_group)"]}
+
 # --- Skill tables and the quest table --------------------------------------------------------------
 # One list each (rows()), drawn by tables.render: under "Skill unlocks" on the owner's page and on
 # the type's list page (overviews.TYPE_LISTS gives its key, title and noun). Each builder returns
@@ -576,7 +593,7 @@ def value(column, ctx, target, uid, item):
 
 
 # Every definition, in the order definitions.json lists them.
-DEFINITIONS = [BOOSTS, FOUND_IN, USED_IN] + TABLES + [QUESTS]
+DEFINITIONS = [BOOSTS, FOUND_IN, USED_IN] + TABLES + [QUESTS, COMPARE_SLOTS, COMPARE_WEAPONS, COMPARE_MONSTERS]
 
 
 def as_data():
