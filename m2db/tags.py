@@ -718,8 +718,12 @@ def build(con):
     for row in sorted([r for _, r in done] + located, key=lambda r: order.index(r["rel"])):
         w.add(**row)
 
-    # The explorer's item categories, other than the three families above.
-    for c in categories.build(q)["categories"]:
+    # The explorer's item categories, other than the three families above. Some families read the
+    # edge tags written above (views.ITEM_TAG_FAMILIES), so those are in the table while they are built.
+    con.executemany("INSERT INTO tags VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", w.rows)
+    built = categories.build(q)["categories"]
+    con.execute("DELETE FROM tags")
+    for c in built:
         if c["family"] in ("found", "used", "boosts"):
             continue
         for it in c["items"]:
