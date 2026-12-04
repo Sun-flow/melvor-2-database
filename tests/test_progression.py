@@ -174,6 +174,30 @@ class UnlockCriteriaTest(unittest.TestCase):
                 self.assertTrue(texts, r["object"]["name"])
                 self.assertEqual(len(texts), len(set(texts)), (e["id"], r["object"]["name"], texts))
 
+    def test_each_line_is_its_block_in_words(self):
+        # unlock_criteria gives the conditions as data (blocks) and in words (lines), one line per
+        # block. Each requirement in a block is one of its rows, as data, with its words.
+        for e in server.q("SELECT id FROM entities WHERE is_skill=1"):
+            for r in server.api_skill_progression(e["id"])["here"]:
+                blocks, lines = r["criteria_blocks"], r["criteria"]
+                self.assertEqual([server.parts_text(server.criteria_words(b)) for b in blocks],
+                                 [server.parts_text(line) for line in lines], (e["id"], r["object"]["name"]))
+                own = {(x["entity"], x["level"]) for x in server.q(
+                    f"""SELECT entity, level FROM requirements WHERE object_uid=? AND type='Level'
+                        AND field IN {server.GATING_ORDER}""", r["object"]["uid"])}
+                data = {(x["entity"], x["level"]) for b in blocks if b["kind"] == "own"
+                        for x in b["reqs"] if x["type"] == "Level"}
+                self.assertEqual(data, own, (e["id"], r["object"]["name"]))
+
+    def test_a_requirement_as_data(self):
+        both = row("Firemaking", "Blessed Core")["criteria_blocks"]
+        self.assertEqual([(x["entity_name"], x["level"], x["level_cap"]) for x in both[0]["reqs"]],
+                         [("Firemaking", 72, 99), ("Smithing", 72, 99)])
+        node = [x for b in row("Smithing", "Dragonrune Bar")["criteria_blocks"] for x in b.get("reqs", [])
+                if x["type"] == "AstrologyMajorNodeUnlocked"][0]
+        self.assertEqual((node["constellation"]["name"], node["target"]["type"]), ("Iridan", "AstrologyNode"))
+        via = [b for b in row("Smithing", "Dragonrune Gloves")["criteria_blocks"] if b["kind"] == "via"][0]
+        self.assertEqual(via["via"]["name"], "Dragonrune Gear")
 
 if __name__ == "__main__":
     unittest.main()

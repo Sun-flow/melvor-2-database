@@ -195,9 +195,7 @@ def req_parts(r):
         if name == "step":
             return quest_step_parts(r["target_uid"], data.get("Step"))
         if name == "constellation":
-            c = q1(f"""SELECT {SUMMARY} FROM edges e JOIN objects o ON o.uid=e.src_uid
-                       WHERE e.dst_uid=? AND e.rel='MajorNodes' AND o.type='AstrologyConstellation'
-                       ORDER BY o.in_game DESC LIMIT 1""", r["target_uid"]) if r["target_uid"] else None
+            c = constellation_of(r["target_uid"])
             return part_obj(c) if c else None
         v = data.get(name)
         if isinstance(v, (int, float)) and not isinstance(v, bool):
@@ -292,22 +290,80 @@ def _lower_first(parts):
     return parts
 
 
-def _joined(rows):
-    """Requirement rows as one line, each after the first joined by "or" where the data flags it, else "and".
-    A row worded the same as an earlier one in the line is left out."""
-    parts, seen = [], set()
+def constellation_of(node_uid):
+    """The Astrology constellation a major node belongs to."""
+    if not node_uid:
+        return None
+    return q1(f"""SELECT {SUMMARY} FROM edges e JOIN objects o ON o.uid=e.src_uid
+                  WHERE e.dst_uid=? AND e.rel='MajorNodes' AND o.type='AstrologyConstellation'
+                  ORDER BY o.in_game DESC LIMIT 1""", node_uid)
+
+
+def req_data(r):
+    """A requirement row as data, for a page that draws requirements its own way (the site's
+    requirement pills). Every field is read from the row or from the thing it names; `words` is
+    the same requirement in words (req_parts), for a reader or a kind with no drawing yet."""
+    data = json.loads(r["data"]) if isinstance(r["data"], str) else (r["data"] or {})
+    stat = (data.get("Statistic") or "").split(":")[-1] or None
+    out = {"type": r["type"], "kind": labels.requirement_group(r["type"]), "is_or": bool(r["is_or"]),
+           "entity": r["entity"], "entity_name": entity_name(r["entity"]), "level": r["level"],
+           "value": r["value"], "target": summary(r["target_uid"]),
+           "statistic": stat, "statistic_verb": labels.STATISTIC_VERBS.get(stat) if stat else None,
+           "words": req_parts(r)}
+    if r["type"] == "Level" and q1("SELECT 1 FROM entities WHERE id=? AND is_skill=1", r["entity"]):
+        out["level_cap"] = labels.SKILL_LEVEL_CAP
+    elif r["type"] == "AgilityTechniqueLevel" and r["target_uid"]:
+        raw = q1("SELECT json FROM objects WHERE uid=?", r["target_uid"])
+        cap = (json.loads(raw["json"]) if raw and raw["json"] else {}).get("LevelCap")
+        out["level_cap"] = cap if _number(cap) else None
+    elif r["type"] == "AgilityNumTechniquesLevel":
+        out["count"] = data.get("NumTechniques")
+    elif r["type"] == "AstrologyMajorNodeUnlocked":
+        out["constellation"] = constellation_of(r["target_uid"])
+    elif r["type"] in QUEST_STEP_TYPES and isinstance(data.get("Step"), int):
+        out["step"] = data["Step"] + 1
+    return out
+
+
+def _distinct(rows):
+    """Requirement rows less any worded the same as an earlier one."""
+    out, seen = [], set()
     for r in rows:
-        own = req_parts(r)
-        text = parts_text(own)
-        if text in seen:
-            continue
-        if seen:
-            parts += [{"t": " or " if r["is_or"] else " and "}] + _lower_first(own)
-        else:
-            parts += own
-        seen.add(text)
+        text = req_text(r)
+        if text not in seen:
+            seen.add(text)
+            out.append(r)
+    return out
+
+
+def _joined_reqs(reqs):
+    """Requirements (req_data) as one line, each after the first joined by "or" where the data flags it, else "and"."""
+    parts = []
+    for i, x in enumerate(reqs):
+        parts += ([{"t": " or " if x["is_or"] else " and "}] + _lower_first(x["words"])) if i else x["words"]
     return tidy(parts)
 
+
+def criteria_words(block):
+    """One block of unlock criteria (unlock_criteria) as a line of linkable parts."""
+    kind = block["kind"]
+    if kind == "own":
+        return _joined_reqs(block["reqs"])
+    if kind == "via":
+        return tidy([{"t": "Through "}, part_obj(block["via"]), {"t": ": "}] + _joined_reqs(block["reqs"]))
+    if kind == "pay":
+        c = block["cost"]
+        amount = fmt_qty(c["qty_min"]) + (f" to {fmt_qty(c['qty_max'])}" if c["qty_max"] not in (None, c["qty_min"]) else "")
+        return [{"t": f"Pay {amount} "}, {"t": c["currency"]["name"], "uid": c["currency"]["uid"], "type": "Currency"}]
+    if kind == "shown":
+        return tidy([{"t": "Shown "}] + _lower_first(block["reqs"][0]["words"]))
+    if kind == "shown_after":
+        return tidy([{"t": "Shown after: "}] + block["reqs"][0]["words"])
+    if kind == "quest_content":
+        return [{"t": "Everything in it is quest content"}]
+    if kind == "none":
+        return [{"t": NO_REQUIREMENT}]
+    raise ValueError(kind)
 
 def _gating_rows(uid):
     rows = q(f"SELECT * FROM requirements WHERE object_uid=? AND field IN {GATING_ORDER} ORDER BY id", uid)
@@ -354,30 +410,33 @@ def _only_quest_content(uid):
 
 def unlock_criteria(uid, entity):
     """What it takes to unlock a thing, for the skill (or system) `entity` whose table lists it:
-    {level, lines, quest}. `level` is its highest level requirement in that skill (None if it has
-    none); `lines` the cell's lines as linkable parts; `quest` whether it is shown only during a
-    quest step (its own, or a parent's)."""
+    {level, blocks, lines, quest}. `level` is its highest level requirement in that skill (None if
+    it has none); `quest` whether it is shown only during a quest step (its own, or a parent's).
+    `blocks` are the conditions as data, one block per line of the cell: {"kind": "own" | "via" |
+    "pay" | "shown" | "shown_after" | "quest_content" | "none", ...}, the requirement blocks with
+    their requirements as req_data and a "via" block naming the parent. `lines` are the same blocks
+    in words (criteria_words), one line each."""
     o = summary(uid)
-    lines, shown, quest = [], set(), False
+    blocks, shown, quest = [], set(), False
     own_rows = [r for rows in _gating_rows(uid) for r in rows]
     own_level = [r for r in own_rows if r["type"] == "Level" and r["entity"] == entity]
     level = max((r["level"] for r in own_level), default=None)
     steps_gated = {_quest_step_key(r) for r in own_rows if r["type"] in QUEST_STEP_TYPES}
     quest = bool(steps_gated)
-    # 1. Its own conditions: a line per list, the list holding the skill's level first, with the level at its front.
+    # 1. Its own conditions: a block per list, the list holding the skill's level first, with the level at its front.
     lists = _gating_rows(uid)
     lists.sort(key=lambda rows: not any(r in own_level for r in rows))
     for rows in lists:
-        rows = [r for r in rows if r in own_level] + [r for r in rows if r not in own_level]
-        lines.append(_joined(rows))
+        rows = _distinct([r for r in rows if r in own_level] + [r for r in rows if r not in own_level])
+        if rows:
+            blocks.append({"kind": "own", "reqs": [req_data(r) for r in rows]})
         if not any(r["is_or"] for r in rows):
             shown |= {req_text(r) for r in rows}
     # 2. A one-time payment to unlock it.
     if o and o["type"] in UNLOCK_PAYMENT_TYPES:
         for c in price_of(uid):
-            amount = fmt_qty(c["qty_min"]) + (f" to {fmt_qty(c['qty_max'])}"
-                                             if c["qty_max"] not in (None, c["qty_min"]) else "")
-            lines.append([{"t": f"Pay {amount} "}, {"t": c["currency"], "uid": c["currency_uid"], "type": "Currency"}])
+            blocks.append({"kind": "pay", "cost": {"currency": {"uid": c["currency_uid"], "name": c["currency"], "type": "Currency"},
+                                                   "qty_min": c["qty_min"], "qty_max": c["qty_max"]}})
     # 3. Each parent's conditions. In a list with no "or", a condition already in the cell is not
     # repeated, nor a level in this skill no higher than the thing's own.
     display_rows = q(f"SELECT * FROM requirements WHERE object_uid=? AND field=? ORDER BY id", uid, DISPLAY_FIELD)
@@ -389,8 +448,9 @@ def unlock_criteria(uid, entity):
                 rows = [r for r in rows if req_text(r) not in shown and not (
                     r["type"] == "Level" and r["entity"] == entity and level is not None and r["level"] <= level)]
                 shown |= {req_text(r) for r in rows}
+            rows = _distinct(rows)
             if rows:
-                lines.append(tidy([{"t": "Through "}, part_obj(p), {"t": ": "}] + _joined(rows)))
+                blocks.append({"kind": "via", "via": p, "reqs": [req_data(r) for r in rows]})
         display_rows += q(f"SELECT * FROM requirements WHERE object_uid=? AND field=? ORDER BY id", p["uid"], DISPLAY_FIELD)
     # 4. When it is shown: a quest step's line names the quest and the step; a step the thing's own
     # conditions already name is not repeated.
@@ -400,20 +460,20 @@ def unlock_criteria(uid, entity):
             quest = True
             if _quest_step_key(r) in steps_gated:
                 continue
-            line = [{"t": "Shown "}] + _lower_first(req_parts(r))
+            block = {"kind": "shown", "reqs": [req_data(r)]}
         else:
-            line = [{"t": "Shown after: "}] + req_parts(r)
-        line = tidy(line)
-        if parts_text(line) not in said:
-            said.add(parts_text(line))
-            lines.append(line)
-    lines = [line for line in lines if line] or [[{"t": NO_REQUIREMENT}]]
+            block = {"kind": "shown_after", "reqs": [req_data(r)]}
+        text = parts_text(criteria_words(block))
+        if text not in said:
+            said.add(text)
+            blocks.append(block)
+    if not blocks:
+        blocks.append({"kind": "none"})
     # A place or group whose every thing is shown only during a quest step is quest content too.
     if not quest and _only_quest_content(uid):
         quest = True
-        lines.append([{"t": "Everything in it is quest content"}])
-    return {"level": level, "lines": lines, "quest": quest}
-
+        blocks.append({"kind": "quest_content"})
+    return {"level": level, "blocks": blocks, "lines": [criteria_words(b) for b in blocks], "quest": quest}
 
 def requirements_for(uid, fields=None):
     rows = q("SELECT * FROM requirements WHERE object_uid=? ORDER BY id", uid)
@@ -426,6 +486,7 @@ def requirements_for(uid, fields=None):
         r["group"] = labels.requirement_group(r["type"])
         r["target"] = summary(r["target_uid"])
         r["entity_name"] = entity_name(r["entity"])
+        r["req"] = req_data(r)
         r["data"] = json.loads(r["data"])
         out.append(r)
     return out
@@ -662,9 +723,12 @@ def api_object(uid):
 
 
 def api_skills(_):
-    return {"entities": q("""SELECT e.id, e.name, e.is_skill,
-                             (SELECT count(*) FROM objects o WHERE o.entity=e.id) AS object_count
-                             FROM entities e ORDER BY e.is_skill DESC, e.name""")}
+    rows = q("""SELECT e.id, e.name, e.is_skill,
+                  (SELECT count(*) FROM objects o WHERE o.entity=e.id) AS object_count
+                  FROM entities e ORDER BY e.is_skill DESC, e.name""")
+    for r in rows:
+        r["level_cap"] = labels.SKILL_LEVEL_CAP if r["is_skill"] else None
+    return {"entities": rows}
 
 
 def api_skill(eid):
@@ -970,7 +1034,7 @@ def api_item_guide(uid):
             "time_limit_ms": s["time_limit_ms"], "time_limit_text": exact_seconds(s["time_limit_ms"]),
             "detail": s["detail"], "json_path": s["json_path"],
             "other_requirements": [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"],
-                                    "group": r["group"], "json_path": r["json_path"]} for r in reqs
+                                    "group": r["group"], "json_path": r["json_path"], "req": r["req"]} for r in reqs
                                    if not (r["type"] == "Level" and r["entity"] == src["entity"])],
             "inputs": inputs_of(s["source_uid"]), "price": price_of(s["source_uid"]),
             "automation_inputs": inputs_of(s["source_uid"], automation=True),
@@ -1072,6 +1136,7 @@ def api_skill_progression(eid):
         raw = json.loads(r["json"]) if r["json"] else {}
         crit = unlock_criteria(r["uid"], eid)
         row = {"level": r["level"], "object": summary(r["uid"]), "criteria": crit["lines"],
+               "criteria_blocks": crit["blocks"],
                "group": "quest" if crit["quest"] else "level" if r["level"] is not None else "no_level",
                "experience": r["base_experience"], "products": prods, "inputs": inputs_of(r["uid"])}
         if row["experience"] is None and _number(raw.get("BaseExperience")):

@@ -65,7 +65,8 @@ def cell(kind, page, owner, summary):
     reqs = page.get("requirements") or []
     o = page["object"]
     if kind == "criteria":
-        return {"lines": _srv().unlock_criteria(o["uid"], owner or o["entity"])["lines"]}
+        crit = _srv().unlock_criteria(o["uid"], owner or o["entity"])
+        return {"lines": crit["lines"], "blocks": crit["blocks"]}
     if kind == "skill":
         return {"lines": [[{"t": o["entity_name"], "entity": o["entity"]}]]} if o["entity"] else None
     if kind == "locations":
@@ -90,7 +91,8 @@ def cell(kind, page, owner, summary):
         rest = [r for r in reqs if r not in own]
         lines = [([{"t": "or "}] if i and r.get("is_or") else []) + (r.get("parts") or [{"t": r["text"]}])
                  for i, r in enumerate(rest)]
-        return {"lines": lines} if lines else None
+        # The same requirements as data (server.req_data), for a page that draws them its own way.
+        return {"lines": lines, "reqs": [r["req"] for r in rest]} if lines else None
     if kind == "cost":
         amounts = [{"quantity": number(c["qty_min"]), "thing": summary(c["currency_uid"])}
                    for c in page.get("currencies") or [] if c["role"] == "consume"]

@@ -30,6 +30,35 @@ While working on one kind of page, build only that kind:
 M2_ONLY=item npm run build
 ```
 
+## The frontend overhaul build
+
+A second design of the same site, in test: near-black and monospace, tables whose rows are separate
+strips, and requirements drawn as pills (a skill's picture, a bar and the level; `[ equip : item ]`,
+`[ 🔓 : Iridan + Major 2 ]`) instead of sentences. Every page and every fact is the same; only the
+drawing differs. It is labelled "Frontend overhaul" in the header, the tab title and the footer.
+
+```
+M2_DESIGN=overhaul npm run build
+```
+
+builds it into `site/dist-overhaul/`, beside the ordinary build. To look at it, run the
+`melvor2-site-overhaul` preview (port 4323), or in PowerShell:
+`$env:M2_DESIGN='overhaul'; npm run preview -- --port 4323`.
+
+- `src/lib/design.ts` says which build a page is in (`overhaul`); every overhaul change in a
+  component is behind it, so the ordinary build's pages stay as they are.
+- `src/styles/overhaul.css` is the overhaul's stylesheet, loaded in place of the empty
+  `classic.css` (the `m2-design.css` alias in `astro.config.mjs`).
+- The pills: `Req.astro` (one requirement), `ReqList.astro` (a group, with alternatives of one
+  kind in one pill), `ReqBlocks.astro` (unlock criteria), `LevelPill.astro`, `ReqChip.astro`,
+  `ReqIcon.astro`; the shape for each kind of requirement is `src/lib/req-shape.ts`. They draw from
+  the export's structured requirements (`req`, `criteria_blocks`, `level_cap`; see
+  `m2db/server.py` `req_data` and `unlock_criteria`), never from the worded sentences.
+- [`docs/display-methods.md`](../docs/display-methods.md) is the list of how each kind of
+  information is drawn, with the owner's guidelines; consult it before drawing a new kind.
+  [`docs/backend-notes.md`](../docs/backend-notes.md) lists what is still words because the export
+  gives it no structure.
+
 ## Publish it to GitHub Pages
 
 The live site is https://sun-flow.github.io/melvor-2-database/. From the repository root:

@@ -17,7 +17,7 @@ export interface IndexRow extends Summary {
 /** A piece of a sentence: plain text, or a link to a thing (uid, and optionally a section of its
  *  page: hash), a skill (entity) or another page (path). */
 export interface Part { t: string; uid?: number; hash?: string; entity?: string; path?: string; told?: string }
-export interface SkillRow { id: string; name: string; is_skill: number; object_count: number; path: string; image: Picture | null }
+export interface SkillRow { id: string; name: string; is_skill: number; object_count: number; level_cap: number | null; path: string; image: Picture | null }
 
 const cache = new Map<string, unknown>();
 export function readJson<T>(rel: string): T {

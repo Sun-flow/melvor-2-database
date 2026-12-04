@@ -1,5 +1,7 @@
 ---
 // A chance: the figure, "1 in N" when it is small, and how it was worked out.
+import Meter from './Meter.astro';
+import { overhaul } from '../lib/design';
 import { chanceText, chancePlain, hasChanceDetail, oneIn, pct, num, type ChanceRow } from '../lib/format';
 
 interface Props { row: ChanceRow; about: string }
@@ -14,6 +16,7 @@ if (row.roll_chance != null) pieces.push(['Chance the list is rolled', pct(row.r
 {hasChanceDetail(row) ? (
   <details class="why">
     <summary class="tap justify-start gap-2">
+      {overhaul ? <Meter share={estimate} class="meter-chance" /> : null}
       {estimate != null ? <b class="tabular-nums whitespace-nowrap">{chanceText(estimate)}</b> : <span>No single figure</span>}
       {odds ? <span class="t-label">{odds}</span> : null}
       <span class="q" aria-hidden="true">?</span>
@@ -33,6 +36,7 @@ if (row.roll_chance != null) pieces.push(['Chance the list is rolled', pct(row.r
   </details>
 ) : (
   <div class="flex flex-wrap items-center gap-x-2">
+    {overhaul ? <Meter share={estimate} class="meter-chance" /> : null}
     {estimate != null ? <b class="tabular-nums whitespace-nowrap">{chanceText(estimate)}</b> : <span>{chancePlain(row)}.</span>}
     {odds ? <span class="t-label">{odds}</span> : null}
   </div>

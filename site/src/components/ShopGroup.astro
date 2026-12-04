@@ -2,12 +2,17 @@
 // One shop subcategory as a fold: its name and number of purchases in the summary, its
 // purchases in a table inside. Each row runs from what the purchase needs to what it costs.
 // A long subcategory (the bank slot upgrades, the tool parts) gets tighter cards on a phone.
+// The overhaul build draws the requirements as level pills, then requirement pills
+// (docs/display-methods.md), from their data fields.
 import Obj from './Obj.astro';
 import Pic from './Pic.astro';
 import Skill from './Skill.astro';
 import Rich from './Rich.astro';
-import { imageOf } from '../lib/data';
+import LevelPill from './LevelPill.astro';
+import ReqList from './ReqList.astro';
+import { imageOf, skillOf } from '../lib/data';
 import { num } from '../lib/format';
+import { overhaul } from '../lib/design';
 import { groupId, type ShopSubcategory } from '../lib/shop';
 
 interface Props { sub: ShopSubcategory; category: string; open?: boolean }
@@ -69,7 +74,17 @@ const cell = tight ? 'max-md:mr-4 max-md:inline-flex max-md:gap-2 max-md:py-0 ma
               </td>
               {hasReq ? (
                 <td data-label="Requirements" class:list={[anyReq ? cell : 'blank']}>
-                  {anyReq ? (
+                  {anyReq && overhaul && r.requires.every((x: any) => x.req) ? (
+                    <div class="req-stack">
+                      {r.needs.length ? (
+                        <div><span class="req-list">
+                          {r.needs.map((n) => <LevelPill entity={n.entity} name={n.name} level={n.level} cap={skillOf(n.entity)?.level_cap} />)}
+                        </span></div>
+                      ) : null}
+                      {r.requires.length ? <div class={r.needs.length ? 'mt-1' : undefined}><ReqList reqs={r.requires.map((x: any) => x.req)} /></div> : null}
+                      {r.requires_more ? <p class="t-label">and {num(r.requires_more)} more</p> : null}
+                    </div>
+                  ) : anyReq ? (
                     <ul class="plain">
                       {r.needs.map((n) => <li><Skill id={n.entity} name={n.name} />{' ' + num(n.level)}</li>)}
                       {r.requires.map((x) => <li>{x.is_or ? 'or ' : ''}<Rich parts={x.parts} text={x.text} /></li>)}

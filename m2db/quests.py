@@ -94,9 +94,9 @@ def page_lists(uid):
     def rows(things):
         out = []
         for t in things:
-            lines = srv.unlock_criteria(t["uid"], t["entity"])["lines"]
-            out.append(dict(t, needs=[], cost=[], cost_more=0, requires_more=0,
-                            requires=[{"parts": line, "text": srv.parts_text(line), "is_or": 0} for line in lines]))
+            crit = srv.unlock_criteria(t["uid"], t["entity"])
+            out.append(dict(t, needs=[], cost=[], cost_more=0, requires_more=0, criteria_blocks=crit["blocks"],
+                            requires=[{"parts": line, "text": srv.parts_text(line), "is_or": 0} for line in crit["lines"]]))
         return out
 
     def entry(key, heading, things, note=None):

@@ -21,6 +21,9 @@ import CurrencyFlows from '../../components/CurrencyFlows.astro';
 import Unlocks from '../../components/Unlocks.astro';
 import Rates from '../../components/Rates.astro';
 import CompareLinks from '../../components/CompareLinks.astro';
+import ReqList from '../../components/ReqList.astro';
+import LevelPill from '../../components/LevelPill.astro';
+import { overhaul } from '../../lib/design';
 import { questGatesToc, reverseToc, tableLists } from '../../lib/reverse';
 import GuildPart from '../../components/GuildPart.astro';
 import { guildToc } from '../../lib/guild';
@@ -55,6 +58,16 @@ const gating = (d.requirements || []).filter((r: any) => ['Requirements', 'Unloc
 // Requirements for something besides using the thing (to automate it, to hunt without a trap), each under its own heading.
 const otherReqs: any[] = d.other_requirements || [];
 const reqCount = gating.length + otherReqs.reduce((a: number, g: any) => a + g.rows.length, 0);
+// The overhaul draws requirements as pills from their data (req_data): the gating ones as one
+// group per field, as the skill pages' unlock criteria group them, and each other kind's rows,
+// which are the thing's requirement rows in that field.
+const gatingGroups: { field: string; reqs: any[] }[] = [];
+for (const r of gating) {
+  let g = gatingGroups.find((x) => x.field === r.field);
+  if (!g) gatingGroups.push((g = { field: r.field, reqs: [] }));
+  g.reqs.push(r.req);
+}
+const reqsIn = (field: string) => (d.requirements || []).filter((r: any) => r.field === field).map((r: any) => r.req);
 const bonuses = (d.modifiers || []).filter((m: any) => m.text);
 const levels = d.monster?.levels && typeof d.monster.levels === 'object' ? Object.entries(d.monster.levels as Record<string, number>) : [];
 
@@ -109,7 +122,7 @@ const itemGroups: any[] = d.categories || [];
 // Tags under the title: the game's own Found in and Used in tags first, then the skills its
 // bonuses name (Boosts), then every other group.
 /** One tag: where it goes, its picture, its words, and an optional figure after them. */
-interface Tag { to: string | null; image: any; label: string; figure?: string; note?: string; source?: string }
+interface Tag { to: string | null; image: any; label: string; figure?: string; note?: string; source?: string; entity?: string; level?: number }
 const groupTag = (g: any): Tag => ({ to: href(g.path), image: g.thing_uid ? imageOf(g.thing_uid) : g.skill ? skillImage(g.skill) : null, label: g.label });
 const OWN_ROWS = ['found', 'used', 'boosts'];
 // Skill levels this thing needs. Each comes from a Level requirement in its own data: the
@@ -122,7 +135,7 @@ for (const r of gating.filter((x: any) => x.type === 'Level' && x.entity && x.le
   if (same) { same.source += ', ' + r.json_path; continue; }
   levelTags.push({
     to: hrefSkill(r.entity), image: skillOf(r.entity)?.image ?? null, label,
-    figure: num(r.level), note: r.is_or ? 'or' : undefined, source: r.json_path,
+    figure: num(r.level), note: r.is_or ? 'or' : undefined, source: r.json_path, entity: r.entity, level: r.level,
   });
 }
 const tagRows: { label: string; tags: Tag[] }[] = [
@@ -205,7 +218,9 @@ const toc = [
               {row.tags.map((t) => (
                 <li>
                   {t.note ? <span class="t-label mr-1">{t.note}</span> : null}
-                  {t.to
+                  {overhaul && t.entity && t.level != null
+                    ? <LevelPill entity={t.entity} name={t.label} level={t.level} cap={skillOf(t.entity)?.level_cap} />
+                    : t.to
                     ? <a href={t.to} class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <Fragment>{' '}<b class="tag-figure">{t.figure}</b></Fragment> : null}</a>
                     : <span class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <Fragment>{' '}<b class="tag-figure">{t.figure}</b></Fragment> : null}</span>}
                   {t.source ? <code class="t-label" data-view="data"> {t.source}</code> : null}
@@ -323,23 +338,31 @@ const toc = [
 
   {gating.length || otherReqs.length ? (
     <Section id="requirements" title="Requirements" count={num(reqCount)}>
-      {gating.length ? (
+      {gating.length ? (overhaul ? (
+        <ul class="plain">
+          {gatingGroups.map((g) => <li class="py-1 req-stack"><ReqList reqs={g.reqs} /><code class="t-label" data-view="data"> {g.field}</code></li>)}
+        </ul>
+      ) : (
         <ul class="plain">
           {gating.map((r: any) => <li class="py-1">{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /><code class="t-label" data-view="data"> {r.field}</code></li>)}
         </ul>
-      ) : null}
+      )) : null}
       {otherReqs.map((g: any) => (
         <div class="mt-6">
           <h3 class="t-key">{g.label}<code class="t-label" data-view="data"> {g.field}</code></h3>
-          <ul class="plain">
-            {g.rows.map((r: any) => <li class="py-1">{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /></li>)}
-          </ul>
+          {overhaul ? (
+            <ul class="plain"><li class="py-1 req-stack"><ReqList reqs={reqsIn(g.field)} /></li></ul>
+          ) : (
+            <ul class="plain">
+              {g.rows.map((r: any) => <li class="py-1">{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /></li>)}
+            </ul>
+          )}
         </div>
       ))}
     </Section>
   ) : null}
 
-  <Area area={d.area} part="requirements" name={o.name} />
+  <Area area={d.area} part="requirements" name={o.name} requirements={d.requirements} />
   <GuildPart guild={d.guild} name={o.name} />
 
   {costCount ? (

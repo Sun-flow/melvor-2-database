@@ -1,0 +1,16 @@
+---
+// The symbol at the front of a requirement pill: what kind of condition it is. Decorative: the
+// pill carries the condition in words for screen readers. Strokes in currentColor, 24-unit grid.
+interface Props { name: 'unlock' | 'quest' | 'shown' | 'shop' | 'pay' | 'guild' }
+const { name } = Astro.props;
+const PATHS: Record<Props['name'], string> = {
+  unlock: 'M7 11V8a5 5 0 0 1 9.6-2M5 11h14v10H5z M12 15v2',
+  quest: 'M6 3h9l3 3v15H6z M9 9h6 M9 13h6 M9 17h3',
+  shown: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  shop: 'M3 4h2l2.4 11h10.2L20 7H6.2 M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z M17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  pay: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5 M12 6.5v11',
+  guild: 'M5 3h14v9c0 4-3.5 7-7 9-3.5-2-7-5-7-9z M9 10l2 2 4-4',
+};
+---
+<svg class="req-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>

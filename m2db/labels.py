@@ -67,6 +67,23 @@ LINK_KINDS = {
         "in": "Items produced elsewhere that this skill spends."},
 }
 
+# The highest level a skill can reach. The game's data does not hold it; the owner confirmed 99
+# for the base game on 4 December 2026. An expansion may raise it: change it here.
+SKILL_LEVEL_CAP = 99
+
+# A statistic requirement's verb, for the lead of a requirement pill ("[ kill : Wolf × 3 ]"): the
+# explorer's wording, an instruction, for each statistic the game's requirements count. A statistic
+# not listed has no verb and the pill falls back to the requirement in words.
+STATISTIC_VERBS = {
+    "HerbloreItemGained": "make", "SmithingItemGained": "make", "CookingItemGained": "cook",
+    "CraftingItemGained": "make", "WoodcuttingItemGained": "cut", "FishingItemGained": "catch",
+    "MiningItemGained": "mine", "FiremakingItemSpent": "burn", "BankItemFound": "find",
+    "CombatEnemyKilled": "kill", "EnemyTasksCompleted": "task", "SlayerMasterTasksCompleted": "task",
+    "CombatDungeonCompleted": "clear", "AstrologyTimesEventObserved": "observe",
+    "HuntingAnimalSpeciesTrapped": "trap", "HuntingAnimalTrapped": "trap",
+    "AgilityCourseCompleted": "complete", "BankCurrencyFromSale": "sell for", "FarmingRecipeHarvested": "harvest",
+}
+
 OURS = "the explorer's wording, from the structure of the game's data file"
 
 GLOSSARY = [
