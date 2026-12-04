@@ -31,7 +31,7 @@ const { guild: g, name } = Astro.props;
     {g.chain.length ? (
       <div class="mt-4">
         <h3 class="t-key">Chain</h3>
-        <p class="t-label mb-2">Each task here names the one before it as its linked task.</p>
+        <p class="t-note mb-2">Each task here names the one before it as its linked task.</p>
         <ol class="plain">
           {g.chain.map((c: any, i: number) => (
             <li class="py-1">
@@ -44,14 +44,14 @@ const { guild: g, name } = Astro.props;
           ))}
         </ol>
       </div>
-    ) : <p class="t-label mt-3">Not part of a chain: {name} names no linked task and no task names it.</p>}
+    ) : <p class="t-note mt-3">Not part of a chain: {name} names no linked task and no task names it.</p>}
   </Section>
 ) : null}
 
 {g?.kind === 'pet' && g.trigger?.skill ? (
   <Section id="pet-skill" title="Skill">
     <p>Its trigger, {g.trigger.text.toLowerCase()}, names <Skill id={g.trigger.skill} name={g.trigger.skill_name} />.</p>
-    <p class="t-label mt-1">How the game turns the scale factor into a chance is in its code, not its data, so no chance is shown.</p>
+    <p class="t-note mt-1">How the game turns the scale factor into a chance is in its code, not its data, so no chance is shown.</p>
   </Section>
 ) : null}
 
@@ -61,6 +61,6 @@ const { guild: g, name } = Astro.props;
       {g.game_text.map((t: string) => <li class="py-1">{t} <span class="t-label">(the game's description)</span></li>)}
       {g.coming_soon.map((t: string) => <li class="py-1 t-label">Marked coming soon in the game's text: {t}</li>)}
     </ul>
-    {g.note ? <p class="t-label mt-1">{g.note}</p> : null}
+    {g.note ? <p class="t-note mt-1">{g.note}</p> : null}
   </Section>
 ) : null}

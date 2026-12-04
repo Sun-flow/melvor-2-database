@@ -2,6 +2,7 @@
 dist/
 dist-pages/
 dist-overhaul/
+dist-work/
 # pictures copied from the game by python -m m2db.export
 public/img/
 # generated types

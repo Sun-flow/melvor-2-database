@@ -14,7 +14,7 @@ const openAll = groups.size === 1 && rows.length <= 25;
 ---
 {rows.length ? (
   <Section id={id} title={title} count={total > rows.length ? 'showing ' + num(rows.length) + ' of ' + num(total) : num(rows.length)} dataOnly>
-    <p class="t-label mb-2">{explain}{total > rows.length ? ' Only the first ' + num(rows.length) + ' are listed; ' + num(total - rows.length) + ' are left out.' : ''}</p>
+    <p class="t-note mb-2">{explain}{total > rows.length ? ' Only the first ' + num(rows.length) + ' are listed; ' + num(total - rows.length) + ' are left out.' : ''}</p>
     {Array.from(groups, ([type, list]) => (
       <details class="fold" open={openAll}>
         <summary class="tap">{typeLabel(type)}{typeLabel(type) !== type ? <code class="t-label">{type}</code> : null}<span class="t-label tabular-nums">{num(list.length)}</span></summary>

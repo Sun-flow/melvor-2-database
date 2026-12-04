@@ -74,7 +74,7 @@ const hasChance = columns.some((c) => c.key === 'chance');
     {group.label}<span class="t-label ml-2">{num(group.count)}</span>
     <code class="t-label ml-2" data-view="data">{group.key}</code>
   </Heading>
-  <p class="t-label mb-3">{group.blurb}{options.length > 1 && hasChance ? ' Most likely first.' : ''}</p>
+  <p class="t-note mb-3">{group.blurb}{options.length > 1 && hasChance ? ' Most likely first.' : ''}</p>
 
   {options.length > 1 ? (
     <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>

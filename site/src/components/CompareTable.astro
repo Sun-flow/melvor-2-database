@@ -92,7 +92,7 @@ const anyTable = tables.length > 0;
   <details class="fold" data-controls hidden>
     <summary class="tap">Columns<span class="t-label" data-col-count></span></summary>
     <div class="body">
-      <p class="t-label">Pick the figures to show. Sorting by a figure shows it.</p>
+      <p class="t-note">Pick the figures to show. Sorting by a figure shows it.</p>
       <div class="mt-2 flex flex-wrap gap-2">
         <button type="button" class="btn tap" data-cols="default">Show the usual ones</button>
         <button type="button" class="btn tap" data-cols="all">Show all {num(group.columns.length)}</button>
@@ -116,7 +116,7 @@ const anyTable = tables.length > 0;
   </details>
   ) : null}
 
-  <p class="t-label mb-2" data-scroll-hint hidden>Scroll sideways to see more columns.</p>
+  <p class="t-note mb-2" data-scroll-hint hidden>Scroll sideways to see more columns.</p>
   {tables.map((t) => {
     const capId = 'cmp-caption-' + group.key + (t.key ? '-' + t.key : '');
     const table = (

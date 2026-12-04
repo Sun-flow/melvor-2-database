@@ -57,4 +57,4 @@ const onPath = (item: any, n: any) => n.cycle || (item && ancestors.includes(ite
     </li>
   ))}
 </ul>
-{node.more_sources ? <p class="t-label">{plural(node.more_sources, 'more source')} not listed here.{node.item ? <Fragment>{' '}<Obj of={node.item} /> has the full list.</Fragment> : null}</p> : null}
+{node.more_sources ? <p class="t-note">{plural(node.more_sources, 'more source')} not listed here.{node.item ? <Fragment>{' '}<Obj of={node.item} /> has the full list.</Fragment> : null}</p> : null}

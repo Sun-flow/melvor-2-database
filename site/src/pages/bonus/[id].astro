@@ -24,7 +24,7 @@ const CAP = 30;
   <p class="t-label"><a href={href('bonuses')}>Bonuses</a></p>
   <h1 class="t-title">{b.label}<span class="head-count">{plural(rows.length, 'bonus', 'bonuses')}</span></h1>
   <p class="mt-2">Everything in the game's data that gives this bonus. Largest first.</p>
-  <p class="t-label mt-1">
+  <p class="t-note mt-1">
     Each sentence is the game's own wording. The data does not say here how long a bonus lasts or whether bonuses add together.
     <span data-view="data"> Stat <code>{b.stat}</code>{b.combat_stat ? <Fragment>, combat stat <code>{b.combat_stat}</code></Fragment> : null}.</span>
   </p>

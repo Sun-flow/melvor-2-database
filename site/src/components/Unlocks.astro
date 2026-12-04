@@ -22,7 +22,7 @@ const textOf = (e: any) => [e.thing?.name, ...e.requirements.map((r: any) => r.t
 ---
 {unlocks.total ? (
   <Section id="unlocks" title="Unlocks" count={num(unlocks.total)}>
-    <p class="t-label mb-2">Things whose requirements name {name}, with each requirement as the Requirements list on that thing's page has it.</p>
+    <p class="t-note mb-2">Things whose requirements name {name}, with each requirement as the Requirements list on that thing's page has it.</p>
     {groups.map((g: any) => {
       const anyGives = g.rows.some((e: any) => e.gives.length);
       return (

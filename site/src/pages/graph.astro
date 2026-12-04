@@ -31,7 +31,7 @@ const toc = [
 <Layout title="Skill graph" current="graph" toc={toc}>
   <h1 class="t-title">Skill graph</h1>
   <p class="mt-2">How skills and other systems feed into each other. An arrow from A to B means A supports B: B needs levels or items from A, or A gives bonuses to B. Thicker lines mean more connections.</p>
-  <p class="t-label mt-1">The connections are worked out by the explorer from the game's data. The list under the picture has every one of them.</p>
+  <p class="t-note mt-1">The connections are worked out by the explorer from the game's data. The list under the picture has every one of them.</p>
   {orphans.length ? (
     <p class="flag mt-2" data-view="data">Not drawn: {num(orphans.length)} connections name a skill id that is not in the list of skills: {orphans.map((e: any) => e.from + ' → ' + e.to).join('; ')}</p>
   ) : null}
@@ -40,7 +40,7 @@ const toc = [
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
       <div>
         <div id="graph" class="ghost" data-label="Picture of how skills connect. The list below has the same connections.">
-          <p class="t-label p-4">The picture needs scripts to draw. The list below has every connection.</p>
+          <p class="t-note p-4">The picture needs scripts to draw. The list below has every connection.</p>
         </div>
         <div class="mt-2 flex flex-wrap items-center gap-2" data-graph-controls hidden>
           <button type="button" class="btn tap" data-zoom="1.25" aria-label="Zoom in">+</button>
@@ -61,7 +61,7 @@ const toc = [
         <div class="card">
           <h3 class="t-label">Selection</h3>
           <div id="graph-info" aria-live="polite">
-            <p class="t-label">Tap or click a line to see how two skills connect. Tap a dot to open that skill.</p>
+            <p class="t-note">Tap or click a line to see how two skills connect. Tap a dot to open that skill.</p>
           </div>
         </div>
         <div class="card">
@@ -70,14 +70,14 @@ const toc = [
             <li class="flex items-center gap-2"><span class="dot" style="background:var(--link)"></span>Skill</li>
             <li class="flex items-center gap-2"><span class="dot" style="background:var(--muted)"></span>System</li>
           </ul>
-          <p class="t-label mt-2">Drag a dot to move it and drag the background to pan. With a mouse, scroll to zoom. With the picture focused, the arrow keys pan, + and - zoom, and 0 fits.</p>
+          <p class="t-note mt-2">Drag a dot to move it and drag the background to pan. With a mouse, scroll to zoom. With the picture focused, the arrow keys pan, + and - zoom, and 0 fits.</p>
         </div>
       </div>
     </div>
   </Section>
 
   <Section id="list" title="Every connection" count={num(rows.length)}>
-    <p class="t-label mb-2">Each row reads "the first supports the second". Largest first.</p>
+    <p class="t-note mb-2">Each row reads "the first supports the second". Largest first.</p>
     <div data-tools="20">
       <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
         <label class="t-label flex flex-col gap-1">Sort by

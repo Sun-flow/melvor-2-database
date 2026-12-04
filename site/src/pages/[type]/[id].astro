@@ -268,11 +268,11 @@ const toc = [
       {guide?.unknown ? (
         <div class="unknown" role="note">
           <p class="t-key">Unknown: nothing in the game's data produces this item</p>
-          <p class="t-label mt-1">No recipe, drop, shop purchase, container or reward in the game's data gives it. It may be unfinished, or handed out by game code rather than data. No guess is made here.</p>
+          <p class="t-note mt-1">No recipe, drop, shop purchase, container or reward in the game's data gives it. It may be unfinished, or handed out by game code rather than data. No guess is made here.</p>
         </div>
       ) : (
         <Fragment>
-          <p class="t-label">{guide.note}</p>
+          <p class="t-note">{guide.note}</p>
           {topGroups.map((g: any) => (
             <Category group={g} rootUid={o.uid}>
               {childrenOf(g.key).map((c: any) => <Category group={c} rootUid={o.uid} nested />)}
@@ -419,7 +419,7 @@ const toc = [
       {uses.groups.map((g: any) => (
         <div class="mt-6" data-tools>
           <h3 class="t-key">{g.label}<span class="t-label ml-2">{num(g.count)}</span></h3>
-          <p class="t-label mb-3">{g.blurb}</p>
+          <p class="t-note mb-3">{g.blurb}</p>
           <table class="dt">
             <caption class="sr-only">{g.label}: what uses this item</caption>
             <thead><tr><th scope="col">Used by</th><th scope="col">Used in</th><th scope="col" class="num">Amount</th></tr></thead>
@@ -449,7 +449,7 @@ const toc = [
 
   {(d.memberships || []).length ? (
     <Section id="memberships" title="Lists that name this" count={num(d.memberships.length)} dataOnly>
-      <p class="t-label mb-2">The game's EntityConfig lists that name this thing. Being named in one is what makes a thing reachable in the game.</p>
+      <p class="t-note mb-2">The game's EntityConfig lists that name this thing. Being named in one is what makes a thing reachable in the game.</p>
       <table class="dt">
         <caption class="sr-only">EntityConfig lists that name {o.name}</caption>
         <thead><tr><th scope="col">Skill or system</th><th scope="col">List</th><th scope="col" class="num">Priority</th><th scope="col">Found at</th></tr></thead>
@@ -472,7 +472,7 @@ const toc = [
 
   {(d.unresolved || []).length ? (
     <Section id="unresolved" title="Names that could not be matched" count={num(d.unresolved.length)} dataOnly>
-      <p class="t-label mb-2">Names in this thing's data that could not be matched to exactly one thing. They are listed as found, not guessed.</p>
+      <p class="t-note mb-2">Names in this thing's data that could not be matched to exactly one thing. They are listed as found, not guessed.</p>
       <table class="dt" data-unranked>
         <caption class="sr-only">Names in {o.name} that could not be matched</caption>
         <thead><tr><th scope="col">Value</th><th scope="col">Reason</th><th scope="col">Candidates</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead>

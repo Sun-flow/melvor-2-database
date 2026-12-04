@@ -82,8 +82,8 @@ const chance = (r: { parts: any[]; v: number | null }) => (r.parts.length ? null
   <details class="fold mt-8">
     <summary class="tap">About these figures</summary>
     <div class="body">
-      <p class="t-label">Every chance is the one the item's own page shows for that source. A source is listed once for each place the game's data puts it in.</p>
-      <p class="t-label mt-2">
+      <p class="t-note">Every chance is the one the item's own page shows for that source. A source is listed once for each place the game's data puts it in.</p>
+      <p class="t-note mt-2">
         {category ? <Fragment>The same items as the item category <a href={href(category.path)}>{categoryTitle(category)}</a>.</Fragment> : null}
         <span data-view="data"> A row is here when {g.basis}, and the source belongs to {name}.</span>
       </p>

@@ -29,7 +29,7 @@ const CAP = 60;
     <h1 class="t-title">{title}<span class="head-count">{plural(rows.length, 'item')}</span></h1>
   </div>
   <p class="t-body mt-2">{c.description}</p>
-  <p class="t-label mt-1">
+  <p class="t-note mt-1">
     {c.thing ? <Fragment>Named after the game's <Obj of={c.thing} kind />.{' '}</Fragment> : null}
     {c.skill ? <Fragment>Skill: <Skill id={c.skill} name={c.skill_name} />.{' '}</Fragment> : null}
     The grouping is the explorer's.

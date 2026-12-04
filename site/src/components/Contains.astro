@@ -67,7 +67,7 @@ const textOf = (l: any, r: any) => [r.name, l.showKind ? typeLabel(r.type) : '',
       <p class="t-label mb-2">By skill: {l.by_skill.map((s: any, i: number) => <Fragment>{i ? ', ' : ''}<Skill id={s.entity} name={s.name} /> {num(s.count)}</Fragment>)}</p>
     ) : null}
     {l.note ? <p class="mb-2">{l.note}</p> : null}
-    {l.total > l.rows.length ? <p class="t-label mb-2">The first {num(l.rows.length)} are listed; {num(l.total - l.rows.length)} are left out.</p> : null}
+    {l.total > l.rows.length ? <p class="t-note mb-2">The first {num(l.rows.length)} are listed; {num(l.total - l.rows.length)} are left out.</p> : null}
     {l.paths.length ? (
     <p class="t-label mb-2" data-view="data">
       {l.direction === 'out' ? 'Named by this thing' : 'Each names this thing'}{l.rel ? <Fragment> as <code>{l.rel}</code></Fragment> : null} at <code class="break-all">{l.paths.join(', ')}</code>

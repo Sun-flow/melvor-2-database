@@ -18,14 +18,14 @@ const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count:
 <Layout title="Item categories" current="categories" toc={toc}>
   <h1 class="t-title">Item categories<span class="head-count">{num(data.categories.length)}</span></h1>
   <p class="mt-2">Groups of items, such as Torso, Wand, Dragon Gear or Seeds. An item can be in several. Pick one to see what it is and every item in it.</p>
-  <p class="t-label mt-1">{data.note}</p>
+  <p class="t-note mt-1">{data.note}</p>
 
   {families.map((f) => {
     // A Boosts category is named after its skill, so a Skill column would repeat the name.
     const withSkill = f.key !== 'boosts' && f.rows.some((c) => c.skill_name);
     return (
       <Section id={'family-' + f.key} title={f.label} count={num(f.rows.length)}>
-        <p class="t-label mb-2">{f.blurb}</p>
+        <p class="t-note mb-2">{f.blurb}</p>
         <div data-tools={String(CAP)}>
           {f.rows.length >= FILTER_FROM ? (
             <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>

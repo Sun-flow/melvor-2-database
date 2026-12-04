@@ -20,11 +20,11 @@ const noun = (family: string) => (family === 'monster' ? 'Monsters' : 'Items');
 <Layout title="Compare" current="compare" toc={toc}>
   <h1 class="t-title">Compare<span class="head-count">{num(data.groups.length)}</span></h1>
   <p class="mt-2">Tables that put equipment, monsters, food or the items found in, used in or boosting a skill side by side, one column per figure. Pick one to sort its rows by any stat.</p>
-  <p class="t-label mt-1">{data.note} Figures the game works out in its code, such as accuracy, max hit and chance to hit, are not in its data and are not shown.</p>
+  <p class="t-note mt-1">{data.note} Figures the game works out in its code, such as accuracy, max hit and chance to hit, are not in its data and are not shown.</p>
 
   {families.map((f) => (
     <Section id={'family-' + f.key} title={f.label} count={num(f.rows.length)}>
-      <p class="t-label mb-2">{f.blurb}</p>
+      <p class="t-note mb-2">{f.blurb}</p>
       <table class="dt" data-unranked>
         <caption class="sr-only">{f.label}</caption>
         <thead>

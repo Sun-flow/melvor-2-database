@@ -39,7 +39,7 @@ const SHOWN_USERS = 3;
   {hasStats ? (
     <Section id="stats" title="Stats">
       <StatBlock block={combat.stats} about={o.name} />
-      <p class="t-label mt-2">
+      <p class="t-note mt-2">
         {d.monster
           ? "These are the figures in the game's data. The game's monster screen also shows ratings, max hit and chance to hit, which it computes from these and the levels; those formulas are not in the data."
           : "As written in the game's data. A stat the data leaves out is shown as 0."}
@@ -83,7 +83,7 @@ const SHOWN_USERS = 3;
           <Effects effects={t.effects} cards />
         </div>
       ))}
-      <p class="t-label mt-2">Trigger names are the game's data names in plain words. In brackets: the character the data gives it, player or enemy.</p>
+      <p class="t-note mt-2">Trigger names are the game's data names in plain words. In brackets: the character the data gives it, player or enemy.</p>
     </Section>
   ) : null}
 
@@ -108,7 +108,7 @@ const SHOWN_USERS = 3;
 
   {appliedBy.length ? (
     <Section id="applied-by" title="Applied by" count={plural(appliedCount, 'source')}>
-      <p class="t-label">Everything in the game's data that applies this effect, with the trigger and chance the data gives.</p>
+      <p class="t-note">Everything in the game's data that applies this effect, with the trigger and chance the data gives.</p>
       {appliedBy.map((g: any) => (
         <div class="mt-6" data-tools>
           <h3 class="t-key">{typeLabel(g.type)}<span class="t-label ml-2">{num(g.rows.length)}</span></h3>

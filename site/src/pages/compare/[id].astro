@@ -51,7 +51,7 @@ const toc = sections ? sections.map((s) => ({ id: 'kind-' + s.key, label: s.shor
   ) : (
     <Fragment>
       <p class="t-body mt-2">{g.description} Sort by any figure, or pick the columns to show.</p>
-      <p class="t-label mt-1">
+      <p class="t-note mt-1">
         {g.note ?? compareData().note}
         {g.thing ? <Fragment>{' '}Named after the game's <Obj of={g.thing} kind />.</Fragment> : null}
         {g.skill ? <Fragment>{' '}Skill: <Skill id={g.skill} name={g.skill_name} />.</Fragment> : null}
@@ -66,9 +66,9 @@ const toc = sections ? sections.map((s) => ({ id: 'kind-' + s.key, label: s.shor
     <details class="fold mt-8">
       <summary class="tap">About these figures</summary>
       <div class="body">
-        {g.note ? <p class="t-label mb-2">{g.note}</p> : null}
-        {g.kind_note ? <p class="t-label mb-2">{g.kind_note}</p> : null}
-        <p class="t-label">
+        {g.note ? <p class="t-note mb-2">{g.note}</p> : null}
+        {g.kind_note ? <p class="t-note mb-2">{g.kind_note}</p> : null}
+        <p class="t-note">
           {category ? <Fragment>The same items as the item category <a href={href(category.path)}>{categoryTitle(category)}</a>.</Fragment> : null}
           {g.thing ? <Fragment>{' '}Named after the game's <Obj of={g.thing} kind />.</Fragment> : null}
           <span data-view="data"> A row is here when {g.basis}.</span>

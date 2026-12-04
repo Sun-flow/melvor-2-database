@@ -110,6 +110,9 @@
   .t-title { font-size: 1.6rem; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; color: var(--heading); }
   .t-section { font-size: 1.3rem; line-height: 1.25; font-weight: 500; letter-spacing: -0.015em; color: var(--heading); }
   .t-label { font-size: 0.8125rem; line-height: 1.4; font-weight: 400; color: var(--muted); }
+  /* A short sentence under a heading or a table: muted like a label, in the proportional face of
+     running text (labels and figures stay monospace). */
+  .t-note { font-family: var(--face-prose); font-size: 0.875rem; line-height: 1.5; font-weight: 400; color: var(--muted); }
   .t-key { font-size: 1rem; line-height: 1.3; font-weight: 600; color: var(--heading); font-variant-numeric: tabular-nums; }
   .t-body { font-family: var(--face-prose); font-size: var(--size-prose); line-height: 1.55; }
   @media (min-width: 48rem) {
@@ -401,6 +404,8 @@
   .req-chip-pic { width: 1.125rem; height: 1.125rem; }
   .req-chip-figure { flex: none; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
   .req-chip-plain { color: var(--body); }
+  .req-chip-word { flex: none; color: var(--muted); }
+  .req-none { color: var(--muted); }
   .req-via { display: inline-flex; flex: none; align-items: center; padding-right: 0.4rem; margin-right: 0.1rem; border-right: 1px solid var(--edge); }
   .req-words { display: inline; }
 
