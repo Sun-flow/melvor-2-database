@@ -3,13 +3,13 @@ import json
 import os
 import unittest
 
-from m2db import reqs, reverse, server, tags
+from m2db import goals, reqs, reverse, server, tags
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "data", "melvor2.db")
 
-# Statistics the game's requirements count that have no verb in vocab. Each is drawn as its text.
-WITHOUT_VERB = set()
+# Statistics the game's requirements and goals count that have no verb in vocab. Each is drawn as its text.
+WITHOUT_VERB = set(tags.STATISTICS_WITHOUT_VERB)
 
 
 @unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
@@ -79,7 +79,7 @@ class RequirementReaderTest(unittest.TestCase):
                 self.assertTrue(d["lead"], r["rel"])
             for chip in d["chips"]:
                 self.assertIn(chip, ("target", "constellation"), r["rel"])
-        others = server.q("SELECT rel FROM relations WHERE family<>'requirement' AND display IS NOT NULL")
+        others = server.q("SELECT rel FROM relations WHERE family NOT IN ('requirement', 'goal', 'guild') AND display IS NOT NULL")
         self.assertEqual(others, [])
 
     def test_every_statistic_has_a_verb_or_is_listed(self):
@@ -91,7 +91,7 @@ class RequirementReaderTest(unittest.TestCase):
     def test_the_catalogue_holds_every_relation(self):
         cat = reqs.catalogue()
         self.assertEqual(len(cat["relations"]), server.q1("SELECT count(*) AS n FROM relations")["n"])
-        self.assertEqual({k["key"] for k in cat["detail_keys"]}, set(tags.DETAIL_KEYS))
+        self.assertEqual({k["key"] for k in cat["detail_keys"]}, set(tags.DETAIL_KEYS) | set(goals.DETAIL_KEYS))
         self.assertTrue(all(v["origin"] == "explorer" for v in cat["vocab"]))
 
 

@@ -35,6 +35,27 @@ COUNTS = {
     "parent.book": 48, "element": 487, "equipment_slot": 741, "weapon_type": 218, "also_fills": 130,
     "fits_in_slot": 481, "slot_type": 190, "ammo_type": 50, "uses_ammo": 71, "located_in": 307,
     "heist_bonus_of": 12, "constellation": 48, "in_category": 5360, "level_cap": 5,
+    # Quest and Mastery Guild goals (m2db.goals)
+    "goal.kill": 534, "goal.gain_item": 122, "goal.cut": 50, "goal.mine": 77, "goal.make": 175, "goal.burn": 45,
+    "goal.trap": 67, "goal.pickpocket": 4, "goal.clear": 1, "goal.complete_course": 3, "goal_while.technique": 28,
+    "goal.observe": 3, "goal.plant": 3, "goal_while.major_nodes": 49, "goal_while.statistic": 640,
+    "goal.tree_damage": 6, "goal_while.level": 150, "goal.instant_cut": 6, "goal.gain_item_value": 72,
+    "goal.early_break": 6, "goal.fish": 69, "goal.harvest": 51, "goal.preserve": 51, "goal.skip_step": 6,
+    "goal_while.pet_unlocked": 27, "goal.cook": 125, "goal_trigger.same_animal": 108, "goal.pet_animal": 6,
+    "goal_while.animals_at_level": 6, "goal_while.rare_species": 5, "goal_while.collectables": 4,
+    "goal_while.species": 2, "goal.trap_in": 35, "goal.pickpocket_type": 74, "goal_trigger.toolbelt": 4,
+    "goal.brew": 168, "goal.complete_step": 86, "goal_while.technique_count": 5, "goal_while.shortcuts": 5,
+    "goal_while.minor_nodes": 48, "goal.kill_in_time": 33, "goal_trigger.equipped": 140, "goal.damage_dealt": 182,
+    "goal.big_hits": 34, "goal.apply_effect": 10, "goal.evade": 71, "goal.ward_negated": 9,
+    "goal.hitpoints_stolen": 15, "goal.effect_damage": 15, "goal.auto_eat_healing": 17, "goal.spend": 51,
+    "goal_condition.combat_level": 811, "goal_condition.combat_style": 490, "goal_condition.stance": 218,
+    "goal_condition.armour": 16, "goal_condition.ward": 9, "goal_condition.slayer_task": 54,
+    "goal_condition.prayer_cost": 40,
+    # The Mastery Guild (m2db.guild)
+    "points_required": 175, "base_points": 6, "follows_task": 1520, "guild_skill": 3367,
+    # Combat stats, experience and time
+    "stat": 9459, "power_rating": 416, "protection_rating": 526, "number_format": 26,
+    "enemy_level": 1152, "heals": 57, "experience": 1453, "interval": 2178,
 }
 
 
@@ -69,11 +90,16 @@ class TagsTest(unittest.TestCase):
             self.assertIn(r["origin"], ("game", "explorer"), r["rel"])
             self.assertTrue(r["label"] and r["reverse_label"] and r["basis"] and r["family"], r["rel"])
             self.assertIn(r["target_kind"], ("thing", "entity", "text", "thing+entity", "none"), r["rel"])
-        self.assertEqual({r for r, x in rels.items() if x["origin"] == "explorer"}, {"boosts", "in_category"})
+        self.assertEqual({r for r, x in rels.items() if x["origin"] == "explorer"}, {"boosts", "in_category", "guild_skill"})
 
     def test_each_row_sets_the_target_its_relation_names(self):
-        for r in server.q("SELECT rel, target_kind FROM relations"):
+        # A goal names a thing only where its data does (any monster, a total): its target_uid may be NULL.
+        for r in server.q("SELECT rel, target_kind, family FROM relations"):
             kind = r["target_kind"]
+            if r["family"] == "goal":
+                bad = server.q1("SELECT count(*) AS n FROM tags WHERE rel=? AND target_text IS NOT NULL", r["rel"])["n"]
+                self.assertEqual(bad, 0, r["rel"])
+                continue
             if kind == "none":
                 bad = server.q1("""SELECT count(*) AS n FROM tags WHERE rel=? AND (value IS NULL OR target_uid IS NOT NULL
                                    OR target_entity IS NOT NULL OR target_text IS NOT NULL)""", r["rel"])["n"]
