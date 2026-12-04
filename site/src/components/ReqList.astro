@@ -1,29 +1,32 @@
 ---
-// Requirements (reqs.of) as pills in one group. "And" between them is left unsaid. Requirements
-// joined by "or" that are of the same kind share one pill ([ equip : A or B ]); an "or" between two
-// of different kinds is written between their pills, and before the first when its partner is not
-// in this group (a table that shows only some of a thing's conditions). A requirement the same as an
-// earlier one, field by field, is shown once. Used wherever a page lists requirements, and inside
-// ReqBlocks.
+// Requirements or goals as pills in one group, arranged from the data alone (lib/req-shape.ts
+// arrange): each "or" run made whole from its partners, alternatives of one group_key in one pill,
+// "or" written between the pills of one run, "and" left unsaid. A requirement worded as an earlier
+// one is shown once. `lines` are requirement rows (each with `req` and, in a run, `or_group`);
+// `reqs` bare requirements, with `group` the or_group of a block that is one run. Data view lists
+// where each requirement is read from, and says where the data flags "or" with no partner.
+// Used wherever a page lists requirements, and inside ReqBlocks.
 import Req from './Req.astro';
-import { leadKey, type Thing } from '../lib/req-shape';
+import { arrange, asReq, groupingBasis, WORDS, type Thing } from '../lib/req-shape';
 
-interface Props { reqs: any[]; via?: Thing | null; mode?: 'unlock' | 'shown' }
-const { reqs: all, via, mode } = Astro.props;
-const keyOf = (r: any) => JSON.stringify([r.type, r.entity, r.level, r.target?.uid ?? null, r.value, r.step ?? null, r.count ?? null]);
-const seen = new Set<string>();
-const reqs = all.filter((r) => { const k = keyOf(r); if (seen.has(k)) return false; seen.add(k); return true; });
-// Runs of alternatives: a requirement joins the run before it when it is that run's "or" and of its kind.
-const runs: any[][] = [];
-for (const r of reqs) {
-  const last = runs[runs.length - 1];
-  const lead = leadKey(r);
-  if (last && r.is_or && lead && leadKey(last[0]) === lead) last.push(r);
-  else runs.push([r]);
-}
+interface Props { lines?: any[]; reqs?: any[]; group?: any; via?: Thing | null }
+const { lines = [], reqs = [], group, via } = Astro.props;
+const entries = arrange([...lines, ...reqs].map((x) => asReq(x, group)));
+const where = (r: any) => [r.field, r.json_path].filter(Boolean).join(' ');
+const startsRun = (r: any) => r.or_group?.grouping === 'not_stated' && r.or_group.members?.[0] === r.tag_id;
 ---
-{runs.length ? (
+{entries.length ? (
   <span class="req-list">
-    {runs.map((run) => <Fragment>{run[0].is_or ? <span class="req-or">or</span> : null}<Req req={run[0]} alts={run} via={via} mode={mode} /></Fragment>)}
+    {entries.map((e) => (
+      <span class="req-item">
+        {e.or ? <span class="req-or">{WORDS.or}</span> : null}
+        <Req reqs={e.reqs} via={via} />
+        <span class="req-source t-label" data-view="data">
+          {[...e.reqs, ...e.same].map((r) => <code>{where(r) || r.rel}</code>)}
+          {e.flagged ? <span><span class="flag">{WORDS.or}</span> {groupingBasis('no_partner')}</span> : null}
+          {startsRun(e.reqs[0]) ? <span>{WORDS.or}: {groupingBasis('not_stated')}</span> : null}
+        </span>
+      </span>
+    ))}
   </span>
 ) : null}

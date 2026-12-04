@@ -1,0 +1,15 @@
+---
+// The note under a table of level bars: the cap each bar runs to, and where that figure comes from
+// (relations.json origins; Data view adds the fact's basis). Nothing when no bar is drawn.
+import { num } from '../lib/format';
+import { ORIGINS, type Cap } from '../lib/req-shape';
+
+interface Props { caps: (Cap | null | undefined)[] }
+const caps = Astro.props.caps.filter((c, i, all): c is Cap => !!c && all.findIndex((x) => x?.value === c.value && x?.origin === c.origin) === i);
+---
+{caps.map((c) => (
+  <p class="t-label mt-1">
+    Each level's bar runs from 0 to the level cap, {num(c.value)}: {ORIGINS[c.origin] ?? c.origin}.
+    {c.basis ? <span data-view="data"> {c.basis}</span> : null}
+  </p>
+))}

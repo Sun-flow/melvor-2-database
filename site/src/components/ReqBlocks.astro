@@ -1,42 +1,26 @@
 ---
-// Unlock criteria as pills, from their blocks (m2db/server.py unlock_criteria): one line per block,
-// except that consecutive display conditions share a line.
-// The thing's own conditions, conditions through a parent (its picture in each pill's lead), a
-// one-time payment, and when the thing is shown.
+// Unlock criteria as pills, one line per block (m2db/server.py unlock_criteria): the thing's own
+// conditions, conditions through a parent (its picture in each pill's lead), a one-time payment,
+// and each run of conditions for the thing to be shown, with its or_group. A block with no pill
+// (no requirement, quest content) shows its words.
 import ReqList from './ReqList.astro';
-import ReqIcon from './ReqIcon.astro';
-import ReqChip from './ReqChip.astro';
-import { num } from '../lib/format';
+import Req from './Req.astro';
+import { qtyRange } from '../lib/format';
+import { iconWord, type Drawing } from '../lib/req-shape';
 
 interface Props { blocks: any[] }
 const { blocks } = Astro.props;
-// Display conditions come one per block and their "or" joins them to each other: consecutive ones
-// are one line, so alternatives of a kind share a pill ([ shown : quest  Step 1 or Step 2 ]).
-const isShown = (b: any) => b.kind === 'shown' || b.kind === 'shown_after';
-const lines: any[] = [];
-for (const b of blocks) {
-  const last = lines[lines.length - 1];
-  if (isShown(b) && last && isShown(last)) last.reqs = [...last.reqs, ...b.reqs];
-  else lines.push(isShown(b) ? { ...b, reqs: b.reqs.map((r: any) => ({ ...r, is_or: false })) } : b);
-}
-const amount = (c: any) => num(c.qty_min) + (c.qty_max != null && c.qty_max !== c.qty_min ? ' to ' + num(c.qty_max) : '');
+const payment = (b: any): Drawing => ({ shape: 'pill', lead: { icon: 'pay', said: iconWord('pay') },
+  chips: [{ thing: b.cost.currency, figure: qtyRange(b.cost.qty_min, b.cost.qty_max) }] });
 ---
 <ul class="plain criteria">
-  {lines.map((b) => (
+  {blocks.map((b) => (
     <li>
       {b.kind === 'own' ? <ReqList reqs={b.reqs} />
         : b.kind === 'via' ? <ReqList reqs={b.reqs} via={b.via} />
-        : isShown(b) ? <ReqList reqs={b.reqs} mode="shown" />
-        : b.kind === 'pay' ? (
-          <span class="req-pill">
-            <span class="req-lead" aria-hidden="true"><ReqIcon name="pay" /></span>
-            <span class="req-body"><ReqChip thing={b.cost.currency} figure={amount(b.cost)} /></span>
-            <span class="sr-only">Pay {amount(b.cost)} {b.cost.currency.name} once to unlock</span>
-          </span>
-        )
-        : b.kind === 'quest_content' ? <span class="t-label">Everything in it is quest content</span>
-        : b.kind === 'none' ? <Fragment><span class="t-label" aria-hidden="true">—</span><span class="sr-only">No requirement</span></Fragment>
-        : null}
+        : b.kind === 'shown' || b.kind === 'shown_after' ? <ReqList reqs={b.reqs} group={b.or_group} />
+        : b.kind === 'pay' ? <Req drawing={payment(b)} />
+        : <span class="req-words">{b.text}</span>}
     </li>
   ))}
 </ul>

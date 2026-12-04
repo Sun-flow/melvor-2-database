@@ -1,49 +1,50 @@
 ---
-// One requirement (reqs.of from m2db/reqs.py) as a pill, drawn from its fields, never its words.
-// The shape for each kind (lib/req-shape.ts, docs/display-methods.md): a lead (a symbol or an action
-// word, then any picture that qualifies it: the skill, the parent it applies through), then the
-// things it names as chips. `alts` are alternatives of the same kind, one "or" another, drawn in
-// one pill: [ equip : A or B ]. A kind with no drawing yet shows its words.
-// `mode: "shown"` is a condition for the thing to be shown rather than unlocked.
+// One pill (docs/display-methods.md), drawn from data alone. `reqs` are one requirement or goal, or
+// alternatives of one kind (one group_key), each drawn as its relation's `display` says
+// (lib/req-shape.ts); `drawing` is a pill drawn from other data (a one-time payment). It draws the
+// lead, the chips and the labels; the list around it (ReqList) writes "or" and the Data view lines.
+// A screen reader hears the lead's word (a symbol's word is sr-only), then the chips' names.
+// `via` is the parent a condition comes through: its picture joins the lead.
 import Pic from './Pic.astro';
 import ReqIcon from './ReqIcon.astro';
 import ReqChip from './ReqChip.astro';
 import LevelPill from './LevelPill.astro';
 import { imageOf, skillImage } from '../lib/data';
-import { alternativeChips, isLevel, shapeOf, type Thing } from '../lib/req-shape';
+import { alternatives, drawingOf, WORDS, type Chip, type Drawing, type Lead, type Thing } from '../lib/req-shape';
 
-interface Props { req: any; alts?: any[]; via?: Thing | null; mode?: 'unlock' | 'shown' }
-const { req: r, alts, via, mode = 'unlock' } = Astro.props;
-const all = alts && alts.length > 1 ? alts : [r];
-const said = (via ? 'Through ' + via.name + ': ' : '') + (mode === 'shown' ? 'Shown when: ' : '') + all.map((x) => x.text).join(' or ');
-const shape = shapeOf(r);
-const bodies = shape ? alternativeChips(all.map((x) => shapeOf(x)!)) : [];
-const skillPic = shape?.skill ? skillImage(shape.skill) : null;
+interface Props { reqs?: any[]; drawing?: Drawing; via?: Thing | null }
+const { reqs = [], drawing, via = null } = Astro.props;
+const d: Drawing | null = drawing ?? (reqs.length ? drawingOf(reqs[0]) : null);
+const alt = !drawing && reqs.length > 1 && d?.shape === 'pill' ? alternatives(reqs) : null;
+const lead: Lead | null = alt ? alt.lead : d && d.shape !== 'level' ? d.lead : null;
+const bodies: Chip[][] = alt ? alt.bodies : d?.shape === 'pill' ? [d.chips] : [];
+const leadPic = lead?.entity ? skillImage(lead.entity) : null;
 const viaPic = via?.uid != null ? imageOf(via.uid) : null;
+const viaSaid = via ? WORDS.through + ' ' + via.name : null;
+const leadTitle = [lead?.said, lead?.entityName, viaSaid].filter(Boolean).join(', ') || undefined;
+const rel = reqs[0]?.rel;
 ---
-{isLevel(r) && mode === 'unlock' && all.length === 1 ? (
-  r.type === 'Level'
-    ? <LevelPill entity={r.entity} name={r.entity_name} level={r.level} cap={r.level_cap} via={via} />
-    : <LevelPill thing={r.target} name={r.target.name} level={r.level} cap={r.level_cap} via={via} />
-) : shape ? (
-  <span class="req-pill">
-    <span class="req-lead" aria-hidden="true">
-      {mode === 'shown' ? <ReqIcon name="shown" /> : null}
-      {shape.word ? <span class="req-lead-word">{shape.word}</span> : mode !== 'shown' && shape.icon ? <ReqIcon name={shape.icon as any} /> : null}
-      {skillPic ? <Pic image={skillPic} size={18} class="req-chip-pic" /> : null}
-      {viaPic ? <Pic image={viaPic} size={18} class="req-chip-pic" /> : null}
-    </span>
+{!d ? null : d.shape === 'level' ? (
+  <LevelPill entity={d.entity} thing={d.thing} name={d.name} level={d.level} cap={d.cap?.value} via={via} />
+) : !lead && !via && d.shape === 'words' ? (
+  <span class="req-words" data-req-type={rel}>{d.text}</span>
+) : (
+  <span class="req-pill" data-rel={rel}>
+    {lead || via ? (
+      <span class="req-lead" title={leadTitle}>
+        {lead?.icon ? <Fragment><ReqIcon name={lead.icon} /><span class="sr-only">{lead.said}</span></Fragment> : null}
+        {lead?.word ? <span class="req-lead-word">{lead.word}</span> : null}
+        {leadPic ? <Fragment><Pic image={leadPic} size={18} class="req-chip-pic" /><span class="sr-only">{lead!.entityName}</span></Fragment> : null}
+        {via ? <Fragment>{viaPic ? <Pic image={viaPic} size={18} class="req-chip-pic" /> : null}<span class="sr-only">{viaSaid}</span></Fragment> : null}
+      </span>
+    ) : null}
     <span class="req-body">
-      {bodies.map((b, i) => (
+      {d.shape === 'words' ? <span class="req-text" data-req-type={rel}>{d.text}</span> : bodies.map((chips, i) => (
         <Fragment>
-          {i ? <span class="req-alt-or">or</span> : null}
-          {b.chips.map((c) => <ReqChip thing={c.thing} figure={c.figure} />)}
-          {b.label ? <span class="req-chip req-chip-plain">{b.label}</span> : null}
+          {i ? <span class="req-alt-or">{WORDS.or}</span> : null}
+          {chips.map((c) => c.thing ? <ReqChip thing={c.thing} figure={c.figure} /> : <span class="req-chip req-chip-plain">{c.plain}</span>)}
         </Fragment>
       ))}
     </span>
-    <span class="sr-only">{said}</span>
   </span>
-) : (
-  <span class="req-words" data-req-type={r.type}>{via ? <Fragment>Through <ReqChip thing={via} />: </Fragment> : null}{mode === 'shown' ? 'Shown when: ' : ''}{r.text}</span>
 )}
