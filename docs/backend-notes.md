@@ -39,7 +39,11 @@ has a drawing.
 - **An "or" whose partner a table leaves out**: acquisition rows (`other_requirements` leave out the
   source's own skill level), Unlocks (only rows naming this thing) and some area lists show a
   requirement flagged "or" without the requirement it is an alternative to. Export the whole "or"
-  group, or the partner, with such a row.
+  group, or the partner, with such a row. Seen by players (Unlocks shows in Player view): about 19
+  Unlocks rows (e.g. `item/refined-meteorite-air-sceptre`: Star Blast shows only this sceptre, not
+  the Meteorite Air Sceptre it is an alternative to), about 42 acquisition rows and a few area
+  lists. Until then the site writes the lone "or" before the pill. The owner chose to leave this to
+  the backend on 4 December 2026.
 - **Grouping of "and" and "or"** in one requirement list: rows carry only `is_or` (joined to the
   previous row by "or"). A list flagged and, and, or (e.g. `magic-spell/star-blast`: Magic 75, one
   sceptre, the other sceptre) does not say whether the "or" binds the last two or all three. If the
