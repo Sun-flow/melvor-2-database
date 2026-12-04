@@ -203,11 +203,7 @@ class BoostsDefinitionTest(unittest.TestCase):
         # Hide one boosts tag: the item leaves the skill table, the category and the comparison.
         first = server.q1("SELECT id, uid, target_entity FROM tags WHERE rel='boosts' AND target_entity='MelvorBase:Herblore' ORDER BY id")
 
-        def without(sql, *args):   # server.q, less the hidden tag
-            if "FROM tags" not in sql:
-                return server.q(sql, *args)
-            rows = server.q(sql.replace("SELECT uid,", "SELECT id, uid,", 1), *args)
-            return [r for r in rows if r["id"] != first["id"]]
+        without = hiding(first["id"])   # server.q, less the hidden tag
 
         table = tables.item_boosts(without, server.summary, server.entity_name, lambda uid: None)["MelvorBase:Herblore"]
         self.assertNotIn(first["uid"], [r["thing"]["uid"] for r in table["rows"]])
@@ -225,8 +221,8 @@ def hiding(tag_id):
     def q(sql, *args):
         if "FROM tags" not in sql:
             return server.q(sql, *args)
-        rows = server.q(sql.replace("SELECT uid,", "SELECT id, uid,", 1), *args)
-        return [r for r in rows if r["id"] != tag_id]
+        rows = server.q(sql.replace("SELECT ", "SELECT id AS hidden_id, ", 1), *args)
+        return [{k: v for k, v in r.items() if k != "hidden_id"} for r in rows if r["hidden_id"] != tag_id]
     return q
 
 
