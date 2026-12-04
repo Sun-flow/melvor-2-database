@@ -3,7 +3,7 @@
 // The component calls itself for each ingredient that the export expanded.
 import Obj from './Obj.astro';
 import Skill from './Skill.astro';
-import Rich from './Rich.astro';
+import ReqList from './ReqList.astro';
 import { labels } from '../lib/data';
 import { chanceText, num, plural, qtyRange } from '../lib/format';
 
@@ -25,7 +25,7 @@ const onPath = (item: any, n: any) => n.cycle || (item && ancestors.includes(ite
         <code class="t-label break-all"> {src.json_path}</code>
       </div>
       {(src.requirements || []).length ? (
-        <div class="line"><span>Requires</span><span>{src.requirements.map((r: any, i: number) => <Fragment>{i ? (r.is_or ? ' or ' : ', ') : ''}<Rich parts={r.parts} text={r.text} /></Fragment>)}</span></div>
+        <div class="line"><span>Requires</span><span><ReqList lines={src.requirements} /></span></div>
       ) : null}
       {(src.locations || []).length ? (
         <div class="line"><span>Found in</span><span>{src.locations.map((l: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={l} kind /></Fragment>)}</span></div>

@@ -8,6 +8,7 @@
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import Rich from './Rich.astro';
+import ReqList from './ReqList.astro';
 import { num } from '../lib/format';
 import type { SkillingPart } from '../lib/skilling';
 
@@ -333,7 +334,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
                   <td class="lead" data-label="Node"><Obj of={r.node} icon /><code class="t-label break-all" data-view="data"> {r.json_path}</code></td>
                   <td data-label="Type">{r.list}</td>
                   <td data-label="Requirements" class:list={[!r.requirements.length && 'blank']}>
-                    <ul class="plain">{r.requirements.map((x: any) => <li>{x.is_or ? 'or ' : ''}<Rich parts={x.parts} text={x.text} /></li>)}</ul>
+                    <div class="req-stack"><ReqList lines={r.requirements} /></div>
                   </td>
                   <td data-label="Bonuses" class:list={[!r.bonuses.length && 'blank']}>
                     <ul class="plain">{r.bonuses.map((b: any) => <li><Rich parts={b.parts} text={b.text} /></li>)}</ul>
