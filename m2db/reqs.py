@@ -373,11 +373,18 @@ def catalogue():
         r["display"] = json.loads(r["display"]) if r["display"] else None
     return {"relations": rels,
             "vocab": srv.q("SELECT * FROM vocab ORDER BY kind, key"),
+            "statistics_without_verb": [{"key": k, "basis": v} for k, v in sorted(_no_verb().items())],
             "facts": srv.q("SELECT * FROM facts ORDER BY key, subject"),
             "detail_keys": [{"key": k, "basis": v} for k, v in _detail_keys().items()],
             "groupings": [{"key": k, "basis": v} for k, v in GROUPINGS.items()]}
 
 
-def _detail_keys():
+def _no_verb():
     from . import tags
-    return tags.DETAIL_KEYS
+    return tags.STATISTICS_WITHOUT_VERB
+
+
+def _detail_keys():
+    """The tag_details keys of requirement tags (m2db.tags) and of goal tags (m2db.goals)."""
+    from . import goals, tags
+    return {**tags.DETAIL_KEYS, **{k: v for k, v in goals.DETAIL_KEYS.items() if k not in tags.DETAIL_KEYS}}

@@ -223,6 +223,22 @@ STATISTIC_VERBS = {
     "MelvorBase:HuntingAnimalSpeciesTrapped": "trap", "MelvorBase:HuntingAnimalTrapped": "trap",
     "MelvorBase:AgilityCourseCompleted": "complete", "MelvorBase:BankCurrencyFromSale": "sell for",
     "MelvorBase:FarmingRecipeHarvested": "harvest",
+    # Counted only by Mastery Guild goals. Each verb follows what the goals' items are: bows,
+    # javelins and runes are made; crops harvested; bones, blessed logs and ashes from combat looted;
+    # eggs, wool and hides from animals collected; Agility marks and tokens earned; charcoal, ash,
+    # soot and cinder come from burning, so "burn for", read as "sell for" is.
+    "MelvorBase:FletchingItemGained": "make", "MelvorBase:RunecraftingItemGained": "make",
+    "MelvorBase:FarmingItemGained": "harvest", "MelvorBase:CombatItemGained": "loot",
+    "MelvorBase:RanchingItemGained": "collect", "MelvorBase:AgilityItemGained": "earn",
+    "MelvorBase:FiremakingItemGained": "burn for",
+}
+# Statistics with no verb: their goals name no thing (a total) or count what the data does not
+# explain, so their pill falls back to the sentence (DISPLAY "statistic" needs a target and a verb).
+STATISTICS_WITHOUT_VERB = {
+    "MelvorBase:AstrologyTotalMajorNodesUnlocked": "a total with no target: no thing for a chip",
+    "MelvorBase:AstrologyTotalMinorNodesUnlocked": "a total with no target: no thing for a chip",
+    "MelvorBase:RanchingAnimalTimeSpentAliveStatistic": "time an animal has spent alive: the data gives no unit "
+                                                        "for its Value and it is not an action",
 }
 VERB_BASIS = ("the explorer's instruction for the statistic, the action word that leads its requirement pill "
               "(docs/display-methods.md, Counted statistic)")
