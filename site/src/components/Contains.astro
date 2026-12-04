@@ -6,13 +6,19 @@
 // element's imbuements) shows those rows of that table, so its figures match the skill page's.
 // A list may carry a note (a quest step's journal text) and its own heading for the Requirements
 // column (requires_label).
+// The overhaul build draws the levels as level pills and the requirements as requirement pills
+// (docs/display-methods.md), from their data fields; a row whose requirements are only words
+// (a quest's unlock criteria) keeps its words.
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import Skill from './Skill.astro';
 import Rich from './Rich.astro';
 import GroupTable from './GroupTable.astro';
-import { readJson, typeLabel } from '../lib/data';
+import LevelPill from './LevelPill.astro';
+import ReqList from './ReqList.astro';
+import { readJson, skillOf, typeLabel } from '../lib/data';
 import { num } from '../lib/format';
+import { overhaul } from '../lib/design';
 
 interface Props { lists: any[]; prefix: string; name: string; uid?: number }
 const { lists, prefix, name, uid } = Astro.props;
@@ -114,12 +120,23 @@ const textOf = (l: any, r: any) => [r.name, l.showKind ? typeLabel(r.type) : '',
               {l.showSkill ? <td data-label="Skill" class:list={[!r.entity && 'blank']}>{r.entity ? <Skill id={r.entity} name={r.entity_name} /> : null}</td> : null}
               {l.showLevel ? (
                 <td data-label="Level" class:list={[!r.needs.length && 'blank']}>
-                  {r.needs.map((n: any, i: number) => <Fragment>{i ? ', ' : ''}<Skill id={n.entity} name={n.name} />{' ' + num(n.level)}</Fragment>)}
+                  {overhaul ? (
+                    r.needs.length ? (
+                      <div class="req-stack"><span class="req-list">
+                        {r.needs.map((n: any) => <LevelPill entity={n.entity} name={n.name} level={n.level} cap={skillOf(n.entity)?.level_cap} />)}
+                      </span></div>
+                    ) : null
+                  ) : r.needs.map((n: any, i: number) => <Fragment>{i ? ', ' : ''}<Skill id={n.entity} name={n.name} />{' ' + num(n.level)}</Fragment>)}
                 </td>
               ) : null}
               {l.showReq ? (
                 <td data-label={l.requires_label || 'Requirements'} class:list={[!r.requires.length && 'blank']}>
-                  {r.requires.length ? (
+                  {r.requires.length && overhaul && r.requires.every((x: any) => x.req) ? (
+                    <div class="req-stack">
+                      <ReqList reqs={r.requires.map((x: any) => x.req)} />
+                      {r.requires_more ? <p class="t-label">and {num(r.requires_more)} more</p> : null}
+                    </div>
+                  ) : r.requires.length ? (
                     <ul class="plain">
                       {r.requires.map((x: any) => <li>{x.is_or ? 'or ' : ''}<Rich parts={x.parts} text={x.text} /></li>)}
                       {r.requires_more ? <li class="t-label">and {num(r.requires_more)} more</li> : null}

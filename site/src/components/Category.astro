@@ -1,13 +1,18 @@
 ---
 // One acquisition category (Recipes, Combat, Shop...) as a table. The category's own column
 // list, from m2db/labels.py, decides which cells appear.
+// The overhaul build draws the source's skill level as a level pill and its other requirements
+// as requirement pills (docs/display-methods.md), from their data fields.
 import Obj from './Obj.astro';
 import Skill from './Skill.astro';
 import Rich from './Rich.astro';
 import Chance from './Chance.astro';
 import HowToGet from './HowToGet.astro';
+import LevelPill from './LevelPill.astro';
+import ReqList from './ReqList.astro';
 import { num, qtyRange, secs } from '../lib/format';
-import { typeLabel } from '../lib/data';
+import { skillOf, typeLabel } from '../lib/data';
+import { overhaul } from '../lib/design';
 
 interface Props { group: any; rootUid: number; nested?: boolean }
 const { group, rootUid, nested = false } = Astro.props;
@@ -116,7 +121,9 @@ const hasChance = columns.some((c) => c.key === 'chance');
                   {o.listed ? null : <span class="flag ml-2">not reachable in the game</span>}
                 </Fragment>
               ) : c.key === 'skill_level' ? (
-                o.skill_entity ? <Fragment><Skill id={o.skill_entity} name={o.skill} />{o.level != null ? ' level ' + num(o.level) : ''}</Fragment> : null
+                overhaul && o.skill_entity && o.level != null
+                  ? <LevelPill entity={o.skill_entity} name={o.skill} level={o.level} cap={skillOf(o.skill_entity)?.level_cap} />
+                : o.skill_entity ? <Fragment><Skill id={o.skill_entity} name={o.skill} />{o.level != null ? ' level ' + num(o.level) : ''}</Fragment> : null
               ) : c.key === 'skill' ? (
                 o.skill_entity ? <Skill id={o.skill_entity} name={o.skill} /> : null
               ) : c.key === 'ingredients' || c.key === 'cost' ? (
@@ -148,7 +155,9 @@ const hasChance = columns.some((c) => c.key === 'chance');
               : c.key === 'limit' ? (
                 o.buy_limit == null ? '' : <Fragment>{num(o.buy_limit)}{o.buy_limit === 0 ? <span class="t-label"> (as written)</span> : null}</Fragment>
               ) : c.key === 'requirements' ? (
-                <ul class="plain">{(o.other_requirements || []).map((r: any) => <li>{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /></li>)}</ul>
+                overhaul && (o.other_requirements || []).every((r: any) => r.req)
+                  ? <div class="req-stack"><ReqList reqs={(o.other_requirements || []).map((r: any) => r.req)} /></div>
+                : <ul class="plain">{(o.other_requirements || []).map((r: any) => <li>{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /></li>)}</ul>
               ) : c.key === 'list' ? (
                 <Fragment>{o.list_name}{o.list_label || o.detail ? <code class="t-label" data-view="data"> {o.list_label || o.detail}</code> : null}</Fragment>
               ) : c.key === 'origin' ? (
