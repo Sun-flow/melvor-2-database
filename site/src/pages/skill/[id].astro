@@ -13,8 +13,10 @@ import Overview from '../../components/Overview.astro';
 import GroupTable from '../../components/GroupTable.astro';
 import BoostsFamily from '../../components/BoostsFamily.astro';
 import ReqBlocks from '../../components/ReqBlocks.astro';
+import ReqList from '../../components/ReqList.astro';
+import LevelPill from '../../components/LevelPill.astro';
 import { overhaul } from '../../lib/design';
-import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skills } from '../../lib/data';
+import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skillOf, skills } from '../../lib/data';
 import { compareOfBoosts } from '../../lib/compare';
 import { num, plural, secs } from '../../lib/format';
 import { skillGuildToc } from '../../lib/guild';
@@ -53,6 +55,9 @@ const groups = GROUPS.map((g) => ({ ...g, rows: here.filter((r) => r.group === g
 const groupHeads = tables.length > 0 || groups.length > 1;
 // The level cap the overhaul's level pills measure against, for the note under the table.
 const levelCap = skills().find((s) => s.level_cap)?.level_cap ?? null;
+// Every global unlock is a level in this skill (m2db/server.py, api_skill_progression); the overhaul
+// draws each as a level pill measured against this skill's level cap.
+const ownCap = skillOf(e.id)?.level_cap ?? null;
 const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
 
 const written: any[] = d.overview?.parts || [];
@@ -83,9 +88,9 @@ const toc = [
         {unlock.map((u: any) => (
           <li class="py-1">
             <Obj of={u.option} kind />:{' '}
-            {u.reqs.length
-              ? u.reqs.map((r: any, i: number) => <Fragment>{i ? (r.is_or ? ' or ' : ', ') : ''}<Rich parts={r.parts} text={r.text} /></Fragment>)
-              : <span class="text-muted">no requirement in the game's data</span>}
+            {!u.reqs.length ? <span class="text-muted">no requirement in the game's data</span>
+              : overhaul ? <ReqList reqs={u.reqs.map((r: any) => r.req)} />
+              : u.reqs.map((r: any, i: number) => <Fragment>{i ? (r.is_or ? ' or ' : ', ') : ''}<Rich parts={r.parts} text={r.text} /></Fragment>)}
           </li>
         ))}
       </ul>
@@ -177,13 +182,14 @@ const toc = [
             {elsewhere.map((r) => (
               <tr data-text={r.object.name.toLowerCase()}>
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
-                <td data-label="Level" class="md:text-right md:tabular-nums">{num(r.level)}</td>
+                <td data-label="Level" class="md:text-right md:tabular-nums">{overhaul ? <LevelPill entity={e.id} name={e.name} level={r.level} cap={ownCap} /> : num(r.level)}</td>
                 <td data-label="Part of" class:list={[!r.belongs && 'blank']}>{r.belongs ? <Skill id={r.belongs} name={r.belongs_name} /> : null}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <button type="button" class="btn tap" data-more data-controls hidden></button>
+        {overhaul && ownCap ? <p class="t-label mt-1">Each level's bar runs from 0 to the level cap, {ownCap}.</p> : null}
       </div>
     </Section>
   ) : null}
