@@ -4,32 +4,20 @@
 // with a pick (Combat's items) gets a "Show only" list; a row may sit in more than one of its choices.
 import Obj from './Obj.astro';
 import Rich from './Rich.astro';
-import Meter from './Meter.astro';
-import LevelPill from './LevelPill.astro';
+import Req from './Req.astro';
 import ReqBlocks from './ReqBlocks.astro';
 import ReqList from './ReqList.astro';
-import { skillOf } from '../lib/data';
+import CapNote from './CapNote.astro';
 import { num } from '../lib/format';
-import { overhaul } from '../lib/design';
+import { capsOf } from '../lib/req-shape';
 
 interface Props { table: any; page?: number }
 const { table: t, page = 60 } = Astro.props;
 const words = (parts: any[]) => parts.map((p) => p.t).join('');
-// The overhaul build draws the levels in the columns the export marks as levels. A level is in the
-// skill that owns the table (m2db/tables.py), so it is a level pill whose bar runs from 0 to that
-// skill's level cap. A table with no owner skill keeps a bar beside each level, measured against
-// the highest in its table. The note under the table says which.
-const levelCols: any[] = overhaul ? t.columns.filter((c: any) => c.kind === 'level') : [];
-const ownerSkill = t.owner && skillOf(t.owner)?.is_skill ? skillOf(t.owner) : null;
-const pillCols = new Set<string>(ownerSkill ? levelCols.map((c: any) => c.key) : []);
-const levelCap: number | null = ownerSkill?.level_cap ?? null;
-const barCols: any[] = !ownerSkill && t.rows.length > 2 ? levelCols : [];
-// The caps the table's level pills run to: the owner skill's, and those of the skill levels in its
-// unlock criteria (each requirement's level_cap). One note names the cap when they agree.
-const criteriaCaps: number[] = overhaul ? t.rows.flatMap((r: any) => Object.values(r.cells).flatMap((c: any) => (c.blocks || [])
-  .flatMap((b: any) => (b.reqs || []).filter((q: any) => q.type === 'Level' && q.level_cap).map((q: any) => q.level_cap)))) : [];
-const caps = [...new Set<number>([...(pillCols.size > 0 && levelCap ? [levelCap] : []), ...criteriaCaps])];
-const barMax = new Map(barCols.map((c: any) => [c.key, Math.max(0, ...t.rows.map((r: any) => r.cells[c.key]?.v ?? 0))]));
+// Every requirement the table draws: a level cell's own requirement (cell.req), the unlock
+// criteria's and the other needs'. The note under the table names the caps their level bars run to.
+const cellReqs = (c: any): any[] => [...(c.req ? [c.req] : []), ...(c.reqs || []), ...(c.blocks || []).flatMap((b: any) => b.reqs || [])];
+const caps = capsOf(t.rows.flatMap((r: any) => Object.values(r.cells).flatMap(cellReqs)));
 const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: any) => (c.lines || []).map(words).concat(c.text || []))].join(' ').toLowerCase();
 ---
 <div data-tools={page}>
@@ -64,12 +52,11 @@ const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: an
             return (
               <td data-label={c.label} class:list={[c.num && 'md:text-right md:tabular-nums', !cell && 'blank']}>
                 {!cell ? null
-                  : cell.v != null && pillCols.has(c.key) ? <LevelPill entity={t.owner} name={t.owner_name} level={cell.v} cap={levelCap} />
-                  : cell.v != null && (barMax.get(c.key) ?? 0) > 0 ? <span class="figure-bar"><Meter share={cell.v / barMax.get(c.key)!} /><span>{num(cell.v)}</span></span>
+                  : cell.req ? <Req reqs={[cell.req]} />
                   : cell.v != null ? num(cell.v)
                   : cell.amounts ? cell.amounts.map((a: any, i: number) => <Fragment>{i ? ', ' : ''}{num(a.quantity)} ×{' '}<Obj of={a.thing} /></Fragment>)
-                  : cell.blocks && overhaul ? <ReqBlocks blocks={cell.blocks} />
-                  : cell.reqs && overhaul ? <span class="req-stack"><ReqList reqs={cell.reqs} /></span>
+                  : cell.blocks ? <ReqBlocks blocks={cell.blocks} />
+                  : cell.reqs ? <span class="req-stack"><ReqList reqs={cell.reqs} /></span>
                   : cell.lines ? <ul class="plain">{cell.lines.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul>
                   : cell.thing ? <Obj of={cell.thing} />
                   : cell.text}
@@ -81,6 +68,5 @@ const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: an
     </tbody>
   </table>
   <button type="button" class="btn tap mt-2" data-more data-controls hidden></button>
-  {barCols.map((c: any) => (barMax.get(c.key) ?? 0) > 0 ? <p class="t-label mt-1">Bars measure {c.label.toLowerCase()} against the highest in this table.</p> : null)}
-  {caps.length === 1 ? <p class="t-label mt-1">Each level's bar runs from 0 to the level cap, {caps[0]}.</p> : null}
+  <CapNote caps={caps} />
 </div>

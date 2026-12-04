@@ -5,7 +5,7 @@ const { id, title, count, dataOnly = false } = Astro.props;
 ---
 <section aria-labelledby={id} class="mt-8" data-view={dataOnly ? 'data' : undefined}>
   <h2 id={id} tabindex="-1" class="t-section mb-3">
-    {title}{count ? <span class="t-label ml-2">{count}</span> : null}
+    {title}{count ? <span class="head-count">{count}</span> : null}
   </h2>
   <slot />
 </section>

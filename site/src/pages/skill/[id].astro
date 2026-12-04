@@ -7,7 +7,6 @@ import Layout from '../../layouts/Layout.astro';
 import Section from '../../components/Section.astro';
 import Obj from '../../components/Obj.astro';
 import Skill from '../../components/Skill.astro';
-import Rich from '../../components/Rich.astro';
 import Guild from '../../components/Guild.astro';
 import Overview from '../../components/Overview.astro';
 import GroupTable from '../../components/GroupTable.astro';
@@ -15,7 +14,8 @@ import BoostsFamily from '../../components/BoostsFamily.astro';
 import ReqBlocks from '../../components/ReqBlocks.astro';
 import ReqList from '../../components/ReqList.astro';
 import LevelPill from '../../components/LevelPill.astro';
-import { overhaul } from '../../lib/design';
+import CapNote from '../../components/CapNote.astro';
+import { capsOf, skillCap, WORDS } from '../../lib/req-shape';
 import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skillOf, skills } from '../../lib/data';
 import { compareOfBoosts } from '../../lib/compare';
 import { num, plural, secs } from '../../lib/format';
@@ -29,11 +29,9 @@ const { path } = Astro.props;
 const d: any = readJson(path + '.json');
 const e = d.entity;
 const GATING = ['Requirements', 'UnlockRequirements', 'AccessRequirements'];
-const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, reqs: u.requirements.filter((r: any) => GATING.includes(r.field)) }));
-// The overhaul build shows an unlock option once: an option whose requirements match an earlier
-// one's field by field (the skill's own menu option and its Legacy one, usually) is left out.
-const optionKey = (u: any) => JSON.stringify(u.reqs.map((r: any) => [r.req.type, r.req.entity, r.req.level, r.req.target?.uid ?? null, r.req.value, r.req.is_or]));
-const unlockShown = overhaul ? unlock.filter((u: any, i: number) => unlock.findIndex((v: any) => optionKey(v) === optionKey(u)) === i) : unlock;
+// An option whose requirements read as an earlier option's (same_as: the skill's own menu option
+// and its Legacy one, usually) is listed in Data view only.
+const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, same: u.same_as != null, reqs: u.requirements.filter((r: any) => GATING.includes(r.field)) }));
 const here: any[] = d.progression?.here || [];
 const elsewhere: any[] = d.progression?.elsewhere || [];
 // A table marked as a section of its own (the Quests system's quests) is not a skill unlock.
@@ -57,11 +55,10 @@ const words = (parts: any[]) => parts.map((p) => p.t).join('');
 const groups = GROUPS.map((g) => ({ ...g, rows: here.filter((r) => r.group === g.key) })).filter((g) => g.rows.length);
 // The groups get a heading only beside a table or another group; each heading is a sub-entry in the contents list.
 const groupHeads = tables.length > 0 || groups.length > 1;
-// The level cap the overhaul's level pills measure against, for the note under the table.
-const levelCap = skills().find((s) => s.level_cap)?.level_cap ?? null;
-// Every global unlock is a level in this skill (m2db/server.py, api_skill_progression); the overhaul
-// draws each as a level pill measured against this skill's level cap.
+// Every global unlock is a level in this skill (m2db/server.py, api_skill_progression), drawn as a
+// level pill measured against this skill's level cap.
 const ownCap = skillOf(e.id)?.level_cap ?? null;
+const groupCaps = (rows: any[]) => capsOf(rows.flatMap((r: any) => (r.criteria_blocks || []).flatMap((b: any) => b.reqs || [])));
 const kindWord = (kinds: Record<string, number>) => Object.entries(kinds).map(([k, n]) => num(n) + ' ' + k.replace(/_/g, ' ') + (n === 1 ? '' : 's')).join(', ');
 
 const written: any[] = d.overview?.parts || [];
@@ -89,15 +86,14 @@ const toc = [
   {unlock.length ? (
     <Section id="unlock" title="Unlock">
       <ul class="plain">
-        {unlockShown.map((u: any) => (
-          <li class="py-1">
-            <Obj of={u.option} kind />:{' '}
-            {!u.reqs.length ? (overhaul ? <Fragment><span class="t-label" aria-hidden="true">—</span><span class="sr-only">no requirement in the game's data</span></Fragment> : <span class="text-muted">no requirement in the game's data</span>)
-              : overhaul ? <ReqList reqs={u.reqs.map((r: any) => r.req)} />
-              : u.reqs.map((r: any, i: number) => <Fragment>{i ? (r.is_or ? ' or ' : ', ') : ''}<Rich parts={r.parts} text={r.text} /></Fragment>)}
+        {unlock.map((u: any) => (
+          <li class="py-1 unlock-option" data-view={u.same ? 'data' : undefined}>
+            <span><Obj of={u.option} kind /></span>
+            {!u.reqs.length ? <span class="req-words">{WORDS.none}</span> : <ReqList lines={u.reqs} />}
           </li>
         ))}
       </ul>
+      <CapNote caps={capsOf(unlock.flatMap((u: any) => u.reqs.map((r: any) => r.req)))} />
     </Section>
   ) : null}
 
@@ -144,7 +140,7 @@ const toc = [
                 data-sort-level={r.level != null ? String(r.level) : ''} data-sort-name={r.object.name.toLowerCase()}>
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
                 <td data-label="Unlock criteria">
-                  {overhaul ? <ReqBlocks blocks={r.criteria_blocks} /> : <ul class="plain">{r.criteria.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul>}
+                  <ReqBlocks blocks={r.criteria_blocks} />
                 </td>
                 <td data-label="Gives" class:list={[!r.products.length && 'blank']}><div>
                   {r.products.slice(0, GIVES).map((p: any, i: number) => <Fragment>{i ? ', ' : ''}<Obj of={p} /></Fragment>)}
@@ -169,7 +165,7 @@ const toc = [
           </tbody>
         </table>
         <button type="button" class="btn tap" data-more data-controls hidden></button>
-        {overhaul && levelCap ? <p class="t-label mt-1">Each level's bar runs from 0 to the level cap, {levelCap}.</p> : null}
+        <CapNote caps={groupCaps(g.rows)} />
       </div>
       ))}
     </Section>
@@ -181,19 +177,19 @@ const toc = [
       <div data-tools="20">
         <table class="dt">
           <caption class="sr-only">Things outside {e.name} that need a {e.name} level</caption>
-          <thead><tr><th scope="col">Unlocks</th><th scope="col" class:list={[!overhaul && 'num']}>Level</th><th scope="col">Part of</th></tr></thead>
+          <thead><tr><th scope="col">Unlocks</th><th scope="col">Level</th><th scope="col">Part of</th></tr></thead>
           <tbody>
             {elsewhere.map((r) => (
               <tr data-text={r.object.name.toLowerCase()}>
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
-                <td data-label="Level" class:list={[!overhaul && 'md:text-right md:tabular-nums']}>{overhaul ? <LevelPill entity={e.id} name={e.name} level={r.level} cap={ownCap} /> : num(r.level)}</td>
+                <td data-label="Level"><LevelPill entity={e.id} name={e.name} level={r.level} cap={ownCap} /></td>
                 <td data-label="Part of" class:list={[!r.belongs && 'blank']}>{r.belongs ? <Skill id={r.belongs} name={r.belongs_name} /> : null}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <button type="button" class="btn tap" data-more data-controls hidden></button>
-        {overhaul && ownCap ? <p class="t-label mt-1">Each level's bar runs from 0 to the level cap, {ownCap}.</p> : null}
+        <CapNote caps={[skillCap()]} />
       </div>
     </Section>
   ) : null}

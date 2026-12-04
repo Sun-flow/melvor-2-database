@@ -14,7 +14,7 @@ const groups = [
   <h1 class="t-title">Skills</h1>
   {groups.map((g) => (
     <section aria-labelledby={g.id} class="mt-8">
-      <h2 id={g.id} tabindex="-1" class="t-section mb-3">{g.title}<span class="t-label ml-2">{num(g.rows.length)}</span></h2>
+      <h2 id={g.id} tabindex="-1" class="t-section mb-3">{g.title}<span class="head-count">{num(g.rows.length)}</span></h2>
       <ul class="plain grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
         {g.rows.map((s) => (
           <li>

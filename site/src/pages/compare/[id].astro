@@ -32,11 +32,11 @@ const toc = sections ? sections.map((s) => ({ id: 'kind-' + s.key, label: s.shor
   <p class="t-label"><a href={href('compare')}>Compare</a> · <a href={href('compare') + '#family-' + g.family}>{g.family_label}</a></p>
   <div class="pagehead mt-1">
     {picture ? <Pic image={picture} size={48} full class="pagehead-pic" /> : null}
-    <h1 class="t-title">{title}<span class="t-label ml-2">{plural(g.count, noun)}</span></h1>
+    <h1 class="t-title">{title}<span class="head-count">{plural(g.count, noun)}</span></h1>
   </div>
   {sections ? (
     <Fragment>
-      <p class="mt-2">{g.description}</p>
+      <p class="t-body mt-2">{g.description}</p>
       {g.by_source ? <GroupBy group={g} current="kind" /> : null}
       {sections.length > 3 ? (
         <nav aria-label="Sections" class="mt-3 lg:hidden">
@@ -50,7 +50,7 @@ const toc = sections ? sections.map((s) => ({ id: 'kind-' + s.key, label: s.shor
     </Fragment>
   ) : (
     <Fragment>
-      <p class="mt-2">{g.description} Sort by any figure, or pick the columns to show.</p>
+      <p class="t-body mt-2">{g.description} Sort by any figure, or pick the columns to show.</p>
       <p class="t-label mt-1">
         {g.note ?? compareData().note}
         {g.thing ? <Fragment>{' '}Named after the game's <Obj of={g.thing} kind />.</Fragment> : null}

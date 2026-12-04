@@ -1,2 +1,0 @@
-/* The classic design adds nothing to global.css. The frontend-overhaul build loads overhaul.css
-   in this file's place (astro.config.mjs). */

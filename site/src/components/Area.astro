@@ -6,22 +6,14 @@
 // monsters, a dungeon's waves, a master's task areas.
 import Section from './Section.astro';
 import Obj from './Obj.astro';
-import Rich from './Rich.astro';
 import ReqList from './ReqList.astro';
-import { overhaul } from '../lib/design';
 import { num, pct, splitWords } from '../lib/format';
+import { WORDS } from '../lib/req-shape';
 
-// `requirements`: the thing's requirement rows (requirements_for), each with its data (req), for
-// the overhaul's pills. A line here is matched to its row by the place in the data file both name.
-interface Props { area: any; part: 'where' | 'requirements' | 'contents'; name: string; requirements?: any[] }
-const { area, part, name, requirements = [] } = Astro.props;
-const reqAt = new Map<string, any>(requirements.filter((r: any) => r.req).map((r: any) => [r.json_path, r.req]));
-/** The lines' requirement data, for pills; null (so the lines keep their words) unless every line has it. */
-const reqsOf = (lines: any[]) => {
-  const reqs = lines.map((x) => reqAt.get(x.json_path));
-  return overhaul && reqs.every(Boolean) ? reqs : null;
-};
-const displayReqs = reqsOf(area?.display_requirements || []);
+// Requirement lines (display requirements, a block slot's) carry their data (req), drawn as pills
+// with each line's place in the data file in Data view.
+interface Props { area: any; part: 'where' | 'requirements' | 'contents'; name: string }
+const { area, part, name } = Astro.props;
 const sections: { id: string; label: string; count: string }[] = (area?.toc || []).filter((s: any) => s.part === part);
 const has = (id: string) => sections.find((s) => s.id === id);
 const levelNames: string[] = area?.level_names || [];
@@ -55,15 +47,7 @@ const textOf = (m: any) => (m.monster?.name || '').toLowerCase();
     {has('display-requirements') ? (
       <Section id="display-requirements" title="Display requirements" count={has('display-requirements')!.count}>
         <p class="t-label mb-2">What the game's data requires before it shows {name}.</p>
-        {displayReqs ? (
-          <ul class="plain"><li class="py-1 req-stack"><ReqList reqs={displayReqs} mode="shown" /></li></ul>
-        ) : (
-          <ul class="plain">
-            {area.display_requirements.map((r: any) => (
-              <li class="py-1">{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /><code class="t-label" data-view="data"> {r.json_path}</code></li>
-            ))}
-          </ul>
-        )}
+        <div class="py-1 req-stack"><ReqList lines={area.display_requirements} /></div>
       </Section>
     ) : null}
 
@@ -74,11 +58,8 @@ const textOf = (m: any) => (m.monster?.name || '').toLowerCase();
           {area.block_slots.map((s: any) => (
             <li class="py-1">
               <span class="t-label mr-2">Slot {num(s.n)}</span>
-              {s.requirements.length ? (reqsOf(s.requirements)
-                ? <span class="req-stack"><ReqList reqs={reqsOf(s.requirements)!} /></span>
-                : s.requirements.map((r: any, i: number) => (
-                  <Fragment>{i ? (r.is_or ? ' or ' : '; ') : ''}<Rich parts={r.parts} text={r.text} /></Fragment>
-                ))) : <span class="text-muted">No requirement in the game's data</span>}
+              {s.requirements.length ? <span class="req-stack"><ReqList lines={s.requirements} /></span>
+                : <span class="req-words">{WORDS.none}</span>}
               {s.id ? <code class="t-label" data-view="data"> {s.id}</code> : null}
             </li>
           ))}

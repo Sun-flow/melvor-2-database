@@ -16,7 +16,7 @@ const CAP = 40;
 const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count: num(f.rows.length) }));
 ---
 <Layout title="Item categories" current="categories" toc={toc}>
-  <h1 class="t-title">Item categories<span class="t-label ml-2">{num(data.categories.length)}</span></h1>
+  <h1 class="t-title">Item categories<span class="head-count">{num(data.categories.length)}</span></h1>
   <p class="mt-2">Groups of items, such as Torso, Wand, Dragon Gear or Seeds. An item can be in several. Pick one to see what it is and every item in it.</p>
   <p class="t-label mt-1">{data.note}</p>
 
@@ -41,7 +41,7 @@ const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count:
               <p class="t-label" role="status" aria-live="polite" data-status></p>
             </div>
           ) : null}
-          <table class="dt">
+          <table class="dt" data-unranked>
             <caption class="sr-only">{f.label}</caption>
             <thead>
               <tr>
@@ -54,7 +54,7 @@ const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count:
               {f.nested.map(({ row: c, depth }) => (
                 <tr class:list={[depth > 0 && 'sub-row']} data-text={(c.label + ' ' + (c.skill_name || '')).toLowerCase()} data-sort-count={c.count}>
                   <td class="lead" data-label="Category">
-                    <a href={href(c.path)}>{c.label}</a>
+                    {depth > 0 ? <span class="sub-mark" aria-hidden="true">↳</span> : null}<a href={href(c.path)}>{c.label}</a>
                     {c.parent ? <span class="t-label"> in {c.parent.label}</span> : null}
                     {c.children.length ? <span class="t-label"> · {num(c.children.length)} subgroups</span> : null}
                   </td>

@@ -18,14 +18,14 @@ const toc = families.map((f) => ({ id: 'family-' + f.key, label: f.label, count:
 const noun = (family: string) => (family === 'monster' ? 'Monsters' : 'Items');
 ---
 <Layout title="Compare" current="compare" toc={toc}>
-  <h1 class="t-title">Compare<span class="t-label ml-2">{num(data.groups.length)}</span></h1>
+  <h1 class="t-title">Compare<span class="head-count">{num(data.groups.length)}</span></h1>
   <p class="mt-2">Tables that put equipment, monsters, food or the items found in, used in or boosting a skill side by side, one column per figure. Pick one to sort its rows by any stat.</p>
   <p class="t-label mt-1">{data.note} Figures the game works out in its code, such as accuracy, max hit and chance to hit, are not in its data and are not shown.</p>
 
   {families.map((f) => (
     <Section id={'family-' + f.key} title={f.label} count={num(f.rows.length)}>
       <p class="t-label mb-2">{f.blurb}</p>
-      <table class="dt">
+      <table class="dt" data-unranked>
         <caption class="sr-only">{f.label}</caption>
         <thead>
           <tr><th scope="col">Comparison</th><th scope="col" class="num">{noun(f.key)}</th><th scope="col" class="num">Columns</th></tr>
@@ -34,7 +34,7 @@ const noun = (family: string) => (family === 'monster' ? 'Monsters' : 'Items');
           {f.nested.map(({ row: g, depth }) => (
             <tr class:list={[depth > 0 && 'sub-row']}>
               <td class="lead" data-label="Comparison">
-                {g.thing && g.thing.uid != null ? <Pic image={imageOf(g.thing.uid)} size={24} class="pic-inline" /> : null}
+                {depth > 0 ? <span class="sub-mark" aria-hidden="true">↳</span> : null}{g.thing && g.thing.uid != null ? <Pic image={imageOf(g.thing.uid)} size={24} class="pic-inline" /> : null}
                 <a href={href(g.path)}>{g.key === 'slot-weapon' ? 'Weapon (every weapon)' : g.label}</a>
               </td>
               <td data-label={noun(f.key)} class="md:text-right md:tabular-nums">{num(g.count)}</td>

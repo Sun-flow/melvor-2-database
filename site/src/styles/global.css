@@ -6,50 +6,69 @@
   --breakpoint-md: 48rem;
   --breakpoint-lg: 64rem;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
-/* Colour roles (design tenet 11): one pair per role, redefined for the light theme. The
-   values are the original explorer's (web/style.css). Dark is the default and the saved
-   choice wins (tenet 14). */
+/* Type (tenet 15). The lead developer's defaults, pending the owner: change them here only.
+   --face-ui sets figures, pills, headings, table headings and labels; --face-prose running text
+   (.t-body: descriptions, dialogue, overviews), never under 1rem on a phone. A heading's count
+   reads "Title. Count" (.head-count below). */
 :root {
-  --page: #14161a;
-  --surface: #1a1d23;      /* panels, cards, the header */
-  --thead: #20242b;        /* raised surface: hover on a panel, chips */
-  --hover: #1a1d23;        /* a table row under the pointer */
-  --heading: #d7dbe2;
-  --body: #d7dbe2;
-  --muted: #8a92a0;
-  --divider: #2d323b;
-  --control: #6b7483;      /* edges of buttons and fields: 3 to 1 against the surface */
-  --link: #6fb0cf;
-  --link-bg: rgba(111, 176, 207, 0.13);
-  --focus: #6fb0cf;
-  --warn: #d8a646;         /* medium severity */
-  --warn-bg: rgba(216, 166, 70, 0.12);
-  --bad: #e18573;          /* missing or unknown */
-  --bad-bg: rgba(225, 133, 115, 0.12);
-  --good: #7fbf8f;
+  --face-ui: var(--font-mono);
+  --face-prose: var(--font-sans);
+  --size-ui: 0.9375rem;
+  --size-prose: 1rem;
+}
+@media (min-width: 48rem) { :root { --size-ui: 0.875rem; --size-prose: 0.9375rem; } }
+
+/* Colour roles (tenet 11): one value per role and theme; components use roles, never raw colours.
+   Dark is the default and the saved choice wins (tenet 14). Ratios are WCAG contrast, measured
+   against the page, a row or card (surface) and a raised surface (thead). Text roles are at least
+   4.5:1 on all three; edges of controls and bars at least 3:1. */
+:root {
+  --page: #0b0b0b;
+  --surface: #161616;      /* a table row, a card, a panel */
+  --thead: #202020;        /* raised: a pill, a row under the pointer */
+  --hover: #202020;        /* a table row under the pointer */
+  --heading: #f4f4f4;      /* 17.9 / 16.5 / 14.8 : 1 */
+  --body: #d4d4d4;         /* 13.3 / 12.2 / 11.0 : 1 */
+  --muted: #8f8f8f;        /* 6.1 / 5.6 / 5.0 : 1 */
+  --divider: #272727;      /* a hairline; decoration, carries no meaning */
+  --edge: #3d3d3d;         /* a pill's edge, a row's edge under the pointer; decoration */
+  --control: #6e6e6e;      /* edges of buttons and fields: 3.9 / 3.6 / 3.2 : 1 */
+  --link: #93a8ff;         /* 8.7 / 8.0 / 7.2 : 1 */
+  --link-bg: rgba(147, 168, 255, 0.12);
+  --focus: #93a8ff;        /* the focus ring: 8.7 / 8.0 / 7.2 : 1 */
+  --bar: #6f8cff;          /* a bar's fill: 4.9 : 1 against its track, 5.9 : 1 on a row */
+  --track: #262626;
+  --warn: #e0b052;         /* medium severity: 9.8 / 9.1 / 8.2 : 1 */
+  --warn-bg: rgba(224, 176, 82, 0.1);
+  --bad: #ec8b78;          /* missing or unknown: 8.0 / 7.4 / 6.6 : 1 */
+  --bad-bg: rgba(236, 139, 120, 0.1);
+  --good: #5fc27e;         /* 8.9 / 8.2 / 7.4 : 1 */
   color-scheme: dark;
 }
 :root.light {
-  --page: #f6f6f3;
+  --page: #f6f6f5;
   --surface: #ffffff;
-  --thead: #eeeeea;
-  --hover: #ffffff;
-  --heading: #1d2127;
-  --body: #1d2127;
-  --muted: #5d6573;
-  --divider: #d6d8dc;
-  --control: #7b8390;
-  --link: #1c6c92;
-  --link-bg: rgba(28, 108, 146, 0.1);
-  --focus: #1c6c92;
-  --warn: #8a5f0a;
-  --warn-bg: rgba(190, 140, 30, 0.14);
-  --bad: #a8402c;
-  --bad-bg: rgba(190, 80, 60, 0.11);
-  --good: #2f6b3d;
+  --thead: #efefee;
+  --hover: #f3f3f2;
+  --heading: #0e0e0e;      /* 17.9 / 19.3 / 16.8 : 1 */
+  --body: #262626;         /* 14.0 / 15.1 / 13.2 : 1 */
+  --muted: #646464;        /* 5.5 / 5.9 / 5.1 : 1 */
+  --divider: #e1e1df;
+  --edge: #bdbdbb;
+  --control: #8a8a88;      /* 3.2 / 3.5 / 3.0 : 1 */
+  --link: #2f52d6;         /* 5.9 / 6.4 / 5.5 : 1 */
+  --link-bg: rgba(47, 82, 214, 0.09);
+  --focus: #2f52d6;        /* 5.9 / 6.4 / 5.5 : 1 */
+  --bar: #4a6cf0;          /* 3.7 : 1 against its track, 4.5 : 1 on a row */
+  --track: #e9e9e7;
+  --warn: #8a5f0a;         /* 5.2 / 5.6 / 4.9 : 1 */
+  --warn-bg: rgba(190, 140, 30, 0.12);
+  --bad: #a8402c;          /* 5.7 / 6.1 / 5.3 : 1 */
+  --bad-bg: rgba(190, 80, 60, 0.09);
+  --good: #2f6b3d;         /* 5.9 / 6.4 / 5.6 : 1 */
   color-scheme: light;
 }
 @theme inline {
@@ -72,10 +91,12 @@
 @layer base {
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body { background: var(--page); color: var(--body); font-family: var(--font-sans); }
+  body { background: var(--page); color: var(--body); font-family: var(--face-ui); font-size: var(--size-ui); line-height: 1.5;
+    font-feature-settings: "calt" 0; }
   a { color: var(--link); text-decoration: none; }
   a:hover { text-decoration: underline; }
   code { font-family: var(--font-mono); font-size: 0.9em; }
+  /* Every focusable thing shows a 2px ring (tenet 48). */
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
   /* After a jump the target is in view, clear of the header where it is fixed (tenet 9). */
   [id] { scroll-margin-top: 1rem; }
@@ -84,88 +105,152 @@
   body:not(.view-data) [data-view="data"] { display: none !important; }
 }
 
-/* The five text styles (tenet 15). Every piece of text uses one of these. */
 @layer components {
-  .t-title { font-size: 1.55rem; line-height: 1.25; font-weight: 600; color: var(--heading); }
-  .t-section { font-size: 1.1rem; line-height: 1.3; font-weight: 600; color: var(--heading); border-bottom: 1px solid var(--divider); padding-bottom: 0.25rem; }
-  .t-label { font-size: 0.875rem; line-height: 1.4; font-weight: 400; color: var(--muted); }
-  .t-key { font-size: 1.05rem; line-height: 1.3; font-weight: 600; color: var(--heading); font-variant-numeric: tabular-nums; }
-  .t-body { font-size: 1rem; line-height: 1.45; }
-  @media (min-width: 48rem) { .t-body { font-size: 0.9375rem; } }
+  /* The five text styles (tenet 15). Every piece of text uses one of these. */
+  .t-title { font-size: 1.6rem; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; color: var(--heading); }
+  .t-section { font-size: 1.3rem; line-height: 1.25; font-weight: 500; letter-spacing: -0.015em; color: var(--heading); }
+  .t-label { font-size: 0.8125rem; line-height: 1.4; font-weight: 400; color: var(--muted); }
+  .t-key { font-size: 1rem; line-height: 1.3; font-weight: 600; color: var(--heading); font-variant-numeric: tabular-nums; }
+  .t-body { font-family: var(--face-prose); font-size: var(--size-prose); line-height: 1.55; }
+  @media (min-width: 48rem) {
+    .t-title { font-size: 2rem; }
+    .t-section { font-size: 1.45rem; }
+  }
+  /* A heading's count: "Skills. 23". */
+  .head-count { font-weight: 400; color: var(--muted); }
+  .head-count::before { content: ". "; color: var(--heading); }
+  section[aria-labelledby] { margin-top: 3rem; }
+  section[aria-labelledby] > h2.t-section { margin-bottom: 1.25rem; }
 
   /* Anything pressable is at least 44 by 44 for a finger (tenet 36). With a mouse on a
-     wide screen it may be smaller, to keep the original explorer's compact rows. */
+     wide screen it may be smaller, to keep rows compact. */
   .tap { min-height: 2.75rem; min-width: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
   @media (min-width: 48rem) and (pointer: fine) { .tap { min-height: 1.9rem; min-width: 1.9rem; } }
-  .btn { border: 1px solid var(--control); background: var(--thead); color: var(--body); border-radius: 4px; padding: 0 0.7rem; cursor: pointer; font: inherit; }
-  .btn:hover { border-color: var(--link); color: var(--link); }
-  .field { border: 1px solid var(--control); background: var(--page); color: var(--body); border-radius: 4px; padding: 0 0.55rem; font: inherit; }
-  .card { background: var(--surface); border: 1px solid var(--divider); border-radius: 5px; padding: 0.7rem 0.9rem; }
-  .answer { border-left: 3px solid var(--link); }
+  .btn { border: 1px solid var(--control); background: var(--surface); color: var(--body); border-radius: 2px; padding: 0 0.7rem; cursor: pointer;
+    font: inherit; font-size: 0.8125rem; }
+  .btn:hover { border-color: var(--heading); color: var(--heading); }
+  select.btn { appearance: none; padding-right: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238f8f8f' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.7rem center; }
+  .field { border: 1px solid var(--control); background: var(--page); color: var(--body); border-radius: 2px; padding: 0 0.55rem; font: inherit; font-size: 0.8125rem; }
+  /* A field in use shows the 2px ring like everything else, and its edge takes the bar colour. */
+  .field:focus-visible { border-color: var(--bar); }
+  .card { background: var(--surface); border: 1px solid var(--divider); border-radius: 3px; padding: 0.7rem 0.9rem; }
+  .answer { border-left: 3px solid var(--bar); }
   .unknown { border: 1px solid var(--bad); border-left-width: 4px; background: var(--bad-bg); border-radius: 3px; padding: 0.7rem 0.9rem; }
-  .flag { display: inline-block; padding: 0 0.4rem; border-radius: 3px; font-size: 0.8rem; border: 1px solid var(--warn); color: var(--warn); background: var(--warn-bg); }
+  .flag { display: inline-block; padding: 0 0.4rem; border-radius: 2px; font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase;
+    border: 1px solid var(--warn); color: var(--warn); background: var(--warn-bg); }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .plain { list-style: none; padding: 0; margin: 0; }
 
-  /* Header */
-  .nav-link { padding: 0 0.6rem; border-radius: 4px; color: var(--muted); white-space: nowrap; }
-  .nav-link:hover { color: var(--body); background: var(--thead); text-decoration: none; }
-  .nav-link[aria-current="page"] { color: var(--body); background: var(--link-bg); }
-  .switch { display: inline-flex; border: 1px solid var(--control); border-radius: 5px; overflow: hidden; }
-  .switch button, .switch a { background: transparent; color: var(--muted); padding: 0 0.65rem; white-space: nowrap; cursor: pointer; font: inherit; }
-  .switch button + button, .switch a + a { border-left: 1px solid var(--control); }
-  .switch button:hover, .switch a:hover { color: var(--body); background: var(--thead); text-decoration: none; }
-  .switch button[aria-pressed="true"], .switch a[aria-current="page"] { background: var(--link-bg); color: var(--body); font-weight: 600; }
-  .switch button:focus-visible, .switch a:focus-visible { outline-offset: -2px; }
+  /* Header: flat on the page colour, a hairline under it. */
+  .site-header { background: color-mix(in srgb, var(--page) 92%, transparent); backdrop-filter: blur(6px); }
+  .nav-link { padding: 0 0.6rem; border-radius: 2px; color: var(--muted); white-space: nowrap; font-size: 0.8125rem; }
+  .nav-link:hover { color: var(--heading); background: var(--thead); text-decoration: none; }
+  .nav-link[aria-current="page"] { color: var(--heading); background: var(--thead); box-shadow: inset 0 -2px 0 var(--bar); }
+  /* A two-way switch (Player view / Data view). The pressed half is filled in the heading colour,
+     its text in the page colour: a change of brightness and weight, not of hue alone. */
+  .switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--control); border-radius: 2px; background: var(--surface); }
+  .switch button, .switch a { background: transparent; color: var(--muted); padding: 0 0.65rem; border-radius: 2px; white-space: nowrap; cursor: pointer;
+    font: inherit; font-size: 0.8125rem; }
+  .switch button:hover, .switch a:hover { color: var(--heading); background: var(--thead); text-decoration: none; }
+  .switch button[aria-pressed="true"], .switch a[aria-current="page"] { background: var(--heading); color: var(--page); font-weight: 700; }
+  .switch button:focus-visible, .switch a:focus-visible { position: relative; z-index: 1; }
 
   /* Search results under the search box */
   .results { position: absolute; left: 0; right: 0; top: calc(100% + 3px); max-height: 70vh; overflow: auto; z-index: 30;
-    background: var(--surface); border: 1px solid var(--divider); border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
-  .results a { display: flex; gap: 0.5rem; align-items: baseline; padding: 0.55rem 0.6rem; color: var(--body); border-bottom: 1px solid var(--divider); }
+    background: var(--surface); border: 1px solid var(--edge); border-radius: 3px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+  .results a { display: flex; gap: 0.5rem; align-items: baseline; padding: 0.55rem 0.6rem; color: var(--body); border-bottom: 1px solid var(--divider); font-size: 0.8125rem; }
   .results a:last-child { border-bottom: 0; }
   .results a:hover, .results a[aria-selected="true"] { background: var(--link-bg); text-decoration: none; }
   .results .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .results .note { padding: 0.5rem 0.6rem; color: var(--muted); }
   @media (min-width: 48rem) and (pointer: fine) { .results a { padding: 0.3rem 0.55rem; } }
 
-  /* Contents list */
-  .toc-link { justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0 0.45rem; border-left: 2px solid transparent; border-radius: 0 4px 4px 0; color: var(--body); }
+  /* Contents list: the place being read gets the bar colour down its edge */
+  #toc { border-radius: 3px; }
+  #toc summary { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.6875rem; }
+  .toc-link { justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0 0.45rem; border-left: 2px solid transparent; border-radius: 0 2px 2px 0;
+    color: var(--body); font-size: 0.8125rem; }
   .toc-link:hover { background: var(--thead); text-decoration: none; }
   /* A sub-entry (a table inside a section) sits indented under its section, in smaller type. */
-  .toc-link.toc-sub { padding-left: 1.35rem; font-size: 0.875rem; color: var(--muted); }
-  .toc-link[aria-current] { border-left-color: var(--link); color: var(--link); font-weight: 600; }
+  .toc-link.toc-sub { padding-left: 1.35rem; font-size: 0.75rem; color: var(--muted); }
+  .toc-link[aria-current] { border-left-color: var(--bar); color: var(--heading); background: var(--thead); }
 
-  /* Entry cards on the home page and lists of skills */
-  .entry { display: block; background: var(--surface); border: 1px solid var(--divider); border-radius: 6px; padding: 0.7rem 0.9rem; color: var(--body); }
-  .entry:hover { border-color: var(--link); text-decoration: none; }
-  .entry b { color: var(--link); }
+  /* The page sits between two hairlines on wide screens */
+  @media (min-width: 64rem) {
+    .frame { border-left: 1px solid var(--divider); border-right: 1px solid var(--divider); padding-left: 2rem; padding-right: 2rem; padding-top: 2rem; }
+  }
 
-  /* Data tables. On a phone each row is a stacked card with its column names beside the
-     values; from 768px it is an ordinary table (tenet 34). */
-  .dt { width: 100%; border-collapse: collapse; }
+  /* Entry cards on the home page and lists of skills. A small card's name and count sit at
+     either end; the home page's main ways in are larger, the count as the card's figure, with a
+     bar-coloured edge on top when pointed at. */
+  .entry { display: block; background: var(--surface); border: 1px solid var(--divider); border-radius: 3px; padding: 0.7rem 0.9rem; color: var(--body);
+    transition: background-color 120ms, border-color 120ms; }
+  .entry:hover { border-color: var(--edge); background: var(--thead); text-decoration: none; }
+  .entry b { color: var(--heading); }
+  .entry.tap { display: flex; align-items: center; gap: 0.75rem; padding-top: 0.55rem; padding-bottom: 0.55rem; }
+  @media (prefers-reduced-motion: reduce) { .entry { transition: none; } }
+  .entry:has(.t-key) { display: flex; flex-direction: column; gap: 0.6rem; height: 100%; padding: 1.1rem 1.25rem 1.25rem; border-top: 2px solid var(--divider); }
+  .entry:has(.t-key):hover { border-top-color: var(--bar); }
+  .entry:has(.t-key) > span:first-child { align-items: center; }
+  .entry:has(.t-key) > span:first-child > .t-label { font-size: 1.25rem; font-weight: 600; color: var(--heading); }
+  .entry:has(.t-key) > span:last-child { line-height: 1.5; }
+
+  /* Bars: a flat track with a flat fill. Linear; a share above zero is never under 2px (tenet 21),
+     and the exact figure always sits beside the bar. */
+  .meter { display: inline-block; position: relative; flex: 1 1 auto; width: 100%; min-width: 3rem; max-width: 14rem; height: 0.5rem;
+    background: var(--track); border-radius: 1px; overflow: hidden; vertical-align: middle; }
+  .meter-fill { display: block; height: 100%; background: var(--bar); }
+  .meter-fill.nonzero { min-width: 2px; }
+  .meter-chance { width: 5.5rem; flex: none; min-width: 0; }
+
+  /* Data tables. On a phone each row is a stacked card with its column names beside the values;
+     from 768px every row is its own strip (tenet 34). A table is ranked unless it says otherwise
+     (data-unranked: a first column that is itself an order, or nested groups): its rows get a
+     muted, zero-padded number before the first cell's name. It is a counter, so it follows the
+     reader's sort and filter, and screen readers skip it. */
+  .dt { width: 100%; border-collapse: collapse; --rank-slot: 2.5rem; }
+  .dt[data-unranked] { --rank-slot: 0rem; }
   .dt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .dt tr { display: block; border: 1px solid var(--divider); border-radius: 5px; padding: 0.4rem 0.7rem; margin-bottom: 0.6rem; background: var(--surface); }
-  .dt td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; padding: 0.25rem 0; align-items: start; overflow-wrap: anywhere; }
-  .dt td::before { content: attr(data-label); font-size: 0.875rem; color: var(--muted); }
-  .dt td.lead { display: block; font-weight: 600; padding-bottom: 0.35rem; border-bottom: 1px solid var(--divider); margin-bottom: 0.25rem; }
-  .dt td.lead::before { content: none; }
-  .dt td:empty, .dt td.blank { display: none; }
+  .dt tbody { counter-reset: rank; }
+  .dt tbody tr { display: block; border: 1px solid var(--divider); border-radius: 3px; padding: 0.4rem 0.7rem; margin-bottom: 0.6rem; background: var(--surface);
+    counter-increment: rank; }
   .dt tr[hidden] { display: none; }
-  /* A subgroup's row, indented under its parent's: the card on a phone, the first cell on wider screens. */
+  .dt td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; padding: 0.25rem 0; align-items: start; overflow-wrap: anywhere; }
+  .dt td::before { content: attr(data-label); font-size: 0.8125rem; color: var(--muted); }
+  .dt td.lead { display: block; position: relative; padding-left: var(--rank-slot); padding-bottom: 0.35rem; border-bottom: 1px solid var(--divider);
+    margin-bottom: 0.25rem; font-weight: 600; color: var(--heading); }
+  .dt td.lead::before { content: counter(rank, decimal-leading-zero); content: counter(rank, decimal-leading-zero) / ""; position: absolute; left: 0; top: 0.3rem;
+    color: var(--muted); font-size: 0.75rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .dt[data-unranked] td.lead::before { content: none; }
+  .dt td.lead a { color: var(--heading); font-weight: 600; }
+  .dt td.lead a:hover { color: var(--link); }
+  .dt td:empty, .dt td.blank { display: none; }
+  /* A subgroup's row, indented under its parent's, with an arrow before its name. */
   .dt tr.sub-row { margin-left: 1.75rem; border-left: 3px solid var(--control); }
-  .dt tr.sub-row td.lead::before { content: "↳"; margin-right: 0.4rem; font-size: 1rem; color: var(--muted); }
+  .sub-mark { margin-right: 0.4rem; color: var(--muted); font-weight: 400; }
   @media (min-width: 48rem) {
+    .dt { border-collapse: separate; border-spacing: 0 0.375rem; margin-top: -0.375rem; }
     .dt thead { position: static; width: auto; height: auto; clip-path: none; display: table-header-group; }
-    .dt tr { display: table-row; border: 0; border-radius: 0; padding: 0; margin: 0; background: none; }
+    .dt tbody tr { display: table-row; border: 0; border-radius: 0; padding: 0; margin: 0; background: none; }
     .dt tr[hidden] { display: none; }
-    .dt th { text-align: left; padding: 0.22rem 0.55rem; border-bottom: 1px solid var(--divider); font-size: 0.82rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
-    .dt td, .dt td.lead, .dt td.blank, .dt td:empty { display: table-cell; padding: 0.22rem 0.55rem; border: 0; border-bottom: 1px solid var(--divider); margin: 0; vertical-align: top; font-weight: 400; }
-    .dt td::before { content: none; }
-    .dt tbody tr:hover { background: var(--hover); }
+    .dt th { text-align: left; padding: 0.5rem 1rem 0.15rem; font-size: 0.6875rem; font-weight: 400; letter-spacing: 0.09em; text-transform: uppercase;
+      color: var(--muted); white-space: nowrap; }
     .dt th.num { text-align: right; }
+    .dt:not([data-unranked]):has(td.lead) thead th:first-child::before { content: "#"; content: "#" / ""; display: inline-block; width: var(--rank-slot); }
+    .dt td, .dt td.lead, .dt td.blank, .dt td:empty { display: table-cell; padding: 0.8rem 1rem; margin: 0; vertical-align: middle; font-weight: 400;
+      background: var(--surface); border: 0; border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
+    .dt td.lead { padding-left: calc(1rem + var(--rank-slot)); }
+    .dt td::before { content: none; }
+    .dt td.lead::before { left: 1rem; top: 50%; transform: translateY(-50%); }
+    .dt td:first-child { border-left: 1px solid var(--divider); border-radius: 3px 0 0 3px; }
+    .dt td:last-child,
+    body:not(.view-data) .dt td:has(+ td[data-view="data"]:last-child) { border-right: 1px solid var(--divider); border-radius: 0 3px 3px 0; }
+    .dt tbody tr:hover > td { background: var(--hover); border-color: var(--edge); }
+    .dt tbody tr:focus-within > td { border-color: var(--edge); }
     .dt tr.sub-row { margin-left: 0; border-left: 0; }
-    .dt tr.sub-row td.lead { padding-left: 2rem; }
-    .dt tr.sub-row td.lead::before { content: "↳"; }
+    .dt tr.sub-row td.lead { padding-left: calc(2rem + var(--rank-slot)); }
   }
 
   /* A chance with its "how is this worked out" disclosure */
@@ -176,23 +261,21 @@
   details.why > summary:hover .q, details.why[open] .q { color: var(--link); border-color: var(--link); }
   details.why[open] .q { background: var(--link-bg); }
   details.why > .panel { margin: 0.1rem 0 0.35rem; padding: 0.45rem 0.7rem; background: var(--surface); border-left: 2px solid var(--link); border-radius: 0 4px 4px 0; font-size: 0.93rem; }
-}
 
-@layer components {
   /* Glossary */
   dl.gl { max-width: 80ch; }
   .gl-row { padding: 0.6rem 0; border-bottom: 1px solid var(--divider); }
-  .gl-row:target { background: var(--link-bg); padding-left: 0.7rem; padding-right: 0.7rem; border-radius: 5px; }
+  .gl-row:target { background: var(--link-bg); padding-left: 0.7rem; padding-right: 0.7rem; border-radius: 3px; }
   .gl-row dd { margin: 0.15rem 0 0; }
 
   /* Two-column facts, mostly in Data view */
   .kv { display: grid; grid-template-columns: 1fr; gap: 0.15rem 1rem; }
-  .kv dt { font-size: 0.875rem; color: var(--muted); }
+  .kv dt { font-size: 0.8125rem; color: var(--muted); }
   .kv dd { margin: 0 0 0.4rem; min-width: 0; overflow-wrap: anywhere; }
   @media (min-width: 48rem) { .kv { grid-template-columns: 12rem 1fr; } .kv dd { margin: 0; } }
 
   /* A fold: a summary line that opens to show more */
-  details.fold { border: 1px solid var(--divider); border-radius: 5px; background: var(--surface); margin-bottom: 0.5rem; }
+  details.fold { border: 1px solid var(--divider); border-radius: 3px; background: var(--surface); margin-bottom: 0.5rem; }
   details.fold > summary { cursor: pointer; padding: 0 0.7rem; gap: 0.5rem; justify-content: flex-start; width: 100%; }
   details.fold > summary:hover { color: var(--link); }
   details.fold > .body { padding: 0.5rem 0.7rem 0.7rem; border-top: 1px solid var(--divider); }
@@ -202,10 +285,10 @@
   .tree ul { list-style: none; margin: 0; padding-left: 0.9rem; border-left: 1px solid var(--divider); }
   .tree li { padding: 0.25rem 0; }
   .tree .line { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.5rem; font-size: 0.93rem; }
-  .tree .line > span:first-child { color: var(--muted); font-size: 0.875rem; }
+  .tree .line > span:first-child { color: var(--muted); font-size: 0.8125rem; }
 
   /* Skill graph */
-  .ghost { position: relative; border: 1px solid var(--divider); border-radius: 4px; background: var(--surface); overflow: hidden; }
+  .ghost { position: relative; border: 1px solid var(--divider); border-radius: 3px; background: var(--surface); overflow: hidden; }
   .graph-svg { display: block; width: 100%; height: 60vh; min-height: 20rem; cursor: grab; touch-action: none; user-select: none; }
   @media (min-width: 64rem) { .graph-svg { height: min(74vh, 48rem); min-height: 26rem; } }
   .graph-svg.grabbing { cursor: grabbing; }
@@ -219,41 +302,33 @@
   .graph-svg .edge.hl, .graph-svg .edge.pin { stroke: var(--link); stroke-opacity: 1; }
   .graph-svg marker path { fill: var(--control); }
   .graph-svg marker.hl path { fill: var(--link); }
-  .gtip { position: absolute; z-index: 5; max-width: 18rem; padding: 0.3rem 0.5rem; font-size: 0.875rem; pointer-events: none;
-    background: var(--page); border: 1px solid var(--control); border-radius: 4px; }
+  .gtip { position: absolute; z-index: 5; max-width: 18rem; padding: 0.3rem 0.5rem; font-size: 0.8125rem; pointer-events: none;
+    background: var(--page); border: 1px solid var(--control); border-radius: 3px; }
   .dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; flex: none; }
-}
 
-@layer components {
   /* "How to get" beside an ingredient: sits on the ingredient's line, opens below it. */
   details.how { display: inline-block; vertical-align: middle; margin-left: 0.35rem; }
   details.how[open] { display: block; margin-left: 0; }
-}
 
-/* The header menu is folded away on a phone until its button is pressed. */
-@media (max-width: 47.99rem) { .menu.closed { display: none; } }
-
-@layer components {
   /* Stat blocks: attack on one side, defence on the other, in the game's own groups. */
   .statblock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
   @media (min-width: 48rem) { .statblock.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .statblock:not(.two) { max-width: 34rem; }
   .stat-side { display: flex; flex-direction: column; gap: 1rem; }
-  .stat-heading { display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; font-weight: 600; color: var(--muted); margin-bottom: 0.4rem; }
+  .stat-heading { display: flex; align-items: center; gap: 0.75rem; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 0.4rem; }
   .stat-heading::before, .stat-heading::after { content: ""; flex: 1; border-top: 1px solid var(--divider); }
   .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr)); gap: 0.5rem 0.25rem; text-align: center; }
-  .stat-cell dt { font-size: 0.875rem; line-height: 1.3; color: var(--body); }
+  .stat-cell dt { font-size: 0.8125rem; line-height: 1.3; color: var(--body); }
   .stat-cell dd, .stat-row dd { margin: 0; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .stat-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.15rem 0; }
-  .stat-row dt { font-size: 0.9375rem; }
+  .stat-row dt { font-size: 0.875rem; }
   .statblock dd.pos { color: var(--heading); }
   .statblock dd.zero { color: var(--muted); font-weight: 400; }
   .statblock dd.neg { color: var(--bad); }
   .attack-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
   @media (min-width: 64rem) { .attack-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-}
 
-@layer components {
   /* The game's pictures */
   .pic { object-fit: contain; flex: none; }
   .pic-inline { display: inline-block; vertical-align: middle; margin-right: 0.4rem; width: 1.5rem; height: 1.5rem; }
@@ -261,40 +336,86 @@
   .pic-text { width: 1.25rem; height: 1.25rem; margin-right: 0.25rem; }
   .pic-slot { display: inline-flex; width: 1.5rem; height: 1.5rem; flex: none; align-self: center; }
   .pagehead { display: flex; align-items: center; gap: 1rem; }
-  .pagehead-pic { background: var(--surface); border: 1px solid var(--divider); border-radius: 6px; padding: 0.4rem; max-width: 40vw; height: auto; }
-}
+  .pagehead-pic { background: var(--surface); border: 1px solid var(--divider); border-radius: 3px; padding: 0.4rem; max-width: 40vw; height: auto; }
 
-@layer components {
-  /* Plain facts about a thing, as small cards */
+  /* Plain facts about a thing, as small cards with upper-case labels */
   .fact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   @media (min-width: 48rem) { .fact-grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } }
   .fact-grid dd { margin: 0.1rem 0 0; overflow-wrap: anywhere; }
   .fact-grid > div { min-width: 0; }
-  .fact-grid dt { overflow-wrap: anywhere; }
+  .fact-grid dt { overflow-wrap: anywhere; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.6875rem; }
   .fact-grid dt code { word-break: break-all; }
 
   /* Quest steps and dialogue */
   .quest-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; max-width: 52rem; }
+  .goal-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; padding: 0.15rem 0; }
   .dialogue p { margin: 0 0 0.7rem; white-space: pre-line; max-width: 46rem; }
   .dialogue p:last-child { margin-bottom: 0; }
   .dialogue .speaker { margin-right: 0.5rem; color: var(--heading); }
   .dialogue .narration { color: var(--muted); }
-}
 
-@layer components {
   /* Tags: the groups an item is in, as small linked chips */
   .tag-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
   .tag-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem 0.75rem; align-items: start; }
   @media (min-width: 48rem) { .tag-row { grid-template-columns: 6rem minmax(0, 1fr); } .tag-row dt { padding-top: 0.3rem; } }
-  .tag-row dd { margin: 0; }
+  .tag-row dd { margin: 0; min-width: 0; }
   .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .tag { gap: 0.35rem; padding: 0 0.6rem; border: 1px solid var(--control); border-radius: 999px; background: var(--surface); color: var(--body); font-size: 0.9375rem; white-space: nowrap; }
-  .tag:hover { border-color: var(--link); color: var(--link); text-decoration: none; }
+  .tags li { display: inline-flex; align-items: center; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .tags li code { word-break: break-all; min-width: 0; }
+  .tag { gap: 0.35rem; padding: 0 0.6rem; border: 1px solid var(--divider); border-radius: 2px; background: var(--surface); color: var(--body);
+    font-size: 0.8125rem; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .tag:hover { border-color: var(--edge); color: var(--heading); background: var(--thead); text-decoration: none; }
   .tag-pic { width: 1.25rem; height: 1.25rem; }
+  .tag-figure { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--heading); }
+
+  /* A skill's unlock options: the option's name, then its requirement pills. */
+  .unlock-option { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; }
 }
 
 @layer components {
-  .tag-figure { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--heading); }
-  .tags li { display: inline-flex; align-items: center; flex-wrap: wrap; min-width: 0; max-width: 100%; }
-  .tags li code { word-break: break-all; min-width: 0; }
+  /* Requirement pills (docs/display-methods.md): [ lead : chips ]. The lead is the kind's symbol or
+     an action word, then any qualifying picture; a hairline; then the things named as chips. Names
+     wrap; a figure stays on one line. A link in a pill is 44px tall for a finger (tenet 36), and
+     compact with a mouse on a wide screen. */
+  .req-list { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; max-width: 100%; min-width: 0; }
+  .criteria .req-list, .req-stack .req-list, .tag-row .req-list { flex-direction: column; align-items: flex-start; }
+  .criteria > li + li { margin-top: 0.35rem; }
+  .req-item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; max-width: 100%; min-width: 0; }
+  .req-or, .req-alt-or { font-size: 0.75rem; color: var(--muted); }
+  .req-source { display: inline-flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; min-width: 0; }
+  .req-source code { word-break: break-all; }
+  .req-pill { display: inline-flex; align-items: stretch; max-width: 100%; min-width: 0; border: 1px solid var(--edge); border-radius: 4px;
+    background: var(--thead); color: var(--heading); vertical-align: middle; line-height: 1.2; }
+  .req-lead { display: inline-flex; flex: none; align-items: center; gap: 0.3rem; padding: 0.2rem 0.45rem; color: var(--muted); border-right: 1px solid var(--edge); }
+  .req-lead-word { font-size: 0.75rem; letter-spacing: 0.02em; color: var(--body); white-space: nowrap; }
+  .req-icon { flex: none; }
+  .req-body { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.2rem 0.3rem; min-width: 0; }
+  .req-text { padding: 0 0.2rem; font-size: 0.8125rem; color: var(--body); overflow-wrap: anywhere; }
+  .req-chip { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; max-width: 100%; padding: 0.1rem 0.4rem; border-radius: 3px;
+    background: var(--surface); border: 1px solid var(--divider); color: var(--heading); font-size: 0.8125rem; overflow-wrap: anywhere; }
+  a.req-chip:hover { border-color: var(--bar); text-decoration: none; color: var(--heading); }
+  .req-chip-pic { width: 1.125rem; height: 1.125rem; }
+  .req-chip-figure { flex: none; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .req-chip-plain { color: var(--body); }
+  .req-via { display: inline-flex; flex: none; align-items: center; padding-right: 0.4rem; margin-right: 0.1rem; border-right: 1px solid var(--edge); }
+  .req-words { display: inline; }
+
+  /* Level pills: [picture name | bar | level] in one block, linking to the skill. The name may be cut
+     short on a narrow screen; the bar and the level never are. */
+  .level-pill { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 100%; min-width: 0; padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+    border: 1px solid var(--edge); border-radius: 4px; background: var(--thead); color: var(--heading); vertical-align: middle; line-height: 1.2; }
+  a.level-pill:hover { border-color: var(--bar); text-decoration: none; color: var(--heading); }
+  .level-pill-pic { width: 1.125rem; height: 1.125rem; }
+  .level-pill-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; color: var(--body); }
+  .level-pill .level-pill-bar { width: 3.5rem; min-width: 0; flex: none; height: 0.375rem; }
+  .level-pill-num { flex: none; min-width: 2ch; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  a.req-chip, a.level-pill { min-height: 2.75rem; }
+  @media (min-width: 48rem) and (pointer: fine) { a.req-chip, a.level-pill { min-height: 0; } }
+
+  /* Goals: a goal's pill, the conditions it is counted under beneath it */
+  .goals > li + li { margin-top: 0.4rem; }
+  .goal-conditions { margin: 0.25rem 0 0 1rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
 }
+
+/* The header menu is folded away on a phone until its button is pressed. */
+@media (max-width: 47.99rem) { .menu.closed { display: none; } }

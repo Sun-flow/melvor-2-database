@@ -255,7 +255,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
       <Section id="journal" title="Journal bonuses" count={has('journal')!.count}>
         <p class="t-label mb-3">Every hunting journal bonus in the game's data, by its unlock level. This page is marked.</p>
         <div data-tools>
-          <table class="dt">
+          <table class="dt" data-unranked>
             <caption class="sr-only">Hunting journal bonuses by unlock level</caption>
             <thead><tr><th scope="col" class="num">Unlock level</th><th scope="col">Bonuses</th></tr></thead>
             <tbody>
@@ -353,7 +353,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
     {has('timed-rewards') ? (
       <Section id="timed-rewards" title="Timed rewards" count={has('timed-rewards')!.count}>
         <p class="t-label mb-3">Each entry as the game's data states it: a time, a chance and the items.</p>
-        <table class="dt">
+        <table class="dt" data-unranked>
           <caption class="sr-only">Timed completion rewards of {name}</caption>
           <thead><tr><th scope="col" class="num">Time</th><th scope="col" class="num">Chance</th><th scope="col">Items</th></tr></thead>
           <tbody>

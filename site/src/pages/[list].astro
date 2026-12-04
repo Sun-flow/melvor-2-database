@@ -27,7 +27,7 @@ const anyDescription = rows.some((r) => r.description);
 const table = readJson<any[]>('tables.json').find((t) => t.key === key);
 ---
 <Layout title={title} current={key === 'items' || key === 'monsters' ? key : undefined}>
-  <h1 class="t-title">{title}<span class="t-label ml-2">{num(table ? table.rows.length : rows.length)}</span></h1>
+  <h1 class="t-title">{title}<span class="head-count">{num(table ? table.rows.length : rows.length)}</span></h1>
   {key === 'items' ? <p class="mt-2">Looking for a kind of item? <a href={href('categories')}>Browse item categories</a>.</p> : null}
   {table ? (
     <Fragment>

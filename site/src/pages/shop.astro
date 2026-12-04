@@ -16,7 +16,7 @@ const subcategories = s.categories.reduce((n, c) => n + c.subcategories.length, 
 const intro = `${plural(s.total, 'purchase')} in ${plural(s.categories.length, 'category', 'categories')} and ${plural(subcategories, 'subcategory', 'subcategories')}.`;
 ---
 <Layout title="Shop" current="shop" toc={shopToc(s)}>
-  <h1 class="t-title">Shop<span class="t-label ml-2">{num(s.total)}</span></h1>
+  <h1 class="t-title">Shop<span class="head-count">{num(s.total)}</span></h1>
   <p class="mt-2">{intro} Open a category to see its subcategories, and a subcategory to see its purchases.</p>
   <p class="t-label mt-1" data-view="data">{s.order}</p>
 
