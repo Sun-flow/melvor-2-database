@@ -33,6 +33,10 @@ PET_TIE_TEXT = {
     TIE_GOAL: "Worked out: no skill's list names it, but its trigger names this skill's experience.",
 }
 NO_REWARD = "The game's data gives no reward for this rank yet."
+# The note under a skill's ranks, where they have points (rank_points, the owner's reading).
+RANK_POINTS_NOTE = ("Each rank needs a share of all the points the skill's tasks in the game give, as the owner reads the "
+                    "game. The total adds up each task's base points; a rank's points are its share of the total, "
+                    "rounded up. The game's own rounding is not known.")
 # The game's own placeholder for a reward still to come, in any case, with or without words after it.
 SOON = re.compile(r"^\W*coming soon\W*|\(\s*coming soon\s*\)\W*|^another bonus coming soon\W*$", re.I)
 IMAGE_TAG = re.compile(r"\[img[^\]]*\].*?\[/img\]", re.I | re.S)
@@ -205,7 +209,7 @@ def _ranks(eid):
         ranks.append({"rank": _brief(r), "percent": pct,
                       "percent_text": details.percent(pct) if isinstance(pct, (int, float)) else None,
                       "bonus": None, "gives": [], "game_text": [], "coming_soon": [], "unlocks": [],
-                      "points_required": points_required(r["uid"])})
+                      "points_required": points_required(r["uid"]), "rank_points": rank_points(r["uid"])})
     # A bonus belongs to the rank its requirement names.
     at = {x["rank"]["uid"]: x for x in ranks}
     marks = ",".join("?" * len(at))
@@ -328,6 +332,7 @@ def skill_guild(eid):
     if not (ranks or rows or pets):
         return None
     return {"ranks": ranks, "difficulties": _difficulties(rows) if rows else [], "tasks": rows,
+            "points_note": RANK_POINTS_NOTE if any(x["rank_points"] for x in ranks) else None,
             "task_total": len(rows), "task_in_game": sum(1 for r in rows if r["registered"]),
             "tie_text": TIE_TEXT, "pets": pets}
 
@@ -364,6 +369,15 @@ RELATIONS = {
                         "whose EntityConfig list names the rank. The game's data does not say what the share is of",
                         {"shape": "pill", "lead": {"icon": "guild"}, "lead_picture": "entity", "chips": [],
                          "value": {"show": "percent"}, "needs": ["value"]}),
+    "rank_points": ("Points needed", "Ranks needing points", "entity", "points", "owner",
+                    "the owner's reading on 4 December 2026 that a rank's PointPercentRequired is a share of the skill's "
+                    "total Mastery Guild points; the total is the sum of BasePoints of the difficulty (Category) of every "
+                    "task tied to the skill (guild_skill) that is in the game, from the game's data; value is the share "
+                    "times the total, rounded up to a whole point (the game's own rounding is not known); target_entity "
+                    "is the skill, tag_details share and total",
+                    {"shape": "pill", "lead": {"icon": "guild"}, "lead_picture": "entity", "chips": [],
+                     "value": {"show": "label", "template": "{share:percent} · {value} of {total} points"},
+                     "needs": ["value", "total"]}),
     "base_points": ("Base points", "Difficulty with base points", "none", "points", "game",
                     "a Mastery Guild difficulty's (MasteryGuildCategory) BasePoints; how they become a task's points "
                     "is in the game's code, not its data",
@@ -408,6 +422,50 @@ def tag_guild(q, w):
             skill, tie = (named, TIE_GOAL) if named in skills else (None, None)
         if skill:
             w.add(r["uid"], "guild_skill", "objects", r["uid"], r["json_path"], target_entity=skill, qualifier=tie)
+
+
+def rank_point_totals(q, rows):
+    """{skill: (total points, tasks counted)}: the BasePoints of each in-game task's difficulty, summed
+    over the tasks tied to the skill. `rows` are the tags written so far (Writer.rows), whose
+    guild_skill tags tie a task to its skill."""
+    base = {r["ref"]: json.loads(r["json"]).get("BasePoints")
+            for r in q(f"SELECT ref, json FROM objects WHERE type='{CATEGORY}'")}
+    tasks = {r["uid"]: json.loads(r["json"]).get("Category")
+             for r in q(f"SELECT uid, json FROM objects WHERE type='{TASK}' AND in_game=1")}
+    out = {}
+    for row in rows:
+        uid, rel, skill = row[1], row[2], row[4]
+        if rel != "guild_skill" or uid not in tasks:
+            continue
+        pts = base.get(tasks[uid])
+        if isinstance(pts, (int, float)) and not isinstance(pts, bool):
+            total, n = out.get(skill, (0, 0))
+            out[skill] = (total + pts, n + 1)
+    return out
+
+
+def tag_rank_points(q, w):
+    """Write each rank's rank_points tag (Writer w): its share of the skill's total points, rounded up.
+    Written after every other tag, so those keep their ids."""
+    import math
+    totals = rank_point_totals(q, w.rows)
+    for row in [r for r in w.rows if r[2] == "points_required"]:
+        uid, skill, share, path = row[1], row[4], row[6], row[15]
+        total = (totals.get(skill) or (None, 0))[0]
+        if total:
+            w.add(uid, "rank_points", "objects", uid, path, target_entity=skill,
+                  value=math.ceil(round(share * total, 9)), details={"share": share, "total": total})
+
+
+def rank_points(uid):
+    """A rank's rank_points tag as data: {tag_id, rel, value, share, total, entity, entity_name}, or None."""
+    t = _srv().q1("SELECT id, value, target_entity FROM tags WHERE uid=? AND rel='rank_points'", uid)
+    if not t:
+        return None
+    det = {d["key"]: d["value"] for d in _srv().q("SELECT key, value FROM tag_details WHERE tag_id=?", t["id"])}
+    return {"tag_id": t["id"], "rel": "rank_points", "value": int(t["value"]), "share": det.get("share"),
+            "total": int(det["total"]) if det.get("total") is not None else None, "entity": t["target_entity"],
+            "entity_name": _loaded("entities", _entity_names).get(t["target_entity"])}
 
 
 def page_extras(o):

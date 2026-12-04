@@ -75,13 +75,17 @@ TYPE_PHRASES = {
     "FightingSlayerTask": "On a Slayer task",
 }
 MODES = {"unlocked_by": "unlock", "shown_when": "shown", "feature_needs": "feature"}
-# A run's grouping. The game's data gives each row only IsOr, with no nesting or operator.
+# A run's grouping: key -> (origin, basis). The game's data gives each row only IsOr, with no
+# nesting or operator.
 GROUPINGS = {
-    "whole_list": "every row of the list is in the run: any one of them",
-    "not_stated": "the list has other rows joined by \"and\"; the data does not say whether the \"or\" "
-                  "binds only the rows of the run or the rows before them too",
-    "no_partner": "the run's first row is flagged \"or\" and no row comes before it in its list",
+    "whole_list": ("game", "every row of the list is in the run: any one of them"),
+    "all_then_one": ("owner", "the rows before the run are all needed, then any one of the run: the owner's reading "
+                              "on 4 December 2026; the game's data carries only an or flag per row"),
+    "not_stated": ("explorer", "the list has other rows joined by \"and\" after the run; the data does not say whether "
+                               "the \"or\" binds only the rows of the run or the rows after them too"),
+    "no_partner": ("game", "flagged or in the data, with no other requirement in its list"),
 }
+
 
 _lock = threading.Lock()
 _loaded = {}
@@ -273,7 +277,10 @@ class Catalogue:
             run, rows = self.run_of_tag(tag_id)
             g = None
             if len(run) >= 2 or run[0]["is_or"]:
-                grouping = ("no_partner" if run[0]["is_or"] else "whole_list" if len(run) == len(rows) else "not_stated")
+                ids = [t["id"] for t in rows]
+                last_of_run = ids.index(run[-1]["id"])
+                grouping = ("no_partner" if run[0]["is_or"] else "whole_list" if len(run) == len(rows)
+                            else "all_then_one" if last_of_run == len(rows) - 1 else "not_stated")
                 g = {"list_no": run[0]["list_no"], "field": run[0]["qualifier"], "grouping": grouping,
                      "list_size": len(rows), "members": [self.req_of_tag(t["id"]) for t in run]}
             for t in run:
@@ -443,7 +450,7 @@ def catalogue():
             "statistics_without_verb": [{"key": k, "basis": v} for k, v in sorted(_no_verb().items())],
             "facts": srv.q("SELECT * FROM facts ORDER BY key, subject"),
             "detail_keys": [{"key": k, "basis": v} for k, v in _detail_keys().items()],
-            "groupings": [{"key": k, "basis": v} for k, v in GROUPINGS.items()]}
+            "groupings": [{"key": k, "origin": o, "basis": b} for k, (o, b) in GROUPINGS.items()]}
 
 
 def _no_verb():

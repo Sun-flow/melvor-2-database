@@ -21,7 +21,7 @@ COUNTS = {
     "fits_in_slot": 481, "slot_type": 190, "ammo_type": 51, "uses_ammo": 71, "located_in": 307,
     "heist_bonus_of": 12, "constellation": 48, "in_category": 5366, "level_cap": 5,
     # The Mastery Guild (m2db.guild)
-    "points_required": 175, "base_points": 6, "follows_task": 1520, "guild_skill": 3369,
+    "points_required": 175, "rank_points": 175, "base_points": 6, "follows_task": 1520, "guild_skill": 3369,
     # Combat stats, experience and time
     "stat": 9459, "power_rating": 416, "protection_rating": 526, "number_format": 26,
     "enemy_level": 1152, "heals": 57, "experience": 1455, "interval": 2180,
@@ -94,7 +94,7 @@ class TagsTest(unittest.TestCase):
         rels = {r["rel"]: r for r in server.q("SELECT * FROM relations")}
         self.assertEqual(set(rels), {r["rel"] for r in server.q("SELECT DISTINCT rel FROM tags")})
         for r in rels.values():
-            self.assertIn(r["origin"], ("game", "explorer"), r["rel"])
+            self.assertIn(r["origin"], ("game", "explorer", "owner"), r["rel"])
             self.assertTrue(r["label"] and r["reverse_label"] and r["basis"] and r["family"], r["rel"])
             self.assertIn(r["target_kind"], ("thing", "entity", "text", "thing+entity", "none"), r["rel"])
         self.assertEqual({r for r, x in rels.items() if x["origin"] == "explorer"}, {"boosts", "in_category", "guild_skill"})

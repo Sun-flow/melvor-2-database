@@ -422,6 +422,7 @@ def quest_detail(q, raw, uid=None, path=None):
 
     def line(g, at):
         out = goal_line(q, g)
+        out["json_path"] = at
         if at in tagged:
             out["goal"] = {k: v for k, v in tagged[at].items() if k != "json_path"}
         return out

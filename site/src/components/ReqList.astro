@@ -7,13 +7,14 @@
 // where each requirement is read from, and says where the data flags "or" with no partner.
 // Used wherever a page lists requirements, and inside ReqBlocks.
 import Req from './Req.astro';
-import { arrange, asReq, groupingBasis, WORDS, type Thing } from '../lib/req-shape';
+import { arrange, asReq, groupingBasis, groupingOrigin, ORIGINS, WORDS, type Thing } from '../lib/req-shape';
 
 interface Props { lines?: any[]; reqs?: any[]; group?: any; via?: Thing | null }
 const { lines = [], reqs = [], group, via } = Astro.props;
 const entries = arrange([...lines, ...reqs].map((x) => asReq(x, group)));
 const where = (r: any) => [r.field, r.json_path].filter(Boolean).join(' ');
-const startsRun = (r: any) => r.or_group?.grouping === 'not_stated' && r.or_group.members?.[0] === r.tag_id;
+// The first pill of a run the list has other rows beside: Data view says how the run is read.
+const startsRun = (r: any) => r.or_group && !['whole_list', 'no_partner'].includes(r.or_group.grouping) && r.or_group.members?.[0] === r.tag_id;
 ---
 {entries.length ? (
   <span class="req-list">
@@ -24,7 +25,9 @@ const startsRun = (r: any) => r.or_group?.grouping === 'not_stated' && r.or_grou
         <span class="req-source t-label" data-view="data">
           {[...e.reqs, ...e.same].map((r) => <code>{where(r) || r.rel}</code>)}
           {e.flagged ? <span><span class="flag">{WORDS.or}</span> {groupingBasis('no_partner')}</span> : null}
-          {startsRun(e.reqs[0]) ? <span>{WORDS.or}: {groupingBasis('not_stated')}</span> : null}
+          {startsRun(e.reqs[0]) ? (
+            <span>{WORDS.or}: {groupingBasis(e.reqs[0].or_group.grouping)} ({ORIGINS[groupingOrigin(e.reqs[0].or_group.grouping) ?? ''] ?? groupingOrigin(e.reqs[0].or_group.grouping)})</span>
+          ) : null}
         </span>
       </span>
     ))}

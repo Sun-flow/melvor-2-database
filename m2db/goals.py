@@ -154,31 +154,50 @@ DETAIL_KEYS = {
     "same_enclosure": "set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true",
     "use_output_quantity": "set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true",
     "goal_tag": "a goal condition's goal: the id of the goal's tag",
+    "unit": "the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner)",
 }
 
 # --- Drawing a goal -------------------------------------------------------------------------------
-# As m2db.tags.DISPLAY draws requirements, with two more chip and value forms:
-#   chips: {"named": Field} a chip of the thing tag_details named.<Field> names, drawn where set.
+# As m2db.tags.DISPLAY draws requirements, with more chip and value forms:
+#   chips: {"named": Field, "word": w} a chip of the thing tag_details named.<Field> names, drawn
+#     where set, with the word w before its name ("with" Melee: the player's style).
+#   chips: {"of": "target", "or_text": w} the target's chip, or the plain chip w where the goal names
+#     no thing ("monsters" for a kill of any monster).
 #   extras: [{"flag": key, "text": words}] a plain chip with the words where the flag detail is set.
 #   value {"show": "label", "template": "{value} major nodes"}: {value} is the goal's value.
+#   value {"show": "range", "word_from": "range_word"}: a condition's value to value_max after the
+#     word ("level 1–9"), or from value up where it has no value_max.
+#   conditions "inline": the goal's conditions are chips of its pill, each its own drawing's lead
+#     word then its chips ([ kill : monsters × 100  with Melee  level 1–9  enemy uses Ranged ]).
 _TIMES = {"show": "times", "above": 1}
+
+
+def _word(key):
+    from . import tags
+    return tags.DISPLAY_WORDS[key]
 
 
 def _pill(word, chips=("target",), value=_TIMES, lead_picture=None, needs=("target",), extras=None):
     d = {"shape": "pill", "lead": {"word": word}, "chips": list(chips), "value": value, "lead_picture": lead_picture,
-         "needs": list(needs)}
+         "needs": list(needs), "conditions": "inline"}
     if extras:
         d["extras"] = extras
     return d
+
+
+def _any(key):
+    """The target's chip, or where the goal names no thing, the plain chip of a display word."""
+    return {"of": "target", "or_text": _word(key)}
 
 
 GOAL_DISPLAY = {
     "gain_item": _pill("gain", lead_picture="entity"),
     "complete_course": _pill("complete"),
     "make": _pill("make", lead_picture="entity"),
-    "preserve": _pill("preserve", lead_picture="entity"),
+    "preserve": _pill("preserve", chips=(_any("items"),), lead_picture="entity", needs=()),
     "observe": _pill("observe"),
-    "kill": _pill("kill", chips=("target", {"named": "PlayerCombatStyle"}, {"named": "PlayerStance"})),
+    "kill": _pill("kill", chips=(_any("monsters"), {"named": "PlayerCombatStyle", "word": _word("with")},
+                                 {"named": "PlayerStance", "word": _word("with")}), needs=()),
     "clear": _pill("clear"),
     "apply_effect": _pill("apply"),
     "cook": _pill("cook"),
@@ -193,14 +212,21 @@ GOAL_DISPLAY = {
     "brew": _pill("brew", chips=("target", {"named": "Potency"})),
     "trap": _pill("trap", extras=[{"flag": "using_bait", "text": "with bait"},
                                   {"flag": "without_fail", "text": "without failing"}]),
-    "pet_animal": _pill("pet"),
+    "pet_animal": _pill("pet", chips=(_any("animals"),), needs=()),
     "major_nodes": _pill("unlock", value={"show": "label", "template": "{value} major nodes"}),
     "minor_nodes": _pill("unlock", value={"show": "label", "template": "{value} minor nodes"}),
     "pet_unlocked": _pill("unlock", value=None),
 }
-# Condition kinds whose subject (the condition's qualifier: Enemy, Player, ...) leads their pill, as
-# the verb "<whose> uses".
+# Condition kinds whose subject (the condition's qualifier, its Component's own Component: Enemy,
+# Player) leads their pill, as the word for whose it is: "enemy uses" Ranged, "with" Melee (the
+# player's). A subject not named here has no word, and the condition is drawn as its words.
 CONDITION_SUBJECT_KINDS = ("combat_style", "stance")
+CONDITION_WHOSE = {"Enemy": "enemy_uses", "Player": "with"}
+# Condition kinds drawn as a range after a word, by whose condition it is: the enemy's combat level
+# ("level 1–9"), armour and ward. Another subject has no word, and the condition is its words.
+CONDITION_RANGES = {("combat_level", "Enemy"): "level", ("armour", "Enemy"): "armour", ("ward", "Enemy"): "ward"}
+_RANGE = {"shape": "pill", "chips": [], "value": {"show": "range", "word_from": "range_word"},
+          "needs": ["range_word", "value"]}
 # Kinds a requirement has too are drawn as the requirement is (m2db.tags.DISPLAY).
 SHARED_KINDS = ("level", "technique", "technique_count", "statistic", "species", "equipped", "toolbelt",
                 "combat_style", "stance")
@@ -209,7 +235,9 @@ SHARED_KINDS = ("level", "technique", "technique_count", "statistic", "species",
 def display_of(prefix, kind):
     """The drawing of a goal relation, as stored in relations.display."""
     from . import tags
-    if kind in SHARED_KINDS:
+    if prefix == "goal_condition" and kind in {k for k, _ in CONDITION_RANGES}:
+        d = dict(_RANGE)
+    elif kind in SHARED_KINDS:
         d = dict(tags.DISPLAY[kind])
     else:
         d = dict(GOAL_DISPLAY.get(kind) or {"shape": "words"})
@@ -297,7 +325,9 @@ def goal_lists(raw, path, type_):
 
 def tag_goals(q, w, entities):
     """Write every goal of every quest and Mastery Guild task, and its conditions, as tags (Writer w)."""
+    from . import tags
     edges = {r["json_path"]: r["dst_uid"] for r in q("SELECT json_path, dst_uid FROM edges ORDER BY id")}
+    units = tags.statistic_units()
     rows, conditions = [], []
     for o in q("SELECT uid, type, json, json_path FROM objects WHERE type IN ('Quest', 'MasteryGuildTask') ORDER BY uid"):
         raw = json.loads(o["json"])
@@ -314,8 +344,9 @@ def tag_goals(q, w, entities):
                     value = data.get("Level")
                 else:
                     value = next((data[f] for f in AMOUNT_FIELDS if _number(data.get(f))), None)
-                details = {"type": g.get("Type", "").split(":")[-1] or None,
-                           "statistic": data.get("Statistic") if isinstance(data.get("Statistic"), str) else None,
+                stat = data.get("Statistic") if isinstance(data.get("Statistic"), str) else None
+                details = {"type": g.get("Type", "").split(":")[-1] or None, "statistic": stat,
+                           "unit": units.get(stat),
                            "step": step, "task": task,
                            "target_ref": data.get(target_field) if target_field and target_uid is None else None}
                 for f in k["named"]:
@@ -403,6 +434,7 @@ class Reader:
             for d in q(f"SELECT * FROM tag_details WHERE tag_id IN ({','.join(map(str, ids))})"):
                 self.details.setdefault(d["tag_id"], {})[d["key"]] = d["value_text"] if d["value"] is None else _int(d["value"])
         self.verbs = {r["key"]: r["word"] for r in q("SELECT key, word FROM vocab WHERE kind='statistic_verb'")}
+        self.nouns = {r["key"]: r["word"] for r in q("SELECT key, word FROM vocab WHERE kind='statistic_noun'")}
         self.raw = None
         row = server.q1("SELECT json FROM objects WHERE uid=?", uid)
         self.raw = json.loads(row["json"]) if row else {}
@@ -423,8 +455,10 @@ class Reader:
                "text": condition_text(t, t["qualifier"], target, t["value"], t["value_max"])}
         if det.get("target_ref"):
             out["target_ref"] = det["target_ref"]
-        if out["kind"] in CONDITION_SUBJECT_KINDS:
-            out["verb"] = f"{(t['qualifier'] or 'Character').lower()} uses"
+        if out["kind"] in CONDITION_SUBJECT_KINDS and t["qualifier"] in CONDITION_WHOSE:
+            out["verb"] = _word(CONDITION_WHOSE[t["qualifier"]])
+        if (out["kind"], t["qualifier"]) in CONDITION_RANGES:
+            out["range_word"] = _word(CONDITION_RANGES[(out["kind"], t["qualifier"])])
         return out
 
     def goal(self, t, conditions):
@@ -442,6 +476,10 @@ class Reader:
         if det.get("statistic"):
             out["statistic"] = det["statistic"]
             out["verb"] = self.verbs.get(det["statistic"])
+            if det["statistic"] in self.nouns:
+                out["noun"] = self.nouns[det["statistic"]]
+        if det.get("unit"):
+            out["unit"] = det["unit"]
         for key in ("step", "task", "target_ref", "time_ms", "min_damage", "chance"):
             if det.get(key) is not None:
                 out[key] = det[key]

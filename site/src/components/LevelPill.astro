@@ -1,11 +1,11 @@
 ---
-// A level as one small block: a picture, the name, a bar and the level, linking to what the level is
-// in: a skill (`entity`: its picture and page) or a thing such as an Agility technique (`thing`). The
-// bar runs from 0 to `cap` (the skill level cap fact, or the thing's own cap from the game's data),
-// so a level draws the same length on every page; a CapNote under the table names the cap. The
-// name may be cut short on a narrow screen, the level never. Pictures are decoration: a screen
-// reader hears "Smithing level 55". `via` puts a parent's picture in front, for a level the thing
-// needs through that parent.
+// A level as one small block: a picture, a bar and the level, linking to what the level is in: a
+// skill (`entity`: its picture and page) or a thing such as an Agility technique (`thing`). The name
+// is the link's title and is read by screen readers ("Smithing level 55 of 99"); it shows only where
+// there is no picture. The bar runs from 0 to `cap` (the skill level cap fact, or the thing's own cap
+// from the game's data), so a level draws the same length on every page; a CapNote under the table
+// names the cap. `via` puts a parent's picture in front, for a level the thing needs through that
+// parent.
 import Pic from './Pic.astro';
 import Meter from './Meter.astro';
 import { hrefSkill, hrefUid, imageOf, skillImage } from '../lib/data';
@@ -20,10 +20,10 @@ const image = thing?.uid != null ? imageOf(thing.uid) : entity ? skillImage(enti
 const viaImage = via?.uid != null ? imageOf(via.uid) : null;
 const Tag = to ? 'a' : 'span';
 ---
-<Tag href={to ?? undefined} class="level-pill">
+<Tag href={to ?? undefined} class="level-pill" title={name}>
   {via ? <span class="req-via">{viaImage ? <Pic image={viaImage} size={18} class="level-pill-pic" /> : null}<span class="sr-only">{WORDS.through} {via.name}</span></span> : null}
   {image ? <Pic image={image} size={18} class="level-pill-pic" /> : null}
-  <span class="level-pill-name">{name}</span><span class="sr-only"> {WORDS.level}</span>
+  <span class:list={[image ? 'sr-only' : 'level-pill-name']}>{name}</span><span class="sr-only"> {WORDS.level}</span>
   {cap ? <Meter share={level / cap} class="level-pill-bar" /> : null}
-  <span class="level-pill-num">{num(level)}</span>
+  <span class="level-pill-num">{num(level)}</span>{cap ? <span class="sr-only"> {WORDS.of} {num(cap)}</span> : null}
 </Tag>

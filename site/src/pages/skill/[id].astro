@@ -13,9 +13,10 @@ import GroupTable from '../../components/GroupTable.astro';
 import BoostsFamily from '../../components/BoostsFamily.astro';
 import ReqBlocks from '../../components/ReqBlocks.astro';
 import ReqList from '../../components/ReqList.astro';
+import NoReq from '../../components/NoReq.astro';
 import LevelPill from '../../components/LevelPill.astro';
 import CapNote from '../../components/CapNote.astro';
-import { capsOf, skillCap, WORDS } from '../../lib/req-shape';
+import { capsOf, skillCap } from '../../lib/req-shape';
 import { boostsCategoryOf, categoryTitle, href, hrefUid, readJson, skillOf, skills } from '../../lib/data';
 import { compareOfBoosts } from '../../lib/compare';
 import { num, plural, secs } from '../../lib/format';
@@ -89,7 +90,7 @@ const toc = [
         {unlock.map((u: any) => (
           <li class="py-1 unlock-option" data-view={u.same ? 'data' : undefined}>
             <span><Obj of={u.option} kind /></span>
-            {!u.reqs.length ? <span class="req-words">{WORDS.none}</span> : <ReqList lines={u.reqs} />}
+            {!u.reqs.length ? <NoReq /> : <ReqList lines={u.reqs} />}
           </li>
         ))}
       </ul>
@@ -99,14 +100,14 @@ const toc = [
 
   {sections.map((t) => (
     <Section id={t.key} title={t.title} count={num(t.rows.length)}>
-      {t.lead ? <p class="t-label mb-3">{t.lead}</p> : null}
+      {t.lead ? <p class="t-note mb-3">{t.lead}</p> : null}
       <GroupTable table={t} page={20} />
     </Section>
   ))}
 
   {inside ? (
     <Section id="skill-unlocks" title="Skill unlocks" count={plural(inside, 'unlock')}>
-      <p class="t-label mb-3">What unlocks inside {e.name}.</p>
+      <p class="t-note mb-3">What unlocks inside {e.name}.</p>
       {tables.map((t) => (
         <div class="mb-6">
           <h3 id={t.key} tabindex="-1" class="t-key mb-2">{t.title}<span class="t-label ml-2">{num(t.rows.length)}</span></h3>
@@ -173,7 +174,7 @@ const toc = [
 
   {elsewhere.length ? (
     <Section id="global-unlocks" title="Global unlocks" count={plural(elsewhere.length, 'unlock')}>
-      <p class="t-label mb-3">Things outside {e.name} that need a level in it.</p>
+      <p class="t-note mb-3">Things outside {e.name} that need a level in it.</p>
       <div data-tools="20">
         <table class="dt">
           <caption class="sr-only">Things outside {e.name} that need a {e.name} level</caption>
@@ -196,7 +197,7 @@ const toc = [
 
   {boosts ? (
     <Section id="items" title={boosts.title} count={plural(boosts.rows.length, 'item')}>
-      <p class="t-label mb-3">Items with a bonus that applies to {e.name}, by where each is used. Only the bonuses to {e.name} are listed.{boosts.pick ? ' The Boosts column names the combat skills those bonuses name, and "Generic combat boosts" marks a bonus that names none.' : null}</p>
+      <p class="t-note mb-3">Items with a bonus that applies to {e.name}, by where each is used. Only the bonuses to {e.name} are listed.{boosts.pick ? ' The Boosts column names the combat skills those bonuses name, and "Generic combat boosts" marks a bonus that names none.' : null}</p>
       <BoostsFamily entity={e.id} to="table" />
       {boostsCompare ? (
         <p class="mb-1"><a href={href(boostsCompare.path)}>Compare every item here by bonus</a><span class="t-label"> {plural(boostsCompare.count, 'item')}, {plural(boostsCompare.columns.length, 'column')}</span></p>
@@ -222,7 +223,7 @@ const toc = [
                   <li class="py-1">{r.entity ? <Skill id={r.entity} name={r.name} /> : r.name}<span class="t-label"> {kindWord(r.kinds)}</span></li>
                 ))}
               </ul>
-            ) : <p class="t-label mt-2">Nothing in the game's data.</p>}
+            ) : <p class="t-note mt-2">Nothing in the game's data.</p>}
           </div>
         ))}
       </div>

@@ -7,8 +7,8 @@
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import ReqList from './ReqList.astro';
+import NoReq from './NoReq.astro';
 import { num, pct, splitWords } from '../lib/format';
-import { WORDS } from '../lib/req-shape';
 
 // Requirement lines (display requirements, a block slot's) carry their data (req), drawn as pills
 // with each line's place in the data file in Data view.
@@ -30,7 +30,7 @@ const textOf = (m: any) => (m.monster?.name || '').toLowerCase();
   <Fragment>
     {has('slayer-masters') ? (
       <Section id="slayer-masters" title="Slayer masters" count={has('slayer-masters')!.count}>
-        <p class="t-label mb-2">{area.masters.some((m: any) => m.via.length)
+        <p class="t-note mb-2">{area.masters.some((m: any) => m.via.length)
           ? "Slayer masters whose task areas include an area this monster is in."
           : 'Slayer masters whose task areas include this area.'}</p>
         <ul class="plain">
@@ -46,20 +46,20 @@ const textOf = (m: any) => (m.monster?.name || '').toLowerCase();
 
     {has('display-requirements') ? (
       <Section id="display-requirements" title="Display requirements" count={has('display-requirements')!.count}>
-        <p class="t-label mb-2">What the game's data requires before it shows {name}.</p>
+        <p class="t-note mb-2">What the game's data requires before it shows {name}.</p>
         <div class="py-1 req-stack"><ReqList lines={area.display_requirements} /></div>
       </Section>
     ) : null}
 
     {has('block-slots') ? (
       <Section id="block-slots" title="Block slots" count={has('block-slots')!.count}>
-        <p class="t-label mb-2">What unlocks each slot for blocking a task.</p>
+        <p class="t-note mb-2">What unlocks each slot for blocking a task.</p>
         <ol class="plain">
           {area.block_slots.map((s: any) => (
             <li class="py-1">
               <span class="t-label mr-2">Slot {num(s.n)}</span>
               {s.requirements.length ? <span class="req-stack"><ReqList lines={s.requirements} /></span>
-                : <span class="req-words">{WORDS.none}</span>}
+                : <NoReq />}
               {s.id ? <code class="t-label" data-view="data"> {s.id}</code> : null}
             </li>
           ))}
@@ -70,7 +70,7 @@ const textOf = (m: any) => (m.monster?.name || '').toLowerCase();
     {has('monsters') ? (
       <Section id="monsters" title="Monsters" count={has('monsters')!.count}>
         <div data-tools>
-          <p class="t-label mb-3">Levels as each monster's data states them.</p>
+          <p class="t-note mb-3">Levels as each monster's data states them.</p>
           {area.monsters.length > 1 ? (
             <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
               <label class="t-label flex flex-col gap-1">Sort by
@@ -119,7 +119,7 @@ const textOf = (m: any) => (m.monster?.name || '').toLowerCase();
     {has('waves') ? (
       <Section id="waves" title="Waves" count={has('waves')!.count}>
         <div>
-          <p class="t-label mb-3">
+          <p class="t-note mb-3">
             In the order the game's data lists them. Count is how many monsters the wave has. Levels as each monster's data states them.
             {area.weighted ? " Where a wave lists several monsters, each one's share is its weight over the wave's total weight, worked out by the explorer. The game's data does not say how it uses the weights." : ''}
           </p>
@@ -163,7 +163,7 @@ const textOf = (m: any) => (m.monster?.name || '').toLowerCase();
 
     {has('task-areas') ? (
       <Section id="task-areas" title="Task areas" count={has('task-areas')!.count}>
-        <p class="t-label mb-3">The combat areas this Slayer master assigns from, with the monsters in each.</p>
+        <p class="t-note mb-3">The combat areas this Slayer master assigns from, with the monsters in each.</p>
         <table class="dt">
           <caption class="sr-only">Combat areas {name} assigns from</caption>
           <thead><tr><th scope="col">Area</th><th scope="col">Difficulty</th><th scope="col">Monsters</th></tr></thead>

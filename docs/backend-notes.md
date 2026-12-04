@@ -40,8 +40,10 @@ game's data has a drawing; the goals below that are words are counted the same w
 ## Structure that would remove a workaround
 
 - **Grouping of "and" and "or"** in one requirement list: the game's data has no nesting,
-  Component grouping or operator, only `IsOr` per row. A run in a list with other rows has
-  `grouping: "not_stated"` until the owner says how the game reads "A, B or C".
+  Component grouping or operator, only `IsOr` per row. The owner reads a run after other rows as
+  "the rows before are all needed, then any one of the run" (`grouping: "all_then_one"`, origin
+  owner, 4 December 2026). A run with rows after it would still be `not_stated`; none is in the
+  data now.
 - **Alternatives and repeats**: settled. Each requirement carries `group_key` (alternatives drawn in
   one pill) and `same_as` / `rows` (a requirement worded as an earlier member of its run), and
   shown blocks keep their run with its `or_group` (`docs/tags.md`). The site draws from these

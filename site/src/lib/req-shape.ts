@@ -6,8 +6,9 @@ import { num, pct } from './format';
 
 export interface Thing { uid: number | null; name: string }
 export interface Cap { value: number; origin: string; basis?: string | null }
-/** A thing the pill names (`thing`), with a figure after its name, or a plain chip of words (`plain`). */
-export interface Chip { thing?: Thing | null; figure?: string | null; plain?: string }
+/** A thing the pill names (`thing`), with a word before its name and a figure after it, or a plain
+ * chip of words (`plain`), with a figure after them. */
+export interface Chip { thing?: Thing | null; word?: string | null; figure?: string | null; plain?: string }
 /** A lead: a symbol with the word said for it, or an action word; then a qualifying picture. */
 export interface Lead { icon?: string; said?: string; word?: string; entity?: string | null; entityName?: string | null }
 export type Drawing =
@@ -19,11 +20,13 @@ interface Display {
   shape: 'level' | 'pill' | 'words';
   lead?: { icon?: string; word?: string; word_from?: string } | null;
   lead_picture?: 'entity' | 'target' | null;
-  chips?: (string | { named: string })[];
+  chips?: (string | { named?: string; word?: string; of?: string; or_text?: string; or_from?: string })[];
   extras?: { flag: string; text: string }[];
-  value?: { show: string; above?: number; template?: string; text?: string; cap?: { fact?: string; rel?: string } } | null;
+  value?: { show: string; above?: number; template?: string; text?: string; unit_from?: string; word_from?: string;
+    cap?: { fact?: string; rel?: string } } | null;
   needs?: string[];
   mode?: string;
+  conditions?: 'inline';
 }
 
 const CATALOGUE = readJson<any>('relations.json');
@@ -31,7 +34,7 @@ const DISPLAY = new Map<string, Display>(CATALOGUE.relations.filter((r: any) => 
 const LABELS = new Map<string, string>(CATALOGUE.relations.map((r: any) => [r.rel, r.label]));
 const ICONS = new Map<string, string>(CATALOGUE.icons.map((i: any) => [i.key, i.word]));
 const FACTS = new Map<string, any>(CATALOGUE.facts.filter((f: any) => f.subject == null).map((f: any) => [f.key, f]));
-const GROUPINGS = new Map<string, string>(CATALOGUE.groupings.map((g: any) => [g.key, g.basis]));
+const GROUPINGS = new Map<string, { origin: string; basis: string }>(CATALOGUE.groupings.map((g: any) => [g.key, g]));
 /** The words a page puts between and around pills ("or", "through", "level", "none"). */
 export const WORDS: Record<string, string> = CATALOGUE.words;
 /** What a page says about a figure's origin (game, explorer, owner). */
@@ -39,7 +42,8 @@ export const ORIGINS: Record<string, string> = CATALOGUE.origins;
 
 export const labelOf = (rel: string): string => LABELS.get(rel) ?? rel;
 export const iconWord = (icon: string): string => ICONS.get(icon) ?? icon;
-export const groupingBasis = (key: string): string => GROUPINGS.get(key) ?? key;
+export const groupingBasis = (key: string): string => GROUPINGS.get(key)?.basis ?? key;
+export const groupingOrigin = (key: string): string | null => GROUPINGS.get(key)?.origin ?? null;
 
 /** A fact's figure as a cap (the skill level cap, origin owner). */
 export function factCap(key: string): Cap | null {
@@ -49,11 +53,18 @@ export function factCap(key: string): Cap | null {
 /** The cap every skill level's bar runs to. */
 export const skillCap = (): Cap | null => factCap('skill_level_cap');
 
+/** Whether a requirement has a field its drawing needs; "a|b" is either. */
 const has = (r: any, field: string): boolean =>
-  field === 'target' ? !!r.target : field === 'verb' ? !!r.verb : r[field] != null && r[field] !== '';
+  field.split('|').some((f) => r[f] != null && r[f] !== '' && r[f] !== false);
 
+/** A template's {field} filled from the requirement; {field:percent} as a percentage. */
 const fill = (template: string, r: any): string =>
-  template.replace(/\{(\w+)\}/g, (_, k) => (typeof r[k] === 'number' ? num(r[k]) : String(r[k] ?? '')));
+  template.replace(/\{(\w+)(?::(\w+))?\}/g, (_, k, as) =>
+    as === 'percent' && typeof r[k] === 'number' ? pct(r[k]) : typeof r[k] === 'number' ? num(r[k]) : String(r[k] ?? ''));
+
+/** A range after its word: "level 1–9", or "armour 50+" where it has no top. */
+const range = (word: string, lo: number | null, hi: number | null): string =>
+  word + ' ' + (lo != null && hi != null ? `${num(lo)}–${num(hi)}` : lo != null ? `${num(lo)}+` : `≤ ${num(hi ?? 0)}`);
 
 function leadOf(d: Display, r: any): Lead | null {
   const lead: Lead = {};
@@ -86,20 +97,43 @@ export function drawingOf(r: any): Drawing {
   const chips: Chip[] = [];
   let onTarget: Chip | null = null;
   for (const c of d.chips ?? []) {
-    const thing = typeof c === 'string' ? r[c] : r.named?.[c.named];
-    if (!thing) continue;
-    const chip: Chip = { thing, figure: c === 'target' && d.value?.show === 'text' ? d.value.text : null };
-    if (c === 'target') onTarget = chip;
+    const isTarget = c === 'target' || (typeof c === 'object' && c.of === 'target');
+    const thing = typeof c === 'string' ? r[c] : c.named ? r.named?.[c.named] : c.of ? r[c.of] : null;
+    let chip: Chip | null = null;
+    if (thing) chip = { thing, word: typeof c === 'object' ? c.word ?? null : null,
+      figure: isTarget && d.value?.show === 'text' ? d.value.text : null };
+    else if (typeof c === 'object' && (c.or_text || (c.or_from && r[c.or_from]))) chip = { plain: c.or_text ?? r[c.or_from!] };
+    if (!chip) continue;
+    if (isTarget) onTarget = chip;
     chips.push(chip);
   }
   for (const x of d.extras ?? []) if ((r.flags ?? []).includes(x.flag)) chips.push({ plain: x.text });
   const v = d.value;
-  if (v?.show === 'times' && r.value != null && r.value > (v.above ?? 1)) {
+  const unit = v?.unit_from ? r[v.unit_from] : null;
+  if (v?.show === 'times' && r.value != null && (unit || r.value > (v.above ?? 1))) {
     const at = onTarget ?? [...chips].reverse().find((c) => c.thing);
-    if (at) at.figure = '× ' + num(r.value);
+    if (at) at.figure = unit ? `${num(r.value)} ${unit}` : '× ' + num(r.value);
   } else if (v?.show === 'label' && v.template) chips.push({ plain: fill(v.template, r) });
   else if (v?.show === 'percent' && r.value != null) chips.push({ plain: pct(r.value) });
+  else if (v?.show === 'range' && v.word_from && r[v.word_from]) chips.push({ plain: range(r[v.word_from], r.value, r.value_max) });
+  if (d.conditions === 'inline') for (const c of r.conditions ?? []) chips.push(...conditionChips(c));
   return { shape: 'pill', lead: leadOf(d, r), chips };
+}
+
+/** Whether a goal's conditions are drawn inside its pill (its display says "inline" and it has a pill). */
+export const conditionsInline = (r: any): boolean =>
+  DISPLAY.get(r.rel)?.conditions === 'inline' && drawingOf(r).shape === 'pill';
+
+/** A goal condition as chips of its goal's pill: its own drawing's lead word on its first chip, or its words. */
+function conditionChips(c: any): Chip[] {
+  const d = drawingOf(c);
+  if (d.shape !== 'pill') return [{ plain: d.shape === 'words' ? d.text : '' }];
+  const chips = d.chips.map((x) => ({ ...x }));
+  const word = d.lead?.word;
+  if (word && chips[0]?.thing) chips[0].word = word;
+  else if (word && chips[0]) chips[0].plain = word + ' ' + chips[0].plain;
+  else if (word) chips.push({ plain: word });
+  return chips;
 }
 
 /** Alternatives drawn in one pill: the first one's lead, then each one's chips. A chip every

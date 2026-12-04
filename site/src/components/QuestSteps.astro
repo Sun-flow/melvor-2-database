@@ -7,10 +7,10 @@ import Obj from './Obj.astro';
 import Req from './Req.astro';
 import CapNote from './CapNote.astro';
 import { num, plural } from '../lib/format';
-import { capsOf, drawingOf } from '../lib/req-shape';
+import { capsOf, drawingOf, WORDS } from '../lib/req-shape';
 
 interface Line { speaker: { uid: number | null; name: string; id?: string } | null; text: string }
-interface Goal { text: string; things: any[]; goal?: any }
+interface Goal { text: string; things: any[]; goal?: any; json_path?: string }
 interface Task { goals: Goal[]; conditions: Goal[]; hand_over: { thing: any; quantity: number | null }[] }
 interface Step { n: number; description: string | null; completed: string | null; tasks: Task[]; dialogue: Line[] }
 interface Props { quest: { steps: Step[]; advice: { text: string; required: boolean }[]; completion_dialogue: Line[]; custom_rewards: string | null } }
@@ -36,13 +36,13 @@ const goals = quest.steps.flatMap((s) => s.tasks.flatMap((t) => [...t.goals, ...
           <ul class="plain mt-2">
             {s.tasks.filter(hasWork).map((t) => (
               <Fragment>
-                {[...t.goals.map((g) => ['Do', g] as const), ...t.conditions.map((g) => ['While', g] as const)].map(([label, g]) => (
+                {[...t.goals.map((g) => [WORDS.do, g] as const), ...t.conditions.map((g) => [WORDS.while, g] as const)].map(([label, g]) => (
                   <li class="goal-line">
                     <span class="t-label">{label}</span>
                     {asWords(g) ? (
                       <span>{g.text}{g.things.map((x) => <Fragment>{' '}<span class="t-label">(<Obj of={x} icon />)</span></Fragment>)}</span>
                     ) : <Req reqs={[g.goal]} />}
-                    {g.goal ? <code class="req-source t-label" data-view="data">{g.goal.field}</code> : null}
+                    {g.goal || g.json_path ? <code class="req-source t-label" data-view="data">{[g.goal?.field, g.json_path].filter(Boolean).join(' ')}</code> : null}
                   </li>
                 ))}
                 {t.hand_over.map((c) => <li><span class="t-label mr-2">Hand over</span>{c.quantity != null ? num(c.quantity) + ' × ' : ''}<Obj of={c.thing} icon /></li>)}
@@ -80,5 +80,5 @@ const goals = quest.steps.flatMap((s) => s.tasks.flatMap((t) => [...t.goals, ...
   ) : null}
   {quest.custom_rewards ? <p class="t-body mt-3"><span class="t-label mr-2">Also on finishing</span>{quest.custom_rewards}</p> : null}
   <CapNote caps={capsOf(goals)} />
-  <p class="t-label mt-3">Step text and dialogue are the game's own words. Names in square brackets, such as [Companion Name], are filled in by the game.</p>
+  <p class="t-note mt-3">Step text and dialogue are the game's own words. Names in square brackets, such as [Companion Name], are filled in by the game.</p>
 </Section>

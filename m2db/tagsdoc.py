@@ -446,7 +446,7 @@ def intro(con):
     displays = ["| Relation | Drawing |", "| --- | --- |"]
     displays += [row([f"`{r['rel']}`", f"`{r['display']}`"])
                  for r in con.execute("SELECT rel, display FROM relations WHERE display IS NOT NULL ORDER BY rowid")]
-    groupings = "\n".join(f"- `{k}`: {v}." for k, v in reqs.GROUPINGS.items())
+    groupings = "\n".join(f"- `{k}` ({o}): {b}." for k, (o, b) in reqs.GROUPINGS.items())
     node = con.execute("""SELECT src_id FROM tags WHERE src_table='requirements' AND rel='unlocked_by.astrology_node'
                           ORDER BY id LIMIT 1""").fetchone()
     first_or = con.execute("""SELECT t.src_id FROM tags t JOIN tag_details d ON d.tag_id=t.id AND d.key='type'

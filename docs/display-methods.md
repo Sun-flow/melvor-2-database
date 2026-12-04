@@ -44,11 +44,11 @@ requirements everywhere, from the relation's metadata.
 
 ### Skill level
 
-`[ skill picture  name | bar | level ]`, linking to the skill. The bar runs from 0 to the skill
-level cap, 99 (the `skill_level_cap` fact, origin owner; the game's data does not hold it); the
-note under the table says so. The name is shown; on a narrow screen it may be cut short, the
-level never is. A screen reader hears "Smithing level 55". *Owner's, 4 December 2026; the visible
-name Proposed (the pictures alone carried the skill before).*
+`[ skill picture | bar | level ]`, linking to the skill. The bar runs from 0 to the skill level
+cap, 99 (the `skill_level_cap` fact, origin owner; the game's data does not hold it); the note under
+the table says so. No visible name: the skill's name is the link's title, and a screen reader hears
+"Smithing level 55 of 99" once. A skill or technique with no picture shows its name in its place.
+*Owner's, 4 December 2026 (the visible name was taken back out the same day).*
 
 Several skills for one unlock (Blessed Core: Firemaking 72 and Smithing 72): the pills stack.
 *Owner's, 4 December 2026.*
@@ -114,8 +114,8 @@ verbs themselves are Proposed.*
 
 ### No requirement
 
-The words "No requirement", from the data (`words.none`, a block's `text`). *Proposed; replaces
-the owner's muted dash of 4 December 2026, which left the state to screen readers only.*
+A muted dash, and "No requirement" for screen readers, both from the backend's display words
+(`words.none_mark`, `words.none`; `NoReq.astro`). *Owner's, 4 December 2026.*
 
 ### Alternatives
 
@@ -124,23 +124,40 @@ Refined Meteorite Air Sceptre ]`. A thing all the alternatives name is said once
 Unfortunate Teller  Step 1 or Step 2 ]`. An "or" between pills of different kinds is written
 between them. A row whose partner the table leaves out (an Unlocks row, an acquisition row) draws
 the partner from its `or_group`, so no "or" stands alone. A run the data does not tie to the rows
-before it (`grouping: not_stated`: a level, then alternatives of one kind) is the level's pill,
-then the alternatives in one pill. A row flagged "or" with no row before it (`no_partner`) is
-drawn without "or"; Data view shows the flag. *Owner's, 4 December 2026 (one pill); the partners
+before it (`grouping: all_then_one`: a level, then alternatives of one kind) is the level's pill,
+then the alternatives in one pill: the rows before the run are all needed, then any one of the run
+(the owner's reading, 4 December 2026, origin owner; Data view states the grouping and its origin).
+A row flagged "or" with no other requirement in its list (`no_partner`) is drawn without "or"; Data
+view says "flagged or in the data, with no other requirement in its list". *Owner's, 4 December 2026 (one pill); the partners
 and flags Proposed.*
 
 ### Goals
 
 A quest step's "Do" and "While" lines, a Mastery Guild task's goals and the conditions they are
 counted under are drawn as requirements are, each from its relation's `display` (mode goal,
-while, trigger or condition): `[ kill : Archery Target × 3  Ranged ]`, `[ cut : Bird Nest ]`,
-`[ enemy uses : Ranged ]`. A goal with no drawing (damage dealt, a kill of any monster) is its
-words. The game's own advice stays in its words. *Proposed.*
+while, trigger or condition): `[ kill : Archery Target × 3  with Ranged ]`, `[ cut : Bird Nest ]`.
+A goal's conditions are chips of its pill (`conditions: inline`): `[ kill : monsters × 100  with
+Melee  level 1–9  enemy uses Ranged ]`. Whose a style or stance is comes from the condition's
+Component (Enemy: "enemy uses"; Player: "with") and from the goal's own PlayerCombatStyle and
+PlayerStance fields (the player's: "with"); the enemy's combat level, armour and ward are ranges
+after their word ("level 1–9", "armour 50+"). A goal that names no thing has a plain chip for what
+it counts ("monsters", "items", "animals"; a total's noun such as "major nodes"). The words are the
+backend's display words (origin explorer). A goal with no drawing (damage dealt) is its words. The
+game's own advice stays in its words. *The kill goals' reading is the owner's, 4 December 2026; the
+words Proposed.*
+
+### Time kept alive (Ranching)
+
+`[ keep alive : Chicken 100 hours ]`. The unit is the owner's (fact `statistic_unit`, origin
+owner, 4 December 2026); the game's data does not state it. *The unit Owner's; the verb Proposed.*
 
 ### Mastery Guild rank points
 
-A rank's Points required is its `points_required` tag: `[ guild symbol + skill picture : 5% ]`.
-What the share is of is in the game's code, so only the percentage is shown. *Proposed.*
+A rank's points are its `rank_points` tag: `[ guild symbol + skill picture : 5% · 21 of 413 points ]`.
+The share is the game's `PointPercentRequired`; that it is a share of the skill's total guild points
+is the owner's reading (4 December 2026, origin owner). The total adds up the BasePoints of the
+difficulty of every task tied to the skill that is in the game; a rank's points are the share of the
+total, rounded up (the game's own rounding is not known). A note under the table says so.
 
 ### No drawing yet
 

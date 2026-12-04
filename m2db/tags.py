@@ -143,7 +143,9 @@ DETAIL_KEYS = {
 #   the statistic the requirement counts (vocab kind statistic_verb).
 # lead_picture: "entity" the picture of the skill or system the row names; "target" the target's.
 # chips: the things named, in order: "target", or "constellation" (the target node's constellation,
-#   relation `constellation`) then "target".
+#   relation `constellation`) then "target"; {"of": "target", "or_from": "noun"} the target, or where
+#   the row names no thing, a plain chip of its field (a statistic's noun, vocab statistic_noun).
+# needs: "a|b" is either field.
 # value: how the value is shown. {"show": "times", "above": 1} "× N" on the target's chip (the last chip where there is no target), left out
 #   at 1 or less; {"show": "label", "template": ...} a plain chip from the requirement's fields
 #   ({step}, {count}, {level}); {"show": "text", "text": ...} a word on the target's chip;
@@ -171,8 +173,8 @@ DISPLAY = {
                        "value": {"show": "text", "text": "completed"}, "needs": ["target"]},
     "astrology_node": {"shape": "pill", "lead": {"icon": "unlock"}, "chips": ["constellation", "target"],
                        "needs": ["target"]},
-    "statistic": {"shape": "pill", "lead": {"word_from": "verb"}, "chips": ["target"], "value": _TIMES,
-                  "needs": ["target", "verb", "value"]},
+    "statistic": {"shape": "pill", "lead": {"word_from": "verb"}, "chips": [{"of": "target", "or_from": "noun"}],
+                  "value": dict(_TIMES, unit_from="unit"), "needs": ["target|noun", "verb", "value"]},
     "species": {"shape": "pill", "lead": {"word_from": "verb"}, "chips": ["target"], "value": _TIMES,
                 "needs": ["target", "verb", "value"]},
     "farming_recipe": {"shape": "pill", "lead": {"word_from": "verb"}, "chips": ["target"], "value": _TIMES,
@@ -202,10 +204,18 @@ LEAD_ICONS = {
     "shown": "shown when",
     "pay": "pay once",
 }
-# Words a page puts between and around pills: "or" between alternatives, "through" before the
-# parent a condition comes through, "level" between a skill's name and its level for screen
-# readers, "none" for a thing with no requirement.
-DISPLAY_WORDS = {"or": "or", "through": "through", "level": "level", "none": "No requirement"}
+# Words a page puts between and around pills, the explorer's (relations.json "words"): "or" between
+# alternatives, "through" before the parent a condition comes through, "level" between a skill's
+# name and its level for screen readers and before a level range, "of" between a level and its
+# cap, "none" for a thing with no requirement (read by screen readers; "none_mark" is what shows),
+# the plain chips of a goal that names no thing ("monsters", "items", "animals"), whose condition
+# it is ("with" the player's, "enemy uses" the enemy's), the ranges of goal conditions ("armour",
+# "ward"), "points" after a guild rank's points, the labels of a quest's goal lines ("do",
+# "while") and the note under a table of level bars ("cap_note", {cap} and {origin} filled in).
+DISPLAY_WORDS = {"or": "or", "through": "through", "level": "level", "of": "of", "none": "No requirement",
+                 "none_mark": "—", "monsters": "monsters", "items": "items", "animals": "animals", "with": "with",
+                 "enemy_uses": "enemy uses", "armour": "armour", "ward": "ward", "points": "points", "do": "Do",
+                 "while": "While", "cap_note": "Each level's bar runs from 0 to the level cap, {cap}: {origin}."}
 # What a page says about a figure's origin where it shows one (the cap note under a level bar).
 ORIGIN_WORDS = {
     "game": "from the game's data",
@@ -257,15 +267,20 @@ STATISTIC_VERBS = {
     # Beastcrafting's rings and amulets are its recipes' products, so made; Thieving's items come
     # from its targets, so stolen.
     "MelvorBase:BeastcraftingItemGained": "make", "MelvorBase:ThievingItemGained": "steal",
+    # Totals with no target: the nodes unlocked across every constellation (statistic_noun says
+    # what is counted); and the time an animal is kept alive, in hours (the owner's unit).
+    "MelvorBase:AstrologyTotalMajorNodesUnlocked": "unlock", "MelvorBase:AstrologyTotalMinorNodesUnlocked": "unlock",
+    "MelvorBase:RanchingAnimalTimeSpentAliveStatistic": "keep alive",
 }
+# What a statistic that names no thing counts: the plain chip in place of the target's (vocab kind
+# statistic_noun).
+STATISTIC_NOUNS = {"MelvorBase:AstrologyTotalMajorNodesUnlocked": "major nodes",
+                   "MelvorBase:AstrologyTotalMinorNodesUnlocked": "minor nodes"}
+NOUN_BASIS = ("the explorer's word for what a statistic that names no thing counts, the plain chip in place of a "
+              "target in its pill")
 # Statistics with no verb: their goals name no thing (a total) or count what the data does not
 # explain, so their pill falls back to the sentence (DISPLAY "statistic" needs a target and a verb).
-STATISTICS_WITHOUT_VERB = {
-    "MelvorBase:AstrologyTotalMajorNodesUnlocked": "a total with no target: no thing for a chip",
-    "MelvorBase:AstrologyTotalMinorNodesUnlocked": "a total with no target: no thing for a chip",
-    "MelvorBase:RanchingAnimalTimeSpentAliveStatistic": "time an animal has spent alive: the data gives no unit "
-                                                        "for its Value and it is not an action",
-}
+STATISTICS_WITHOUT_VERB = {}
 VERB_BASIS = ("the explorer's instruction for the statistic, the action word that leads its requirement pill "
               "(docs/display-methods.md, Counted statistic)")
 
@@ -277,7 +292,14 @@ FACTS = [
     ("skill_level_cap", None, 99, None, "owner",
      "the highest level a skill reaches: the owner confirmed 99 for the base game on 4 December 2026; the game's "
      "data does not hold it"),
+    ("statistic_unit", "MelvorBase:RanchingAnimalTimeSpentAliveStatistic", None, "hours", "owner",
+     "the owner said on 4 December 2026 that the value is in hours; the game's data does not state the unit"),
 ]
+
+
+def statistic_units():
+    """{statistic: unit} from FACTS: the unit of a statistic's value where the owner gave one."""
+    return {f[1]: f[3] for f in FACTS if f[0] == "statistic_unit"}
 
 # Each relation's family: what kind of fact it records. Requirement and produces relations are
 # set by relation_rows().
@@ -626,6 +648,7 @@ def build(con):
     goals.tag_goals(q, w, entities)
     guild.tag_guild(q, w)
     figures.tag_figures(q, w)
+    guild.tag_rank_points(q, w)
 
     counts = {}
     for row in w.rows:
@@ -635,7 +658,8 @@ def build(con):
     con.executemany("INSERT INTO tags VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", w.rows)
     con.executemany("INSERT INTO tag_details VALUES (?,?,?,?)", w.details)
     con.executemany("INSERT INTO vocab VALUES (?,?,?,?,?)",
-                    [("statistic_verb", k, v, "explorer", VERB_BASIS) for k, v in sorted(STATISTIC_VERBS.items())])
+                    [("statistic_verb", k, v, "explorer", VERB_BASIS) for k, v in sorted(STATISTIC_VERBS.items())]
+                    + [("statistic_noun", k, v, "explorer", NOUN_BASIS) for k, v in sorted(STATISTIC_NOUNS.items())])
     con.executemany("INSERT INTO facts VALUES (?,?,?,?,?,?)", FACTS)
     con.executescript(INDEXES)
     con.row_factory = old_factory

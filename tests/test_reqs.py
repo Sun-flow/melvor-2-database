@@ -78,7 +78,8 @@ class RequirementReaderTest(unittest.TestCase):
             if d["shape"] == "pill":
                 self.assertTrue(d["lead"], r["rel"])
             for chip in d["chips"]:
-                self.assertIn(chip, ("target", "constellation"), r["rel"])
+                self.assertTrue(chip in ("target", "constellation") or chip == {"of": "target", "or_from": "noun"},
+                                r["rel"])
         others = server.q("SELECT rel FROM relations WHERE family NOT IN ('requirement', 'goal', 'guild') AND display IS NOT NULL")
         self.assertEqual(others, [])
 
@@ -143,8 +144,14 @@ class OrGroupTest(unittest.TestCase):
                     continue
                 if g["grouping"] == "whole_list":
                     self.assertEqual(len(g["members"]), len(rows))
-                elif g["grouping"] == "not_stated":
+                elif g["grouping"] in ("not_stated", "all_then_one"):
                     self.assertLess(len(g["members"]), len(rows))
+                if g["grouping"] == "all_then_one":
+                    # The owner's reading: the rows before the run, then any one of the run.
+                    last = server.q1("SELECT src_id FROM tags WHERE id=?", g["members"][-1]["tag_id"])["src_id"]
+                    self.assertEqual(last, rows[-1]["src_id"])
+                if g["grouping"] == "no_partner":
+                    self.assertEqual(len(rows), 1)
 
     def test_thing_pages_unlocks_and_acquisition_rows_carry_the_run(self):
         uids = {uid for (uid, _) in self.lists if any(r["src_id"] in self.in_run for r in self.lists[(uid, _)])}
@@ -230,7 +237,8 @@ class DrawingDataTest(unittest.TestCase):
             if "icon" in lead:
                 self.assertIn(lead["icon"], icons, r["rel"])
         self.assertIn("pay", icons)
-        self.assertEqual(set(cat["words"]), {"or", "through", "level", "none"})
+        self.assertEqual(cat["words"], tags.DISPLAY_WORDS)
+        self.assertLessEqual({"or", "through", "level", "none", "none_mark"}, set(cat["words"]))
         self.assertEqual(set(cat["origins"]), {r["origin"] for r in cat["facts"]} | {"game", "explorer"})
 
     def test_shown_mode_always_leads_with_its_icon(self):

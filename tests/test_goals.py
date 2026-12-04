@@ -62,9 +62,11 @@ class GoalTagsTest(unittest.TestCase):
             self.assertEqual(d["mode"], goals.MODES[r["rel"].split(".")[0]], r["rel"])
             self.assertIn(d["shape"], ("level", "pill", "words"), r["rel"])
             if d["shape"] == "pill":
-                self.assertTrue(d["lead"], r["rel"])
+                # A range condition has no lead: its word is the range's ("level 1–9").
+                self.assertTrue(d["lead"] or (d["value"] or {}).get("show") == "range", r["rel"])
             for chip in d["chips"]:
-                self.assertTrue(chip in ("target", "constellation") or set(chip) == {"named"}, r["rel"])
+                self.assertTrue(chip in ("target", "constellation") or set(chip) in ({"named"}, {"named", "word"})
+                            or (chip.get("of") == "target" and set(chip) & {"or_text", "or_from"}), r["rel"])
 
     def test_quest_pages_carry_each_goal_beside_its_words(self):
         n = 0
@@ -154,7 +156,81 @@ class VerbTest(unittest.TestCase):
     def test_a_statistic_without_a_verb_falls_back_to_its_words(self):
         d = json.loads(server.q1("SELECT display FROM relations WHERE rel='goal_while.statistic'")["display"])
         self.assertIn("verb", d["needs"])
-        self.assertIn("target", d["needs"])
+        self.assertIn("target|noun", d["needs"])
+
+    def test_a_total_with_no_target_counts_its_noun(self):
+        uid = server.q1("""SELECT t.uid FROM tags t JOIN tag_details d ON d.tag_id=t.id AND d.key='statistic'
+                           WHERE d.value_text='MelvorBase:AstrologyTotalMajorNodesUnlocked'""")["uid"]
+        g = goals.of_task(uid)[0]
+        self.assertIsNone(g["target"])
+        self.assertEqual((g["verb"], g["noun"]), ("unlock", "major nodes"))
+
+
+def task(name):
+    return server.q1("SELECT uid, json FROM objects WHERE type='MasteryGuildTask' AND name=?", name)
+
+
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class OwnerAnswersTest(unittest.TestCase):
+    """The owner's answers of 4 December 2026: time alive in hours, kill goals' conditions, rank points."""
+
+    @classmethod
+    def setUpClass(cls):
+        server.DB_PATH = DB.replace(os.sep, "/")
+
+    def test_time_alive_is_in_hours_by_the_owner(self):
+        fact = server.q1("SELECT * FROM facts WHERE key='statistic_unit'")
+        self.assertEqual((fact["subject"], fact["value_text"], fact["origin"]),
+                         ("MelvorBase:RanchingAnimalTimeSpentAliveStatistic", "hours", "owner"))
+        g = goals.of_task(task("Chicken time alive: 100 (Novice)")["uid"])[0]
+        self.assertEqual((g["verb"], g["unit"], g["value"], g["target"]["name"]), ("keep alive", "hours", 100, "Chicken"))
+
+    def check_whose(self, row):
+        """Each condition's word is read from its Component (Enemy or Player); the goal's own
+        PlayerCombatStyle is the player's, drawn with "with"."""
+        raw = json.loads(row["json"])["Goal"]["Data"]
+        g = goals.of_task(row["uid"])[0]
+        if raw.get("PlayerCombatStyle"):
+            self.assertEqual(g["named"]["PlayerCombatStyle"]["id"], raw["PlayerCombatStyle"].split(":")[-1])
+            d = json.loads(server.q1("SELECT display FROM relations WHERE rel='goal.kill'")["display"])
+            self.assertIn({"named": "PlayerCombatStyle", "word": tags.DISPLAY_WORDS["with"]}, d["chips"])
+        for c, rc in zip(g["conditions"], raw["Conditions"]):
+            whose = rc["Data"]["Component"]["Component"]
+            self.assertEqual(c["whose"], whose)
+            if c["kind"] in goals.CONDITION_SUBJECT_KINDS:
+                self.assertEqual(c["verb"], tags.DISPLAY_WORDS[goals.CONDITION_WHOSE[whose]])
+        return g
+
+    def test_kill_any_monster_with_melee_against_a_ranged_enemy(self):
+        g = self.check_whose(task("Kill monsters with Melee × 100 (Novice)"))
+        self.assertIsNone(g["target"])
+        self.assertEqual(g["named"]["PlayerCombatStyle"]["name"], "Melee")
+        by = {c["kind"]: c for c in g["conditions"]}
+        self.assertEqual((by["combat_style"]["whose"], by["combat_style"]["verb"], by["combat_style"]["target"]["name"]),
+                         ("Enemy", "enemy uses", "Ranged"))
+        self.assertEqual((by["combat_level"]["range_word"], by["combat_level"]["value"], by["combat_level"]["value_max"]),
+                         ("level", 1, 9))
+
+    def test_kill_any_monster_in_a_stance_is_the_player_s(self):
+        g = self.check_whose(task("Kill monsters × 50 (Novice)"))
+        stance = next(c for c in g["conditions"] if c["kind"] == "stance")
+        self.assertEqual((stance["whose"], stance["verb"]), ("Player", "with"))
+
+    def test_rank_points_are_the_share_of_the_skill_s_total(self):
+        import math
+        skill = "MelvorBase:Woodcutting"
+        base = {r["ref"]: json.loads(r["json"])["BasePoints"]
+                for r in server.q("SELECT ref, json FROM objects WHERE type='MasteryGuildCategory'")}
+        total = sum(base[json.loads(r["json"])["Category"]] for r in server.q(
+            """SELECT o.json FROM tags t JOIN objects o ON o.uid=t.uid WHERE t.rel='guild_skill' AND t.target_entity=?
+               AND o.in_game=1""", skill))
+        ranks = server.q("SELECT t.uid, t.value FROM tags t WHERE t.rel='points_required' AND t.target_entity=?", skill)
+        self.assertTrue(ranks)
+        for r in ranks:
+            p = guild.rank_points(r["uid"])
+            self.assertEqual(p["total"], total)
+            self.assertEqual(p["value"], math.ceil(round(r["value"] * total, 9)))
+        self.assertEqual(server.q1("SELECT origin FROM relations WHERE rel='rank_points'")["origin"], "owner")
 
 
 if __name__ == "__main__":

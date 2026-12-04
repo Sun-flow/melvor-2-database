@@ -1,7 +1,8 @@
 ---
 // A skill's Mastery Guild and pets (m2db/guild.py): its tasks counted by difficulty and listed with
-// their goals as pills, then its ranks with the points each needs (its points_required tag, as a
-// pill), what each gives and what each unlocks, then its pets.
+// their goals as pills, then its ranks with the points each needs (its rank_points tag, the share and
+// the points, as a pill; its points_required tag where it has none), what each gives and what each
+// unlocks, then its pets.
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import Pic from './Pic.astro';
@@ -28,7 +29,7 @@ const anyGoals = tasks.some((r: any) => (r.goals || []).length);
 ---
 {tasks.length ? (
   <Section id="guild-tasks" title="Mastery Guild tasks" count={plural(tasks.length, 'task')}>
-    <p class="t-label mb-3">{name}'s tasks by difficulty. Each difficulty's page lists its tasks for every skill.</p>
+    <p class="t-note mb-3">{name}'s tasks by difficulty. Each difficulty's page lists its tasks for every skill.</p>
     <table class="dt" data-unranked>
       <caption class="sr-only">{name}'s Mastery Guild tasks by difficulty</caption>
       <thead><tr><th scope="col">Difficulty</th><th scope="col" class="num">Base points</th><th scope="col" class="num">Tasks</th></tr></thead>
@@ -48,7 +49,7 @@ const anyGoals = tasks.some((r: any) => (r.goals || []).length);
 
     <div class="mt-6" data-tools="20">
       <h3 class="t-key">Every task<span class="t-label ml-2">{num(tasks.length)}</span></h3>
-      <p class="t-label mb-3">A chain is a run of tasks in which each names the one before it as its linked task.
+      <p class="t-note mb-3">A chain is a run of tasks in which each names the one before it as its linked task.
         {notInGame ? <Fragment> {plural(notInGame, 'task')} here {notInGame === 1 ? 'is' : 'are'} not reachable in the game.</Fragment> : null}</p>
       <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
         <label class="t-label flex flex-col gap-1">Sort by
@@ -98,7 +99,7 @@ const anyGoals = tasks.some((r: any) => (r.goals || []).length);
 
 {ranks.length ? (
   <Section id="guild-ranks" title="Mastery Guild ranks" count={plural(ranks.length, 'rank')}>
-    <p class="t-label mb-3">In the game's order. Points required is the figure the game's data gives each rank.</p>
+    <p class="t-note mb-3">In the game's order.</p>
     <table class="dt" data-unranked>
       <caption class="sr-only">{name}'s Mastery Guild ranks</caption>
       <thead><tr><th scope="col">Rank</th><th scope="col">Points required</th><th scope="col">Gives</th><th scope="col">Unlocks</th></tr></thead>
@@ -106,7 +107,7 @@ const anyGoals = tasks.some((r: any) => (r.goals || []).length);
         {ranks.map((x: any) => (
           <tr>
             <td class="lead" data-label="Rank"><Obj of={x.rank} /></td>
-            <td data-label="Points required" class:list={[!x.points_required && !x.percent_text && 'blank']}>{x.points_required ? <Req reqs={[x.points_required]} /> : x.percent_text}</td>
+            <td data-label="Points required" class:list={[!x.points_required && !x.percent_text && 'blank']}>{x.rank_points ? <Req reqs={[x.rank_points]} /> : x.points_required ? <Req reqs={[x.points_required]} /> : x.percent_text}</td>
             <td data-label="Gives" class:list={[!x.bonus && 'blank']}>
               {x.bonus ? (
                 <Fragment>
@@ -115,7 +116,7 @@ const anyGoals = tasks.some((r: any) => (r.goals || []).length);
                     {x.game_text.map((t: string) => <li>{t} <span class="t-label">(the game's description)</span></li>)}
                     {x.coming_soon.map((t: string) => <li class="t-label">Marked coming soon in the game's text: {t}</li>)}
                   </ul>
-                  {x.note ? <p class="t-label">{x.note}</p> : null}
+                  {x.note ? <p class="t-note">{x.note}</p> : null}
                   <p class="t-label">From <Obj of={x.bonus} /></p>
                 </Fragment>
               ) : null}
@@ -137,12 +138,13 @@ const anyGoals = tasks.some((r: any) => (r.goals || []).length);
         ))}
       </tbody>
     </table>
+    {g.points_note ? <p class="t-note mt-1">{g.points_note}</p> : null}
   </Section>
 ) : null}
 
 {pets.length ? (
   <Section id="pets" title="Pets" count={num(pets.length)}>
-    <p class="t-label mb-3">Each pet's trigger and scale factor as the game's data gives them. How the game turns a scale factor into a chance is in its code, not its data, so no chance is shown.</p>
+    <p class="t-note mb-3">Each pet's trigger and scale factor as the game's data gives them. How the game turns a scale factor into a chance is in its code, not its data, so no chance is shown.</p>
     <ul class="plain grid grid-cols-1 gap-4 md:grid-cols-2">
       {pets.map((p: any) => (
         <li class="card">

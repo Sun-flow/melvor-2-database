@@ -2,9 +2,10 @@
 // Unlock criteria as pills, one line per block (m2db/server.py unlock_criteria): the thing's own
 // conditions, conditions through a parent (its picture in each pill's lead), a one-time payment,
 // and each run of conditions for the thing to be shown, with its or_group. A block with no pill
-// (no requirement, quest content) shows its words.
+// shows its words (quest content), or a muted dash for no requirement (NoReq).
 import ReqList from './ReqList.astro';
 import Req from './Req.astro';
+import NoReq from './NoReq.astro';
 import { qtyRange } from '../lib/format';
 import { iconWord, type Drawing } from '../lib/req-shape';
 
@@ -20,6 +21,7 @@ const payment = (b: any): Drawing => ({ shape: 'pill', lead: { icon: 'pay', said
         : b.kind === 'via' ? <ReqList reqs={b.reqs} via={b.via} />
         : b.kind === 'shown' || b.kind === 'shown_after' ? <ReqList reqs={b.reqs} group={b.or_group} />
         : b.kind === 'pay' ? <Req drawing={payment(b)} />
+        : b.kind === 'none' ? <NoReq />
         : <span class="req-words">{b.text}</span>}
     </li>
   ))}

@@ -339,7 +339,10 @@ December 2026; those marked *Mine* are candidates for the owner to confirm.
     word for screen readers; a picture is decoration. *Yours (display methods). Status: met.*
 95. **Bars only where the scale is real:** chances (0 to 100%) and levels (0 to the cap). Never
     against "the largest in this table". *Yours (display methods). Status: met.*
-96. **A level bar runs from 0 to the level's cap, and a note names the cap and its source.** The
+96. **A level pill is the picture, a bar from 0 to the level's cap and the level, with no visible
+    name; the name is the link's title and is read by screen readers ("Smithing level 55 of 99"),
+    and shows only where there is no picture. A note names the cap and its source.** *Yours
+    (display methods, 4 December 2026) for the pill.* The
     skill level cap is the owner's figure, not the game's data, and the note says so. *Mine.
     Status: met.*
 97. **A bar's fill is never under 2px above zero, and the exact figure sits beside it.** Builds
@@ -364,9 +367,9 @@ December 2026; those marked *Mine* are candidates for the owner to confirm.
     site has one design and one stylesheet.*
 106. **Keep the data's own labels** for columns and headings; pills replace sentences inside
     cells, not the table's structure. *Yours (display methods). Status: met.*
-107. **An empty cell is left blank or shows a muted dash; a thing with no requirement says "No
-    requirement"** in words, not a dash alone. *Yours (display methods) for the dash; mine for
-    the words. Status: met.*
+107. **An empty cell is left blank or shows a muted dash; a thing with no requirement shows a muted
+    dash, with "No requirement" for screen readers.** *Yours (display methods, 4 December 2026).
+    Status: met.*
 
 ## Open items
 

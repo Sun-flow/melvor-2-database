@@ -54,7 +54,7 @@ Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)
 | Column | Meaning |
 | --- | --- |
 | `tag_id` | The tag (`tags.id`). |
-| `key` | `type`: the requirement's Type in the game's data (requirements.type), such as ItemStatistic. `statistic`: the statistic a statistic requirement counts: its Statistic field, the game's id. `techniques`: how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field. `target_ref`: the id the requirement names where that id matches no thing in the data. `quest_task`: a quest step requirement's Task field, as the data writes it (its count's base is not stated). `goal_id`: a QuestTaskGoalActive requirement's GoalId field, as the data writes it. `step`: the quest step the goal is in, counted from 1 as the quest's page counts them. `task`: the task within the quest step, counted from 1. `named.<Field>`: another thing the goal's data names in that field (PlayerCombatStyle, Potency, Location, Currency, SlotCategory): value is its uid, value_text the game's id where it matches no thing. `time_ms`: a CombatKillEnemyTime goal's TimeMS, in milliseconds. `min_damage`: a CombatSingleHitDamage goal's MinDamage. `level`: a HuntingMaxLevelAnimals goal's Level. `chance`: a trigger goal's Chance, where the data gives one. `using_bait`: set to 1 where a HuntingTrapAnimal goal's UsingBait is true. `without_fail`: set to 1 where a HuntingTrapAnimal goal's WithoutFail is true. `same_enclosure`: set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true. `use_output_quantity`: set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true. `goal_tag`: a goal condition's goal: the id of the goal's tag. |
+| `key` | `type`: the requirement's Type in the game's data (requirements.type), such as ItemStatistic. `statistic`: the statistic a statistic requirement counts: its Statistic field, the game's id. `techniques`: how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field. `target_ref`: the id the requirement names where that id matches no thing in the data. `quest_task`: a quest step requirement's Task field, as the data writes it (its count's base is not stated). `goal_id`: a QuestTaskGoalActive requirement's GoalId field, as the data writes it. `step`: the quest step the goal is in, counted from 1 as the quest's page counts them. `task`: the task within the quest step, counted from 1. `named.<Field>`: another thing the goal's data names in that field (PlayerCombatStyle, Potency, Location, Currency, SlotCategory): value is its uid, value_text the game's id where it matches no thing. `time_ms`: a CombatKillEnemyTime goal's TimeMS, in milliseconds. `min_damage`: a CombatSingleHitDamage goal's MinDamage. `level`: a HuntingMaxLevelAnimals goal's Level. `chance`: a trigger goal's Chance, where the data gives one. `using_bait`: set to 1 where a HuntingTrapAnimal goal's UsingBait is true. `without_fail`: set to 1 where a HuntingTrapAnimal goal's WithoutFail is true. `same_enclosure`: set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true. `use_output_quantity`: set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true. `goal_tag`: a goal condition's goal: the id of the goal's tag. `unit`: the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner). |
 | `value`, `value_text` | The fact, as a number or as text. |
 
 `vocab` holds the explorer's words for the game's ids: `kind`, `key` (the game's id), `word`,
@@ -62,9 +62,7 @@ Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)
 goal's pill, keyed by the statistic's id. A statistic with no verb is drawn as its words
 (`tags.STATISTICS_WITHOUT_VERB`, in `relations.json` as `statistics_without_verb`):
 
-- `MelvorBase:AstrologyTotalMajorNodesUnlocked`: a total with no target: no thing for a chip.
-- `MelvorBase:AstrologyTotalMinorNodesUnlocked`: a total with no target: no thing for a chip.
-- `MelvorBase:RanchingAnimalTimeSpentAliveStatistic`: time an animal has spent alive: the data gives no unit for its Value and it is not an action.
+
 
 `facts` holds figures the game's data does not hold: `key`, `subject` (empty: it applies to every
 thing the key names), `value`, `value_text`, `origin` and `basis`. Origin `owner` is a figure the
@@ -72,11 +70,16 @@ owner gave, with the date in its basis.
 
 | Kind | Key | Word | Origin |
 | --- | --- | --- | --- |
+| statistic_noun | `MelvorBase:AstrologyTotalMajorNodesUnlocked` | major nodes | explorer |
+| statistic_noun | `MelvorBase:AstrologyTotalMinorNodesUnlocked` | minor nodes | explorer |
 | statistic_verb | `MelvorBase:AgilityCourseCompleted` | complete | explorer |
 | statistic_verb | `MelvorBase:AgilityItemGained` | earn | explorer |
 | statistic_verb | `MelvorBase:AstrologyTimesEventObserved` | observe | explorer |
+| statistic_verb | `MelvorBase:AstrologyTotalMajorNodesUnlocked` | unlock | explorer |
+| statistic_verb | `MelvorBase:AstrologyTotalMinorNodesUnlocked` | unlock | explorer |
 | statistic_verb | `MelvorBase:BankCurrencyFromSale` | sell for | explorer |
 | statistic_verb | `MelvorBase:BankItemFound` | find | explorer |
+| statistic_verb | `MelvorBase:BeastcraftingItemGained` | make | explorer |
 | statistic_verb | `MelvorBase:CombatDungeonCompleted` | clear | explorer |
 | statistic_verb | `MelvorBase:CombatEnemyKilled` | kill | explorer |
 | statistic_verb | `MelvorBase:CombatItemGained` | loot | explorer |
@@ -93,15 +96,18 @@ owner gave, with the date in its basis.
 | statistic_verb | `MelvorBase:HuntingAnimalSpeciesTrapped` | trap | explorer |
 | statistic_verb | `MelvorBase:HuntingAnimalTrapped` | trap | explorer |
 | statistic_verb | `MelvorBase:MiningItemGained` | mine | explorer |
+| statistic_verb | `MelvorBase:RanchingAnimalTimeSpentAliveStatistic` | keep alive | explorer |
 | statistic_verb | `MelvorBase:RanchingItemGained` | collect | explorer |
 | statistic_verb | `MelvorBase:RunecraftingItemGained` | make | explorer |
 | statistic_verb | `MelvorBase:SlayerMasterTasksCompleted` | task | explorer |
 | statistic_verb | `MelvorBase:SmithingItemGained` | make | explorer |
+| statistic_verb | `MelvorBase:ThievingItemGained` | steal | explorer |
 | statistic_verb | `MelvorBase:WoodcuttingItemGained` | cut | explorer |
 
 | Fact | Subject | Value | Origin | Basis |
 | --- | --- | --- | --- | --- |
 | `skill_level_cap` | every | 99 | owner | the highest level a skill reaches: the owner confirmed 99 for the base game on 4 December 2026; the game's data does not hold it |
+| `statistic_unit` | MelvorBase:RanchingAnimalTimeSpentAliveStatistic | hours | owner | the owner said on 4 December 2026 that the value is in hours; the game's data does not state the unit |
 
 ### Drawing a requirement
 
@@ -146,7 +152,7 @@ figure's origin, as the note under a level bar names the cap's source.
 | `unlocked_by.quest_step` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "quest"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "Step {step}"}}` |
 | `unlocked_by.quest_complete` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "quest"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": {"show": "text", "text": "completed"}}` |
 | `unlocked_by.astrology_node` | `{"alternatives": "one_pill", "chips": ["constellation", "target"], "lead": {"icon": "unlock"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": null}` |
-| `unlocked_by.statistic` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "unlock", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `unlocked_by.statistic` | `{"alternatives": "one_pill", "chips": [{"of": "target", "or_from": "noun"}], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "unlock", "needs": ["target\|noun", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times", "unit_from": "unit"}}` |
 | `unlocked_by.toolbelt` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "equip"}, "lead_picture": "entity", "mode": "unlock", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `unlocked_by.equipped` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "equip"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `unlocked_by.species` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "unlock", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
@@ -161,56 +167,56 @@ figure's origin, as the note under a level bar names the cap's source.
 | `feature_needs.technique_count` | `{"alternatives": "one_pill", "chips": [], "lead": {"word": "techniques"}, "lead_picture": "entity", "mode": "feature", "needs": ["count", "level"], "shape": "pill", "value": {"show": "label", "template": "{count} at level {level}"}}` |
 | `feature_needs.guild_rank` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "feature", "needs": ["target"], "shape": "pill", "value": null}` |
 | `feature_needs.shop_purchase` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shop"}, "lead_picture": null, "mode": "feature", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `feature_needs.statistic` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "feature", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `feature_needs.statistic` | `{"alternatives": "one_pill", "chips": [{"of": "target", "or_from": "noun"}], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "feature", "needs": ["target\|noun", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times", "unit_from": "unit"}}` |
 | `feature_needs.combat_style` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "use"}, "lead_picture": null, "mode": "feature", "needs": ["target"], "shape": "pill", "value": null}` |
 | `feature_needs.stance` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "use"}, "lead_picture": null, "mode": "feature", "needs": ["target"], "shape": "pill", "value": null}` |
 | `feature_needs.prayer_active` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
 | `feature_needs.action_active` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
 | `feature_needs.slayer_task` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
-| `goal.gain_item` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "gain"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.gain_item` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "gain"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.gain_item_value` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.complete_course` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "complete"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.make` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "make"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.complete_course` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "complete"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.make` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "make"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.complete_step` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
 | `goal.skip_step` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.preserve` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "preserve"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.observe` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "observe"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.kill` | `{"alternatives": "separate", "chips": ["target", {"named": "PlayerCombatStyle"}, {"named": "PlayerStance"}], "lead": {"word": "kill"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.preserve` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "items"}], "conditions": "inline", "lead": {"word": "preserve"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.observe` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "observe"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.kill` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "monsters"}, {"named": "PlayerCombatStyle", "word": "with"}, {"named": "PlayerStance", "word": "with"}], "conditions": "inline", "lead": {"word": "kill"}, "lead_picture": null, "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.kill_in_time` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.clear` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "clear"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.clear` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "clear"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.damage_dealt` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
 | `goal.big_hits` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
 | `goal.evade` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
 | `goal.auto_eat_healing` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
 | `goal.hitpoints_stolen` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
 | `goal.effect_damage` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.apply_effect` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "apply"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.apply_effect` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "apply"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.ward_negated` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
 | `goal.spend` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.cook` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "cook"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.mine` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "mine"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.cook` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "cook"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.mine` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "mine"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.early_break` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.fish` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "fish"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.cut` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "cut"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.fish` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "fish"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.cut` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "cut"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.tree_damage` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
 | `goal.instant_cut` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.burn` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "burn"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.harvest` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "harvest"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.plant` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "plant"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.pickpocket` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "pickpocket"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.pickpocket_type` | `{"alternatives": "separate", "chips": ["target", {"named": "Location"}], "lead": {"word": "pickpocket"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.brew` | `{"alternatives": "separate", "chips": ["target", {"named": "Potency"}], "lead": {"word": "brew"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.trap` | `{"alternatives": "separate", "chips": ["target"], "extras": [{"flag": "using_bait", "text": "with bait"}, {"flag": "without_fail", "text": "without failing"}], "lead": {"word": "trap"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.burn` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "burn"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.harvest` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "harvest"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.plant` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "plant"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.pickpocket` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "pickpocket"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.pickpocket_type` | `{"alternatives": "separate", "chips": ["target", {"named": "Location"}], "conditions": "inline", "lead": {"word": "pickpocket"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.brew` | `{"alternatives": "separate", "chips": ["target", {"named": "Potency"}], "conditions": "inline", "lead": {"word": "brew"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.trap` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "extras": [{"flag": "using_bait", "text": "with bait"}, {"flag": "without_fail", "text": "without failing"}], "lead": {"word": "trap"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.trap_in` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.pet_animal` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "pet"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.pet_animal` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "animals"}], "conditions": "inline", "lead": {"word": "pet"}, "lead_picture": null, "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_while.level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "entity", "mode": "while", "needs": ["entity", "level"], "shape": "level", "value": {"cap": {"fact": "skill_level_cap"}, "show": "bar"}}` |
-| `goal_while.statistic` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "while", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal_while.statistic` | `{"alternatives": "separate", "chips": [{"of": "target", "or_from": "noun"}], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "while", "needs": ["target\|noun", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times", "unit_from": "unit"}}` |
 | `goal_while.species` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "while", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_while.technique` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "target", "mode": "while", "needs": ["target", "level"], "shape": "level", "value": {"cap": {"of": "target", "rel": "level_cap"}, "show": "bar"}}` |
 | `goal_while.technique_count` | `{"alternatives": "separate", "chips": [], "lead": {"word": "techniques"}, "lead_picture": "entity", "mode": "while", "needs": ["count", "level"], "shape": "pill", "value": {"show": "label", "template": "{count} at level {level}"}}` |
-| `goal_while.major_nodes` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "{value} major nodes"}}` |
-| `goal_while.minor_nodes` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "{value} minor nodes"}}` |
-| `goal_while.pet_unlocked` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": null}` |
+| `goal_while.major_nodes` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "{value} major nodes"}}` |
+| `goal_while.minor_nodes` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "{value} minor nodes"}}` |
+| `goal_while.pet_unlocked` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": null}` |
 | `goal_while.shortcuts` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "while", "needs": [], "shape": "words", "value": null}` |
 | `goal_while.animals_at_level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "while", "needs": [], "shape": "words", "value": null}` |
 | `goal_while.rare_species` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "while", "needs": [], "shape": "words", "value": null}` |
@@ -218,14 +224,15 @@ figure's origin, as the note under a level bar names the cap's source.
 | `goal_trigger.equipped` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "equip"}, "lead_picture": null, "mode": "trigger", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_trigger.toolbelt` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "equip"}, "lead_picture": "entity", "mode": "trigger", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_trigger.same_animal` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "trigger", "needs": [], "shape": "words", "value": null}` |
-| `goal_condition.combat_level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
+| `goal_condition.combat_level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": ["range_word", "value"], "shape": "pill", "value": {"show": "range", "word_from": "range_word"}}` |
 | `goal_condition.combat_style` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "condition", "needs": ["target", "verb"], "shape": "pill", "value": null}` |
 | `goal_condition.stance` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "condition", "needs": ["target", "verb"], "shape": "pill", "value": null}` |
-| `goal_condition.armour` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
-| `goal_condition.ward` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
+| `goal_condition.armour` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": ["range_word", "value"], "shape": "pill", "value": {"show": "range", "word_from": "range_word"}}` |
+| `goal_condition.ward` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": ["range_word", "value"], "shape": "pill", "value": {"show": "range", "word_from": "range_word"}}` |
 | `goal_condition.slayer_task` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
 | `goal_condition.prayer_cost` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
 | `points_required` | `{"chips": [], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "guild", "needs": ["value"], "shape": "pill", "value": {"show": "percent"}}` |
+| `rank_points` | `{"chips": [], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "guild", "needs": ["value", "total"], "shape": "pill", "value": {"show": "label", "template": "{share:percent} · {value} of {total} points"}}` |
 | `base_points` | `{"chips": [], "lead": {"icon": "guild"}, "mode": "guild", "needs": ["value"], "shape": "pill", "value": {"show": "label", "template": "{value} base points"}}` |
 | `follows_task` | `{"chips": ["target"], "lead": {"word": "after"}, "mode": "guild", "needs": ["target"], "shape": "pill"}` |
 | `guild_skill` | `{"chips": [], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "guild", "needs": [], "shape": "pill"}` |
@@ -238,7 +245,7 @@ page that shows a requirement gets this shape (`req`), here an Astrology node re
 
 ```json
 {
-  "tag_id": 36341,
+  "tag_id": 36355,
   "rel": "unlocked_by.astrology_node",
   "kind": "astrology_node",
   "mode": "unlock",
@@ -252,7 +259,7 @@ page that shows a requirement gets this shape (`req`), here an Astrology node re
   "level": null,
   "value": null,
   "target": {
-    "uid": 10480,
+    "uid": 10485,
     "type": "AstrologyNode",
     "id": "IridanMajor2",
     "name": "Major 2",
@@ -263,7 +270,7 @@ page that shows a requirement gets this shape (`req`), here an Astrology node re
   },
   "text": "Unlock the Astrology node Major 2 of Iridan",
   "constellation": {
-    "uid": 10286,
+    "uid": 10291,
     "type": "AstrologyConstellation",
     "id": "Iridan",
     "name": "Iridan",
@@ -272,7 +279,7 @@ page that shows a requirement gets this shape (`req`), here an Astrology node re
     "registered_directly": 1,
     "entity_name": "Astrology"
   },
-  "group_key": "t36341"
+  "group_key": "t36355"
 }
 ```
 
@@ -300,28 +307,29 @@ ids; a member the same list does not carry (an Unlocks row, an acquisition row, 
 the requirement that names the page's thing) is also given whole in `partners`. `grouping` says
 how far the data settles it:
 
-- `whole_list`: every row of the list is in the run: any one of them.
-- `not_stated`: the list has other rows joined by "and"; the data does not say whether the "or" binds only the rows of the run or the rows before them too.
-- `no_partner`: the run's first row is flagged "or" and no row comes before it in its list.
+- `whole_list` (game): every row of the list is in the run: any one of them.
+- `all_then_one` (owner): the rows before the run are all needed, then any one of the run: the owner's reading on 4 December 2026; the game's data carries only an or flag per row.
+- `not_stated` (explorer): the list has other rows joined by "and" after the run; the data does not say whether the "or" binds only the rows of the run or the rows after them too.
+- `no_partner` (game): flagged or in the data, with no other requirement in its list.
 
 ```json
 {
   "list_no": 1,
   "field": "UnlockRequirements",
-  "grouping": "not_stated",
+  "grouping": "all_then_one",
   "list_size": 3,
   "members": [
-    38623,
-    38624
+    38641,
+    38642
   ],
   "partners": [
     {
-      "tag_id": 38623,
+      "tag_id": 38641,
       "rel": "unlocked_by.equipped",
       "type": "EquipmentItemEquipped",
       "is_or": false,
       "text": "Have Meteorite Air Sceptre equipped",
-      "group_key": "r38623:unlocked_by.equipped"
+      "group_key": "r38641:unlocked_by.equipped"
     }
   ]
 }
@@ -340,12 +348,12 @@ Icy Doorway's three display rows (the same quest step, Task 2, 4 and 6) are one 
   "kind": "shown",
   "reqs": [
     {
-      "tag_id": 39586,
+      "tag_id": 39610,
       "rel": "shown_when.quest_step",
       "text": "During Cold Plunge, step 1: \"Melting alone won't do it. We'll need to hack away at the ice, too.\"",
       "step": 1,
       "quest_task": 2,
-      "group_key": "r39586:shown_when.quest_step",
+      "group_key": "r39610:shown_when.quest_step",
       "rows": 3
     }
   ],
@@ -355,20 +363,20 @@ Icy Doorway's three display rows (the same quest step, Task 2, 4 and 6) are one 
     "grouping": "whole_list",
     "list_size": 3,
     "members": [
-      39586,
-      39587,
-      39588
+      39610,
+      39611,
+      39612
     ],
     "partners": [
       {
-        "tag_id": 39587,
+        "tag_id": 39611,
         "quest_task": 4,
-        "same_as": 39586
+        "same_as": 39610
       },
       {
-        "tag_id": 39588,
+        "tag_id": 39612,
         "quest_task": 6,
-        "same_as": 39586
+        "same_as": 39610
       }
     ]
   },
@@ -397,7 +405,7 @@ and its skill's guild table carry `goals`:
 
 ```json
 {
-  "tag_id": 67980,
+  "tag_id": 68030,
   "rel": "goal.kill",
   "kind": "kill",
   "mode": "goal",
@@ -410,7 +418,7 @@ and its skill's guild table carry `goals`:
   "level": null,
   "value": 3,
   "target": {
-    "uid": 8394,
+    "uid": 8399,
     "type": "Enemy",
     "id": "ArcheryTarget",
     "name": "Archery Target",
@@ -424,7 +432,7 @@ and its skill's guild table carry `goals`:
   "task": 1,
   "named": {
     "PlayerCombatStyle": {
-      "uid": 8213,
+      "uid": 8218,
       "type": "CombatStyle",
       "id": "Ranged",
       "name": "Ranged",
@@ -451,7 +459,7 @@ bonus whose `unlocked_by.guild_rank` tag names it. A skill page's ranks carry
 {
   "rank": {
     "rank": {
-      "uid": 3684,
+      "uid": 3687,
       "name": "Apprentice Woodcutter",
       "type": "MasteryGuildRank",
       "id": "ApprenticeWoodcutter",
@@ -459,7 +467,7 @@ bonus whose `unlocked_by.guild_rank` tag names it. A skill page's ranks carry
     },
     "percent": 0.05,
     "points_required": {
-      "tag_id": 73122,
+      "tag_id": 73174,
       "rel": "points_required",
       "value": 0.05,
       "value_kind": "share",
@@ -468,17 +476,17 @@ bonus whose `unlocked_by.guild_rank` tag names it. A skill page's ranks carry
     }
   },
   "task": {
-    "uid": 4056,
+    "uid": 4059,
     "name": "Bird Nest gained: 1 (Novice)",
     "difficulty": {
-      "uid": 4008,
+      "uid": 4011,
       "name": "Novice",
       "type": "MasteryGuildCategory"
     },
     "base_points": 1,
     "goals": [
       {
-        "tag_id": 68122,
+        "tag_id": 68172,
         "rel": "goal_while.statistic",
         "kind": "statistic",
         "mode": "while",
@@ -506,8 +514,8 @@ bonus whose `unlocked_by.guild_rank` tag names it. A skill page's ranks carry
       }
     ],
     "tags": {
-      "parent.category": 54198,
-      "guild_skill": 74864
+      "parent.category": 54235,
+      "guild_skill": 74916
     }
   }
 }
@@ -526,26 +534,26 @@ The game's data states no mastery experience.
 ```json
 [
   {
-    "id": 78231,
+    "id": 78285,
     "uid": 50,
     "rel": "stat",
-    "target_uid": 8164,
+    "target_uid": 8169,
     "value": 3600.0,
     "value_max": null,
     "qualifier": null
   },
   {
-    "id": 78232,
+    "id": 78286,
     "uid": 50,
     "rel": "stat",
-    "target_uid": 8167,
+    "target_uid": 8172,
     "value": 38.0,
     "value_max": null,
     "qualifier": null
   },
   {
-    "id": 90675,
-    "uid": 2958,
+    "id": 90729,
+    "uid": 2959,
     "rel": "experience",
     "target_uid": null,
     "value": 8.0,
@@ -553,8 +561,8 @@ The game's data states no mastery experience.
     "qualifier": "BaseExperience"
   },
   {
-    "id": 92128,
-    "uid": 2958,
+    "id": 92184,
+    "uid": 2959,
     "rel": "interval",
     "target_uid": null,
     "value": 4000.0,
@@ -572,11 +580,11 @@ docstring gives the same query over `tags.json`, the columnar file `m2db.export`
 query page and for build-time queries: one array per column, `rel`, `target_entity`,
 `target_text`, `qualifier` and `src_table` as indexes into string tables, uids as integers,
 `tag_details` alongside. Things (uid to name, type, path, entity, in_game, picture) are
-`index.json`. In this build it is 5.6 MB, 344 kB gzipped, for 93,455 tags and 13,476 details.
+`index.json`. In this build it is 5.6 MB, 346 kB gzipped, for 93,688 tags and 13,982 details.
 
 ```json
 {
-  "count": 93455,
+  "count": 93688,
   "strings": {
     "rel": ["type", "owned_by", "about", "..."],
     "target_entity": ["MelvorBase:Layout", "MelvorBase:Firemaking", "MelvorBase:Smithing", "..."],
@@ -603,7 +611,7 @@ query page and for build-time queries: one array per column, `rel`, `target_enti
     "src_id": [null, null, null, null, null, null, "..."]
   },
   "details": {
-    "tag_id": [35269, 35270, 35271, 35272, 35273, 35274, "..."],
+    "tag_id": [35283, 35284, 35285, 35286, 35287, 35288, "..."],
     "key": [0, 0, 0, 0, 0, 0, "..."],
     "value": [null, null, null, null, null, null, "..."],
     "value_text": [0, 0, 0, 0, 0, 0, "..."]
@@ -618,19 +626,19 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 
 ## The relations
 
-93,455 rows in 140 relations, from the game build in the database this file was made from.
+93,688 rows in 141 relations, from the game build in the database this file was made from.
 
 | Relation | Label | Read the other way | Target | Family | Value | Origin | Rows | Basis |
 | --- | --- | --- | --- | --- | --- | --- | ---: | --- |
-| `type` | Type | Things of this type | text | classification |  | game | 10,948 | objects.type: the kind of thing it is in the game's data |
-| `owned_by` | Part of | Holds | entity | membership |  | game | 8,726 | objects.entity: the skill or system the thing is filed under; qualifier is objects.entity_basis, which says when the build derived it (Data view shows the same) |
+| `type` | Type | Things of this type | text | classification |  | game | 10,953 | objects.type: the kind of thing it is in the game's data |
+| `owned_by` | Part of | Holds | entity | membership |  | game | 8,731 | objects.entity: the skill or system the thing is filed under; qualifier is objects.entity_basis, which says when the build derived it (Data view shows the same) |
 | `about` | Is about | Things about it | entity | membership |  | game | 42 | objects.about_entity |
-| `listed_by` | Listed by | Lists | entity | membership | priority | game | 8,525 | entity_members: the skill or system's EntityConfig list names the thing; qualifier is the list (list_key), list_no its place in the list, value its priority |
+| `listed_by` | Listed by | Lists | entity | membership | priority | game | 8,529 | entity_members: the skill or system's EntityConfig list names the thing; qualifier is the list (list_key), list_no its place in the list, value its priority |
 | `found_in` | Found in | Items found in it | thing+entity | membership |  | game | 2,639 | the item's BankTags entry with IsProduct set; the target is the BankTagCategory, and the skill or system of the same id where there is one |
 | `used_in` | Used in | Items used in it | thing+entity | membership |  | game | 1,005 | the item's BankTags entry with IsIngredient set; the target is the BankTagCategory, and the skill or system of the same id where there is one |
 | `boosts` | Boosts | Items that boost | entity | effect |  | explorer | 785 | boosts.by_entity: an item in the game with a bonus whose target_entity is the skill or system; a Combat bonus also counts for each combat skill its own data names (boosts.names_of), and the Prayer Point cost bonuses (no target_entity, stats_type Prayer) count for Combat and Prayer. On Combat's rows the qualifier lists the combat skills the item's bonuses name, 'generic' for a bonus naming none |
 | `gives_bonus` | Bonuses | Given by | text | effect | bonus | game | 2,598 | modifiers: the bonus's stat_name, its value, and in the qualifier the skill or system it names (target_entity) |
-| `unlocked_by.level` | Unlocked by: level in | Unlocks: level in | entity | requirement | level | game | 3,361 | requirements of type Level in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; tag_details hold its type |
+| `unlocked_by.level` | Unlocked by: level in | Unlocks: level in | entity | requirement | level | game | 3,365 | requirements of type Level in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; tag_details hold its type |
 | `unlocked_by.technique` | Unlocked by: technique level | Unlocks: technique level | thing+entity | requirement | level | game | 19 | requirements of type AgilityTechniqueLevel in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; target_entity is the skill or system the row's Component names; tag_details hold its type |
 | `unlocked_by.guild_rank` | Unlocked by: Mastery Guild rank | Unlocks: Mastery Guild rank | thing+entity | requirement |  | game | 227 | requirements of type MasteryGuildRank in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
 | `unlocked_by.shop_purchase` | Unlocked by: shop purchase | Unlocks: shop purchase | thing+entity | requirement | quantity | game | 289 | requirements of type ShopPurchase in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
@@ -638,14 +646,14 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 | `unlocked_by.quest_complete` | Unlocked by: quest completed | Unlocks: quest completed | thing+entity | requirement |  | game | 30 | requirements of type QuestComplete in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
 | `unlocked_by.astrology_node` | Unlocked by: Astrology node | Unlocks: Astrology node | thing+entity | requirement |  | game | 16 | requirements of type AstrologyMajorNodeUnlocked in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
 | `unlocked_by.statistic` | Unlocked by: statistic | Unlocks: statistic | thing | requirement | count | game | 227 | requirements of type ItemStatistic, DungeonStatistic, EnemyStatistic, SlayerMasterStatistic, AstrologyEventStatistic, HuntingAnimalStatistic, CurrencyStatistic, AgilityCourseStatistic in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count; tag_details hold its type, statistic |
-| `unlocked_by.toolbelt` | Unlocked by: item in the toolbelt | Unlocks: item in the toolbelt | thing+entity | requirement | quantity | game | 28 | requirements of type ToolbeltItemEquipped in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `unlocked_by.toolbelt` | Unlocked by: item in the toolbelt | Unlocks: item in the toolbelt | thing+entity | requirement | quantity | game | 31 | requirements of type ToolbeltItemEquipped in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
 | `unlocked_by.equipped` | Unlocked by: item equipped | Unlocks: item equipped | thing+entity | requirement | quantity | game | 25 | requirements of type EquipmentItemEquipped in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
 | `unlocked_by.species` | Unlocked by: species trapped | Unlocks: species trapped | thing | requirement | count | game | 7 | requirements of type HuntingAnimalSpecies in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count; tag_details hold its type, statistic |
 | `unlocked_by.combat_style` | Unlocked by: combat style in use | Unlocks: combat style in use | thing+entity | requirement |  | game | 1 | requirements of type CharacterUsingCombatStyle in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
 | `unlocked_by.farming_recipe` | Unlocked by: crop harvested | Unlocks: crop harvested | thing | requirement | count | game | 2 | requirements of type FarmingRecipe in a field that gates the thing: Requirements, UnlockRequirements, AccessRequirements; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the count; tag_details hold its type, statistic |
 | `shown_when.level` | Shown when: level in | Shows: level in | entity | requirement | level | game | 1 | requirements of type Level in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; tag_details hold its type |
 | `shown_when.shop_purchase` | Shown when: shop purchase | Shows: shop purchase | thing+entity | requirement | quantity | game | 10 | requirements of type ShopPurchase in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quantity; target_entity is the skill or system the row's Component names; tag_details hold its type |
-| `shown_when.quest_step` | Shown when: quest step | Shows: quest step | thing+entity | requirement | step | game | 146 | requirements of type QuestStepActive, QuestTaskGoalActive in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quest step (the game's Step, counted from 0); target_entity is the skill or system the row's Component names; tag_details hold its type |
+| `shown_when.quest_step` | Shown when: quest step | Shows: quest step | thing+entity | requirement | step | game | 149 | requirements of type QuestStepActive, QuestTaskGoalActive in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the quest step (the game's Step, counted from 0); target_entity is the skill or system the row's Component names; tag_details hold its type |
 | `shown_when.quest_complete` | Shown when: quest completed | Shows: quest completed | thing+entity | requirement |  | game | 10 | requirements of type QuestComplete in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; target_entity is the skill or system the row's Component names; tag_details hold its type |
 | `shown_when.demo` | Shown when: locked in the demo, by | Shows: locked in the demo, by | entity | requirement |  | game | 1 | requirements of type DemoLocked in DisplayRequirements: when the thing is shown; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; tag_details hold its type |
 | `feature_needs.level` | Feature needs: level in | Needed for a feature of: level in | entity | requirement | level | game | 53 | requirements of type Level in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; value is the level; tag_details hold its type |
@@ -658,7 +666,7 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 | `feature_needs.prayer_active` | Feature needs: a prayer active | Needed for a feature of: a prayer active | entity | requirement |  | game | 1 | requirements of type PrayerActive in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; tag_details hold its type |
 | `feature_needs.action_active` | Feature needs: an action active in | Needed for a feature of: an action active in | entity | requirement |  | game | 23 | requirements of type ActionIsActive in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; tag_details hold its type |
 | `feature_needs.slayer_task` | Feature needs: on a task of | Needed for a feature of: on a task of | entity | requirement |  | game | 1 | requirements of type FightingSlayerTask in any other requirement field (AutomationRequirements, FreeAutoWateringRequirements, TraplessRequirements, SecondaryRequirements, HighlightRequirements, BlockSlots.UnlockRequirements, PriorityRequirements): what one feature of the thing needs; qualifier is the field, list_no the list within the thing, is_or the row's IsOr; no value; tag_details hold its type |
-| `produces.craft` | Made with a recipe | Gives | thing | production | chance | game | 1,062 | item_sources with method craft: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
+| `produces.craft` | Made with a recipe | Gives | thing | production | chance | game | 1,064 | item_sources with method craft: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
 | `produces.dungeon_reward` | Dungeon completion reward | Gives | thing | production | chance | game | 14 | item_sources with method dungeon_reward: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
 | `produces.event` | Given by a random event | Gives | thing | production | chance | game | 7 | item_sources with method event: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
 | `produces.monster_drop` | Dropped by a monster | Gives | thing | production | chance | game | 794 | item_sources with method monster_drop: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
@@ -668,31 +676,31 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 | `produces.shop` | Bought in the shop | Gives | thing | production | chance | game | 167 | item_sources with method shop: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
 | `produces.skill_action` | Given by a skill action | Gives | thing | production | chance | game | 980 | item_sources with method skill_action: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
 | `produces.upgrade` | Upgraded from another item | Gives | thing | production | chance | game | 124 | item_sources with method upgrade: the source gives the item; value is chance_estimate (the explorer's estimate of the chance per action from the game's chance, weight and roll chance; NULL where the data gives none), qualifier the quantity ('2' or '1-3') |
-| `uses_up.item` | Uses up | Used up by | thing | economy | quantity | game | 3,761 | item_uses with role consume; qualifier is the field (detail) |
-| `references.item` | Mentions | Mentioned by | thing | economy | quantity | game | 1,250 | item_uses with role reference; qualifier is the field (detail) |
-| `requires.item` | Needs the item | Needed by | thing | economy | quantity | game | 200 | item_uses with role requirement; qualifier is the field (detail) |
+| `uses_up.item` | Uses up | Used up by | thing | economy | quantity | game | 3,763 | item_uses with role consume; qualifier is the field (detail) |
+| `references.item` | Mentions | Mentioned by | thing | economy | quantity | game | 1,252 | item_uses with role reference; qualifier is the field (detail) |
+| `requires.item` | Needs the item | Needed by | thing | economy | quantity | game | 203 | item_uses with role requirement; qualifier is the field (detail) |
 | `costs.currency` | Costs | Spent on | thing | economy | quantity | game | 643 | currency_amounts with role consume: value qty_min, value_max qty_max; qualifier is the field |
-| `gives.currency` | Gives | Given by | thing | economy | quantity | game | 2,054 | currency_amounts with role produce: value qty_min, value_max qty_max; qualifier is the field |
+| `gives.currency` | Gives | Given by | thing | economy | quantity | game | 2,056 | currency_amounts with role produce: value qty_min, value_max qty_max; qualifier is the field |
 | `sells_for` | Sells for | Items that sell for it | thing | economy | quantity | game | 1,811 | items.sells_for_currency and sells_for_quantity |
-| `parent.category` | Category | In this category | thing | membership |  | game | 5,074 | the thing's Category field, where server.PARENT_FIELDS or reverse.CONTAINS reads it |
-| `parent.subcategory` | Subcategory | In this subcategory | thing | membership |  | game | 1,310 | the thing's Subcategory field, where reverse.CONTAINS reads it |
+| `parent.category` | Category | In this category | thing | membership |  | game | 5,078 | the thing's Category field, where server.PARENT_FIELDS or reverse.CONTAINS reads it |
+| `parent.subcategory` | Subcategory | In this subcategory | thing | membership |  | game | 1,313 | the thing's Subcategory field, where reverse.CONTAINS reads it |
 | `parent.location` | Location | Here | thing | membership |  | game | 106 | the thing's Location field, where server.PARENT_FIELDS or reverse.CONTAINS reads it |
 | `parent.potion_group` | Potion group | Potions | thing | membership |  | game | 155 | a Herblore recipe's PotionGroup field |
 | `parent.book` | Spellbook | Spells | thing | membership |  | game | 48 | a spell's Book field |
 | `element` | Element | Things of this element | thing | classification |  | game | 487 | the thing's Element field, or a weapon's Capabilities.Weapon.Elements |
 | `equipment_slot` | Slot | Items worn here | thing | classification |  | game | 741 | Capabilities.Equipment.Type |
 | `weapon_type` | Weapon type | Weapons | thing | classification |  | game | 218 | Capabilities.Weapon.Type |
-| `also_fills` | Also fills | Also filled by | thing | classification |  | game | 130 | Capabilities.Equipment.OccupiesSlots |
+| `also_fills` | Also fills | Also filled by | thing | classification |  | game | 131 | Capabilities.Equipment.OccupiesSlots |
 | `fits_in_slot` | Fits in | Things that fit | thing | classification |  | game | 481 | Capabilities.Toolbelt.FitsInSlot of an item, or a prayer's FitsInSlot |
 | `slot_type` | Slot type | Slots | thing | classification |  | game | 190 | a slot's FitsType |
-| `ammo_type` | Ammo type | Ammo of this type | thing | classification |  | game | 50 | Capabilities.Equipment.AmmoType |
+| `ammo_type` | Ammo type | Ammo of this type | thing | classification |  | game | 51 | Capabilities.Equipment.AmmoType |
 | `uses_ammo` | Uses ammo | Weapons that use it | thing | classification |  | game | 71 | Capabilities.Weapon.RequiredAmmoType |
 | `located_in` | Found at | Found here | thing | membership |  | game | 307 | a place's list that names the thing, as server.LOCATION_RELATIONS reads it: a combat area's Enemies, a dungeon's Enemy, a Thieving location's AvailableDistractions, an Agility course's Paths |
 | `heist_bonus_of` | Heist bonus of | Heist bonuses | thing | membership |  | game | 12 | a Thieving target's HeistBonuses |
 | `constellation` | Constellation | Major nodes | thing | membership |  | game | 48 | an Astrology constellation's MajorNodes list names the node; the row reads from the node to the constellation |
-| `in_category` | Item category | Items | text | classification |  | explorer | 5,360 | categories.build: every item category other than Found in, Used in and Boosts (those are found_in, used_in and boosts); target_text is the category's key, qualifier its family, and the rule is the category's basis on its page |
+| `in_category` | Item category | Items | text | classification |  | explorer | 5,366 | categories.build: every item category other than Found in, Used in and Boosts (those are found_in, used_in and boosts); target_text is the category's key, qualifier its family, and the rule is the category's basis on its page |
 | `level_cap` | Level cap | Level cap of | none | limit | level | game | 5 | the thing's LevelCap field (Agility techniques): the highest level it reaches; value is the cap |
-| `goal.gain_item` | Goal: items gained | Goal of: items gained | thing+entity | goal | count | game | 122 | goals of type ActionGainItem in a quest task's Goals entry or a Mastery Guild task's Goal: progress made while the step or task is active; target_uid is the thing its Item field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
+| `goal.gain_item` | Goal: items gained | Goal of: items gained | thing+entity | goal | count | game | 31 | goals of type ActionGainItem in a quest task's Goals entry or a Mastery Guild task's Goal: progress made while the step or task is active; target_uid is the thing its Item field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal.gain_item_value` | Goal: item value gained | Goal of: item value gained | thing+entity | goal | quantity | game | 72 | goals of type ActionGainItemValue in a quest task's Goals entry or a Mastery Guild task's Goal: progress made while the step or task is active; target_uid is the thing its Item field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress or Value); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal.complete_course` | Goal: courses completed | Goal of: courses completed | thing+entity | goal | count | game | 3 | goals of type AgilityCompleteCourse in a quest task's Goals entry or a Mastery Guild task's Goal: progress made while the step or task is active; target_uid is the thing its Course field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal.make` | Goal: recipes made | Goal of: recipes made | thing+entity | goal | count | game | 175 | goals of type ArtisanCreateRecipe, ArtisanCreateRecipeGoalCategory in a quest task's Goals entry or a Mastery Guild task's Goal: progress made while the step or task is active; target_uid is the thing its Category or GoalCategory or Recipe or Subcategory field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
@@ -729,7 +737,7 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 | `goal.trap_in` | Goal: animals trapped in a location | Goal of: animals trapped in a location | thing+entity | goal | count | game | 35 | goals of type HuntingTrapAnimalLocation in a quest task's Goals entry or a Mastery Guild task's Goal: progress made while the step or task is active; target_uid is the thing its Location field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal.pet_animal` | Goal: animals petted | Goal of: animals petted | thing+entity | goal | count | game | 6 | goals of type RanchingPetAnimal in a quest task's Goals entry or a Mastery Guild task's Goal: progress made while the step or task is active; target_uid is the thing its Animal or Variant field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal_while.level` | While: level in | Held while doing: level in | thing+entity | goal | level | game | 150 | goals of type Level in a quest task's ConditionGoals entry or a Mastery Guild task's ConditionGoal: a total or state that has to hold; target_uid is NULL: the goal names no thing; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the Level; tag_details hold its type, step and task (quests) and the other fields it names |
-| `goal_while.statistic` | While: statistic | Held while doing: statistic | thing+entity | goal | count | game | 640 | goals of type ItemStatistic, AgilityCourseStatistic, AstrologyEventStatistic, SlayerMasterStatistic, RanchingAnimalStatistic, ValueStatistic in a quest task's ConditionGoals entry or a Mastery Guild task's ConditionGoal: a total or state that has to hold; target_uid is the thing its Animal or Course or Event or Item or Master field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
+| `goal_while.statistic` | While: statistic | Held while doing: statistic | thing+entity | goal | count | game | 732 | goals of type ItemStatistic, AgilityCourseStatistic, AstrologyEventStatistic, SlayerMasterStatistic, RanchingAnimalStatistic, ValueStatistic in a quest task's ConditionGoals entry or a Mastery Guild task's ConditionGoal: a total or state that has to hold; target_uid is the thing its Animal or Course or Event or Item or Master field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal_while.species` | While: species trapped | Held while doing: species trapped | thing+entity | goal | count | game | 2 | goals of type HuntingAnimalSpecies in a quest task's ConditionGoals entry or a Mastery Guild task's ConditionGoal: a total or state that has to hold; target_uid is the thing its Species field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal_while.technique` | While: technique level | Held while doing: technique level | thing+entity | goal | level | game | 28 | goals of type AgilityTechniqueLevel in a quest task's ConditionGoals entry or a Mastery Guild task's ConditionGoal: a total or state that has to hold; target_uid is the thing its Technique field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the Level; tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal_while.technique_count` | While: techniques at a level in | Held while doing: techniques at a level in | thing+entity | goal | level | game | 5 | goals of type AgilityNumTechniquesLevel in a quest task's ConditionGoals entry or a Mastery Guild task's ConditionGoal: a total or state that has to hold; target_uid is NULL: the goal names no thing; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the Level; tag_details hold its type, step and task (quests) and the other fields it names |
@@ -740,7 +748,7 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 | `goal_while.animals_at_level` | While: animals at a level | Held while doing: animals at a level | thing+entity | goal | count | game | 6 | goals of type HuntingMaxLevelAnimals in a quest task's ConditionGoals entry or a Mastery Guild task's ConditionGoal: a total or state that has to hold; target_uid is NULL: the goal names no thing; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal_while.rare_species` | While: rare species found | Held while doing: rare species found | thing+entity | goal | count | game | 5 | goals of type HuntingUniqueRareSpeciesFound in a quest task's ConditionGoals entry or a Mastery Guild task's ConditionGoal: a total or state that has to hold; target_uid is NULL: the goal names no thing; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal_while.collectables` | While: collectables found | Held while doing: collectables found | thing+entity | goal | count | game | 4 | goals of type HuntingUniqueCollectablesFound in a quest task's ConditionGoals entry or a Mastery Guild task's ConditionGoal: a total or state that has to hold; target_uid is NULL: the goal names no thing; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
-| `goal_trigger.equipped` | Trigger: item equipped | Triggers: item equipped | thing+entity | goal |  | game | 140 | goals of type EquipmentItemEquipped in a Mastery Guild task's TriggerGoal; target_uid is the thing its Item field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; no value; tag_details hold its type, step and task (quests) and the other fields it names |
+| `goal_trigger.equipped` | Trigger: item equipped | Triggers: item equipped | thing+entity | goal |  | game | 141 | goals of type EquipmentItemEquipped in a Mastery Guild task's TriggerGoal; target_uid is the thing its Item field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; no value; tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal_trigger.toolbelt` | Trigger: item in the toolbelt | Triggers: item in the toolbelt | thing+entity | goal |  | game | 4 | goals of type ToolbeltItemEquipped in a Mastery Guild task's TriggerGoal; target_uid is the thing its Item field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; no value; tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal_trigger.same_animal` | Trigger: animals of one kind | Triggers: animals of one kind | thing+entity | goal | count | game | 108 | goals of type RanchingSameAnimalCount in a Mastery Guild task's TriggerGoal; target_uid is the thing its Animal field names, NULL where it names none; target_entity the skill or system its Data.Component names; qualifier is the field, list_no the list within the thing; value is the goal's amount (MaxProgress, Value, Count or MinimumCount); tag_details hold its type, step and task (quests) and the other fields it names |
 | `goal_condition.combat_level` | Goal condition: combat level | Condition of goals: combat level | thing+entity | goal | level | game | 811 | Data.Conditions entries of type EnemyCombatLevelCondition: an entry of a goal's Data.Conditions; tag_details goal_tag is the goal's tag; target_entity the skill or system its Component names, qualifier whose condition it is (the Component's own Component: Enemy, Player, ...); value is MinCombatLevel, value_max MaxCombatLevel |
@@ -751,17 +759,18 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 | `goal_condition.slayer_task` | Goal condition: on a Slayer task | Condition of goals: on a Slayer task | thing+entity | goal |  | game | 54 | Data.Conditions entries of type FightingSlayerTask: an entry of a goal's Data.Conditions; tag_details goal_tag is the goal's tag; target_entity the skill or system its Component names, qualifier whose condition it is (the Component's own Component: Enemy, Player, ...); no value |
 | `goal_condition.prayer_cost` | Goal condition: base cost of the active prayers | Condition of goals: base cost of the active prayers | thing+entity | goal | count | game | 40 | Data.Conditions entries of type TotalPrayerCostActive: an entry of a goal's Data.Conditions; tag_details goal_tag is the goal's tag; target_uid is the thing its PrayerCurrency names; target_entity the skill or system its Component names, qualifier whose condition it is (the Component's own Component: Enemy, Player, ...); value is MinBaseTotalCost |
 | `points_required` | Points required | Ranks of | entity | guild | share | game | 175 | a Mastery Guild rank's PointPercentRequired, a share from 0 to 1; target_entity is the skill whose EntityConfig list names the rank. The game's data does not say what the share is of |
+| `rank_points` | Points needed | Ranks needing points | entity | guild | points | owner | 175 | the owner's reading on 4 December 2026 that a rank's PointPercentRequired is a share of the skill's total Mastery Guild points; the total is the sum of BasePoints of the difficulty (Category) of every task tied to the skill (guild_skill) that is in the game, from the game's data; value is the share times the total, rounded up to a whole point (the game's own rounding is not known); target_entity is the skill, tag_details share and total |
 | `base_points` | Base points | Difficulty with base points | none | guild | points | game | 6 | a Mastery Guild difficulty's (MasteryGuildCategory) BasePoints; how they become a task's points is in the game's code, not its data |
 | `follows_task` | Follows | Followed by | thing | guild |  | game | 1,520 | a Mastery Guild task's LinkedTask: the task before it in its chain |
-| `guild_skill` | Guild task of | Guild tasks | entity | guild |  | explorer | 3,367 | guild._tasks: the skill whose EntityConfig list names the task (qualifier 'listed'), else the one skill its goals' Data.Component names (qualifier 'goal'); a task tied by neither has no row |
+| `guild_skill` | Guild task of | Guild tasks | entity | guild |  | explorer | 3,369 | guild._tasks: the skill whose EntityConfig list names the task (qualifier 'listed'), else the one skill its goals' Data.Component names (qualifier 'goal'); a task tied by neither has no row |
 | `stat` | Combat stat | Things with this stat | thing | combat | stat | game | 9,459 | a Stats entry {Stat, Value} of an item's Capabilities.Equipment.Stats, a monster's Stats or a spell's Stats: the target is the CombatStat, value its Value as the data states it; the stat's number_format tag says how the game writes it |
 | `power_rating` | Power rating | Power ratings | thing | combat | rating | game | 416 | a PowerRatings entry {DamageType, Value} of the same node: the target is the damage type |
 | `protection_rating` | Protection rating | Protection ratings | thing | combat | rating | game | 526 | a ProtectionRatings entry {DamageType, Value} of the same node: the target is the damage type |
 | `number_format` | Number format | Stats written this way | text | classification |  | game | 26 | a combat stat's NumberFormat, as the game writes it ({0:N0} a whole number, {0:P0} a percentage, {0:intervaltime:} a time) |
 | `enemy_level` | Level | Monsters with this level | text | combat | level | game | 1,152 | monsters.levels: a monster's level in each combat skill; target_text the skill's name as the data writes it, value the level |
 | `heals` | Heals | Food that heals | none | combat | healing | game | 57 | a food item's Capabilities.Food.BaseHealing |
-| `experience` | XP | XP of | none | action | xp | game | 1,453 | an experience field of the thing: BaseExperience, BaseTechniqueExperience, BaseSurveyingExperience, BaseJournalTrackingExperience, BaseJournalTrappingExperience; qualifier is the field, value the figure. The game's data states no mastery experience |
-| `interval` | Time | Time of | none | action | ms | game | 2,178 | a time field of the thing in milliseconds: BaseInterval, BasePreparingInterval, BaseHeatingInterval, BaseStirringInterval, BaseBottlingInterval, GrownInterval, RegrowInterval, BaseVariantInterval, ProductInterval, LifespanInterval, BaseSurveyInterval, ProcInterval; or a shortest and longest time (BaseMinInterval/BaseMaxInterval, BaseMinTrackInterval/BaseMaxTrackInterval, BaseMinTrapInterval/BaseMaxTrapInterval), value the shortest and value_max the longest; qualifier is the field. A 0 is left out, as the thing's page leaves it out (the game writes 0 for a time that does not apply) |
+| `experience` | XP | XP of | none | action | xp | game | 1,455 | an experience field of the thing: BaseExperience, BaseTechniqueExperience, BaseSurveyingExperience, BaseJournalTrackingExperience, BaseJournalTrappingExperience; qualifier is the field, value the figure. The game's data states no mastery experience |
+| `interval` | Time | Time of | none | action | ms | game | 2,180 | a time field of the thing in milliseconds: BaseInterval, BasePreparingInterval, BaseHeatingInterval, BaseStirringInterval, BaseBottlingInterval, GrownInterval, RegrowInterval, BaseVariantInterval, ProductInterval, LifespanInterval, BaseSurveyInterval, ProcInterval; or a shortest and longest time (BaseMinInterval/BaseMaxInterval, BaseMinTrackInterval/BaseMaxTrackInterval, BaseMinTrapInterval/BaseMaxTrapInterval), value the shortest and value_max the longest; qualifier is the field. A 0 is left out, as the thing's page leaves it out (the game writes 0 for a time that does not apply) |
 
 ## How a definition is written
 

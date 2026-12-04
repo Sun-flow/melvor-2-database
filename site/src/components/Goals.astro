@@ -1,7 +1,9 @@
 ---
-// Goals (m2db/goals.py: a Mastery Guild task's goals) as pills, each followed by the conditions it
-// is counted under. A goal whose relation has no drawing shows its words.
+// Goals (m2db/goals.py: a Mastery Guild task's goals) as pills. The conditions a goal is counted
+// under are chips of its pill where its display says so (inline), else a pill each under it. A goal
+// whose relation has no drawing shows its words.
 import Req from './Req.astro';
+import { conditionsInline } from '../lib/req-shape';
 
 interface Props { goals: any[] }
 const { goals } = Astro.props;
@@ -11,7 +13,7 @@ const { goals } = Astro.props;
     {goals.map((g) => (
       <li>
         <Req reqs={[g]} />
-        {(g.conditions || []).length ? (
+        {(g.conditions || []).length && !conditionsInline(g) ? (
           <ul class="plain goal-conditions">
             {g.conditions.map((c: any) => <li><Req reqs={[c]} /></li>)}
           </ul>
