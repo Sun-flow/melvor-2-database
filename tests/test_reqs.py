@@ -257,6 +257,13 @@ class DrawingDataTest(unittest.TestCase):
         self.assertNotIn("same_as", out["unlock"][0])
         self.assertEqual(out["unlock"][1]["same_as"], out["unlock"][0]["option"]["uid"])
 
+    def test_a_source_in_the_item_tree_carries_its_requirements_as_data(self):
+        o = server.q1("SELECT uid FROM objects WHERE type='Item' AND name='Refined Meteorite Air Sceptre'")
+        lines = [x for s in server.item_tree(o["uid"], 1)["sources"] for x in s["requirements"]]
+        self.assertTrue(lines)
+        for x in lines:
+            self.assertEqual((x["req"]["text"], x["req"]["field"]), (x["text"], x["field"]))
+
     def test_every_criteria_block_has_its_words(self):
         o = server.q1("SELECT uid, entity FROM objects WHERE name='Icy Doorway'")
         crit = server.unlock_criteria(o["uid"], o["entity"])

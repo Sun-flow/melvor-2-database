@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import json
 
-from . import combat, details
+from . import combat, details, reqs
 
 TYPES = ("RanchingAnimal", "RanchingAnimalVariant", "RanchingEnclosure", "HuntingAnimal",
          "HuntingAnimalSpecies", "HuntingJournalBonus", "AgilityCourse", "AgilityCoursePath",
@@ -265,9 +265,9 @@ def constellation_nodes(q, o, raw):
         for i, ref in enumerate(raw.get(key) or []):
             node = combat.named(q, ref, "AstrologyNode")
             uid = node.get("uid") if node else None
-            reqs = [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"]} for r in srv.requirements_for(uid)] if uid else []
+            lines = reqs.slim_lines([srv.req_line(r) for r in srv.requirements_for(uid)]) if uid else []
             out.append({"node": node, "list": kind, "n": i + 1, "bonuses": bonus_lines(q, uid) if uid else [],
-                        "requirements": reqs, "json_path": f"{o['json_path']}.{key}[{i}]"})
+                        "requirements": lines, "json_path": f"{o['json_path']}.{key}[{i}]"})
     return out
 
 

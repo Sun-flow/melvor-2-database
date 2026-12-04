@@ -350,6 +350,15 @@ def requirements_for(uid, fields=None):
 GATING_FIELDS = {"Requirements", "UnlockRequirements", "AccessRequirements"}
 
 
+def req_line(r):
+    """A requirements row (requirements_for) cut to what a list of them shows: its words, field and
+    "or", its data (req) and, in a run, its or_group (made slim by reqs.slim_lines)."""
+    line = {"text": r["text"], "parts": r["parts"], "field": r["field"], "is_or": r["is_or"], "req": r["req"]}
+    if r.get("or_group"):
+        line["or_group"] = r["or_group"]
+    return line
+
+
 def source_rows(item_uid):
     return q("""SELECT s.*, t.roll_chance, t.roll_chance_field, t.kind AS table_kind, t.label AS table_label
                 FROM item_sources s LEFT JOIN drop_tables t ON t.id=s.drop_table_id
@@ -390,8 +399,7 @@ def item_tree(item_uid, depth, path=(), max_sources=8):
         src = summary(s["source_uid"])
         s["source"] = src
         s["source_entity_name"] = entity_name(src["entity"]) if src else None
-        s["requirements"] = [{"text": r["text"], "parts": r["parts"], "field": r["field"], "is_or": r["is_or"]}
-                             for r in requirements_for(s["source_uid"], GATING_FIELDS)]
+        s["requirements"] = reqs.slim_lines([req_line(r) for r in requirements_for(s["source_uid"], GATING_FIELDS)])
         s["locations"] = locations_for(s["source_uid"]) if src and src["type"] == "Enemy" else []
         inputs = q("""SELECT item_uid, quantity, detail, json_path FROM item_uses
                       WHERE object_uid=? AND role='consume' ORDER BY id""", s["source_uid"])
