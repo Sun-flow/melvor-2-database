@@ -42,11 +42,11 @@ builders fill its columns. Later, a visitor's browser can query the same rows.
 | `label` | What players see, in the site's own words ("Found in"). Game field names stay in Data view. |
 | `reverse_label` | The label read the other way, from the target ("Items found in it"). |
 | `target_kind` | `thing` (target_uid), `entity` (target_entity), `text` (target_text), `thing+entity` (a thing, and a skill or system where there is one, as `basis` says), or `none` (no target, only a value). |
-| `family` | What kind of fact it records: `requirement`, `membership`, `classification`, `economy`, `production`, `effect` or `limit`. |
-| `value_kind` | What `value` measures, where the relation has a value: `level`, `count`, `quantity`, `step`, `chance`, `priority` or `bonus`. |
+| `family` | What kind of fact it records: `requirement`, `goal` (quest and Mastery Guild goals), `guild`, `membership`, `classification`, `economy`, `production`, `effect`, `limit`, `combat` (stats, ratings, monster levels, healing) or `action` (experience and time). |
+| `value_kind` | What `value` measures, where the relation has a value: `level`, `count`, `quantity`, `step`, `chance`, `priority`, `bonus`, `share` (from 0 to 1), `points`, `stat` (as the stat's `number_format` writes it), `rating`, `healing`, `xp` or `ms` (milliseconds). |
 | `origin` | `game`: a field of the game's data. `explorer`: a grouping of ours, made by the rule in `basis`. |
 | `basis` | Where the rows come from, in words. |
-| `display` | For a requirement relation, how a page draws one of its tags as a pill, as JSON (below). Empty for the others. |
+| `display` | For a requirement, goal or guild relation, how a page draws one of its tags as a pill, as JSON (below). Empty for the others. |
 | `display_origin` | `explorer` where `display` is set: the drawing rule is ours, whatever the relation's own origin. |
 
 `tags` has one row per thing, relation and target:
@@ -62,7 +62,7 @@ builders fill its columns. Later, a visitor's browser can query the same rows.
 | `list_no`, `is_or` | For requirements: which of the thing's lists the row is in (rows of one list share `uid`, `rel` prefix and `list_no`), and whether it joins the list with "or". For `listed_by`, `list_no` is the place in the entity's list. |
 | `in_game` | The subject's `objects.in_game`. Every thing is tagged; a definition keeps only things in the game unless it says otherwise. |
 | `target_in_game` | The target thing's `objects.in_game`. |
-| `src_table`, `src_id`, `json_path` | The row it was read from: `objects` and `items` by uid, `entity_members` by rowid, every other table by id; and where in the game's data file. |
+| `src_table`, `src_id`, `json_path` | The row it was read from: `objects`, `items` and `monsters` by uid, `entity_members` by rowid, every other table by id; and where in the game's data file. |
 
 Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)`, `(uid, rel)`,
 `(src_table, src_id)`.
@@ -76,8 +76,11 @@ Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)
 | `value`, `value_text` | The fact, as a number or as text. |
 
 `vocab` holds the explorer's words for the game's ids: `kind`, `key` (the game's id), `word`,
-`origin` and `basis`. Kind `statistic_verb` is the verb that leads a statistic requirement's
-pill, keyed by the statistic's id.
+`origin` and `basis`. Kind `statistic_verb` is the verb that leads a statistic requirement's or
+goal's pill, keyed by the statistic's id. A statistic with no verb is drawn as its words
+(`tags.STATISTICS_WITHOUT_VERB`, in `relations.json` as `statistics_without_verb`):
+
+{no_verb}
 
 `facts` holds figures the game's data does not hold: `key`, `subject` (empty: it applies to every
 thing the key names), `value`, `value_text`, `origin` and `basis`. Origin `owner` is a figure the
@@ -89,18 +92,24 @@ owner gave, with the date in its basis.
 
 A requirement relation's `display` says how a page draws one of its tags, in its prefix's mode:
 `unlock` (`unlocked_by.*`), `feature` (`feature_needs.*`) or `shown` (`shown_when.*`: the thing
-is shown only then). Its keys:
+is shown only then). Goal relations draw in mode `goal`, `while`, `trigger` or `condition`, guild
+relations in mode `guild` (below). Its keys:
 
 - `shape`: `level` (a level pill: picture, a bar to the cap, the level), `pill`
   (`[ lead : chips ]`) or `words` (the requirement's text; no drawing yet).
 - `lead`: `{"icon": name}` a symbol (unlock, quest, shop, guild, shown), `{"word": w}` an action
   word, or `{"word_from": "verb"}` the verb of the statistic the requirement counts.
 - `lead_picture`: `entity`, the picture of the skill or system the row names, or `target`.
-- `chips`: the things named, in order: `target`, or `constellation` then `target`.
+- `chips`: the things named, in order: `target`, or `constellation` then `target`; for a goal also
+  `{"named": Field}`, the thing the goal's `named.<Field>` detail names, drawn where it is set.
+- `extras` (goals): `[{"flag": key, "text": words}]`, a plain chip with the words where the
+  goal's flag detail is set (`using_bait`: "with bait").
 - `value`: `{"show": "times", "above": 1}` "× N" after the last chip, left out at 1;
   `{"show": "label", "template": "Step {step}"}` a plain chip from the requirement's fields;
   `{"show": "text", "text": "completed"}` a word on the target's chip; `{"show": "bar", "cap": ...}`
-  a bar to the cap, `{"fact": "skill_level_cap"}` or `{"rel": "level_cap", "of": "target"}`.
+  a bar to the cap, `{"fact": "skill_level_cap"}` or `{"rel": "level_cap", "of": "target"}`;
+  `{"show": "percent"}` the value (a share) as a percentage. In a goal's or guild relation's
+  template, `{value}` is the tag's value.
 - `needs`: fields the requirement must have for this drawing; without one it is drawn as its text.
 - `alternatives`: `one_pill` where requirements of the relation joined by "or" share one pill
   (`[ equip : A or B ]`), `separate` where each is drawn alone.
@@ -119,12 +128,26 @@ page that shows a requirement gets this shape (`req`), here an Astrology node re
 
 `level` is set for a level relation, `value` for a count or quantity, `step` counts from 1 (the
 game's Step counts from 0), `count` is the techniques an AgilityNumTechniquesLevel requirement
-asks for, `level_cap` the cap its bar runs to. `text` is the requirement in words.
+asks for, `level_cap` the cap its bar runs to. `text` is the requirement in words. A quest step
+requirement also gives `quest_task` (the game's Task field, as written) and, for
+QuestTaskGoalActive, `goal_id`.
+
+`group_key` puts alternatives in one pill: requirements of one "or" run whose relation draws its
+alternatives in one pill (`alternatives: one_pill`) share the key `r<first tag id of the
+run>:<rel>` (with `:<skill>` where the pill's lead shows the skill); every other requirement has
+its own key, `t<tag id>`. A page draws the requirements with one key as one pill (`[ equip : A or
+B ]`), in list order, and needs no grouping of its own.
+
+`same_as` marks a requirement worded the same as an earlier member of its run: the earlier one's
+tag id. The first of them has `rows`, how many rows of the run it stands for. A page leaves out a
+requirement with `same_as`, and needs no dedupe of its own.
 
 The game's requirement lists give each row only `IsOr`, which joins it to the row before; there
 is no nesting or operator. A row flagged "or", or followed by one, carries its run as `or_group`:
-the row before the first "or" and the "or" rows after it, in list order. `grouping` says how far
-the data settles it:
+the row before the first "or" and the "or" rows after it, in list order. `members` are their tag
+ids; a member the same list does not carry (an Unlocks row, an acquisition row, which show only
+the requirement that names the page's thing) is also given whole in `partners`. `grouping` says
+how far the data settles it:
 
 {groupings}
 
@@ -132,7 +155,85 @@ the data settles it:
 {group_example}
 ```
 
-Combat stats and recipe experience and time are not tagged yet.
+`server.unlock_criteria` gives the display requirements as one block per run (`kind` `shown` or
+`shown_after`, after its first member), with every member but those with `same_as`, and the
+run's `or_group`. A run whose every member is a quest step the thing's own conditions already
+name is left out, and so is a run worded as an earlier block. Icy Doorway's three display rows
+(the same quest step, Task 2, 4 and 6) are one requirement with `rows: 3`:
+
+```json
+{shown_example}
+```
+
+### Goals
+
+`m2db/goals.py` tags every goal of a quest task (`Goals`, `ConditionGoals`) and of a Mastery
+Guild task (`Goal`, `ConditionGoal`, `TriggerGoal`): `goal.<kind>`, `goal_while.<kind>` and
+`goal_trigger.<kind>`, and each entry of a goal's `Data.Conditions` as `goal_condition.<kind>`
+(its `goal_tag` detail is the goal's tag). The subject is the quest or the task: a quest's steps
+are entries of the quest's own Steps list with no id in the objects table, and the requirements
+that name a step (QuestStepActive) name the quest and a Step number, so the step and the task
+are `tag_details` (`step`, `task`, from 1). `qualifier` is the field, `list_no` the list (one per
+step, task and field; one per field for a guild task), `target_uid` the thing the goal names
+(NULL for "any monster" or a total), `target_entity` its component's skill or system, `value` its
+amount. A kind a requirement has too (level, statistic, technique, equipped, ...) keeps the
+requirement's kind and drawing.
+
+`goals.of_thing(uid)` reads them back in the shape of a requirement, with the goal's words
+(`details.goal_line`) as `text`, the other things it names in `named`, its flags and its
+conditions. A quest page's step lines carry it as `goal` beside the words; a guild task's page
+and its skill's guild table carry `goals`:
+
+```json
+{goal_example}
+```
+
+### The Mastery Guild
+
+`points_required` is a rank's PointPercentRequired (a share; what it is a share of is in the
+game's code), `base_points` a difficulty's BasePoints, `follows_task` a task's LinkedTask (the
+task before it in its chain), `guild_skill` the skill a task belongs to (origin `explorer`:
+qualifier `listed` where the skill's list names it, `goal` where only its goals do). A task's
+difficulty is its `parent.category` tag; a rank's reward is the `gives_bonus` tags of the guild
+bonus whose `unlocked_by.guild_rank` tag names it. A skill page's ranks carry
+`points_required`, its tasks `goals` and `tags` (the ids of the task's guild tags):
+
+```json
+{guild_example}
+```
+
+### Figures
+
+`m2db/figures.py` tags what the stat blocks, the comparisons and the by-level table show:
+`stat` (target the CombatStat, value as the data states it; the stat's `number_format` tag says
+how the game writes it), `power_rating` and `protection_rating` (target the damage type),
+`enemy_level` (a monster's level per combat skill), `heals` (a food's BaseHealing),
+`experience` and `interval` (qualifier the field). `tests/test_figures_query.py` checks that
+they equal the comparison cells, the stat blocks and the by-level table's experience and times.
+The game's data states no mastery experience.
+
+```json
+{figure_example}
+```
+
+### Querying the tags
+
+`m2db/query.py`'s `select(q, rel=..., target=..., where=..., columns=[...], order=...)` reads
+tags from SQLite; `views.rows` and `views.members` read their definitions' rows through it. Its
+docstring gives the same query over `tags.json`, the columnar file `m2db.export` writes for a
+query page and for build-time queries: one array per column, `rel`, `target_entity`,
+`target_text`, `qualifier` and `src_table` as indexes into string tables, uids as integers,
+`tag_details` alongside. Things (uid to name, type, path, entity, in_game, picture) are
+`index.json`. {tags_json_size}
+
+```json
+{tags_json_head}
+```
+
+```python
+query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBase:FletchingItemGained",
+             "value": (">=", 100)}, columns=["uid", "target_uid", "value"])
+```
 """
 
 DEFINITIONS = """\
@@ -270,8 +371,11 @@ Left, in this order:
    definitions, so `in_category` stops being a copy of its output.
 3. The by-level table (`server.api_skill_progression`): rows from `unlocked_by.level` and
    `owned_by`, its criteria from the `unlocked_by.*` lists.
-4. The comparison stat families (`compare.equipment_groups`, `monster_group`, `food_group`),
-   which need the combat `stat` tags first.
+4. The comparison stat families (`compare.equipment_groups`, `monster_group`, `food_group`):
+   the `stat`, `power_rating`, `protection_rating`, `enemy_level` and `heals` tags hold their
+   figures (tested equal), so each family can become a definition.
+5. The by-level table's experience and time: the `experience` and `interval` tags hold them
+   (tested equal).
 
 Two builds of the same game data give the same database and the same export, whatever Python's
 string hashing (`tests/test_determinism.py`; its docstring gives the commands that check the
@@ -302,6 +406,14 @@ MISFITS = """\
 - `categories.build` runs inside the tags build before the tags are written, so its Boosts
   family is empty there. `in_category` leaves that family out, so nothing depends on it.
 - One `currency_amounts` row has role `reference`; it is not tagged.
+- A goal relation's `target_kind` is `thing+entity`, but its `target_uid` is NULL where the goal
+  names no thing (a kill of any monster, a total). 15 CombatDamageDealtByEffect goals name
+  `MelvorBase:Bleed`, which matches no thing; the id is their `target_ref` detail.
+- `interval` holds pairs (shortest and longest) as one row with `value_max`, and every other
+  time field as its own row; a 0 is left out, as the thing's page leaves it out.
+- The words of a quest goal (`details.goal_line`) name its things through `combat.by_ref`, which
+  names none for an id two kinds share (ClimbingHook is an item and a recipe); the goal's tag
+  reads the build's edge, so its `target` is set there while the words' `things` are empty.
 """
 
 
@@ -311,8 +423,9 @@ def row(cells):
 
 def intro(con):
     """INTRO with the detail keys, vocabulary, facts, drawings and examples read from the database."""
-    from . import reqs, server, tags
-    keys = " ".join(f"`{k}`: {v}." for k, v in tags.DETAIL_KEYS.items())
+    from . import goals, guild, query, reqs, server, tags
+    keys = " ".join(f"`{k}`: {v}." for k, v in reqs._detail_keys().items())
+    no_verb = "\n".join(f"- `{k}`: {v}." for k, v in sorted(tags.STATISTICS_WITHOUT_VERB.items()))
     vocab = ["| Kind | Key | Word | Origin |", "| --- | --- | --- | --- |"]
     vocab += [row([v["kind"], f"`{v['key']}`", v["word"], v["origin"]])
               for v in con.execute("SELECT * FROM vocab ORDER BY kind, key")]
@@ -332,11 +445,57 @@ def intro(con):
     shown = lambda d: json.dumps(d, indent=2, ensure_ascii=False)
     group = reqs.or_group(first_or[0]) if first_or else None
     if group:
-        group = dict(group, members=[{k: m[k] for k in ("tag_id", "rel", "type", "is_or", "text")} for m in group["members"]])
+        # As an Unlocks row gives it: only the requirement naming the page's thing is on the row.
+        group = reqs.slim_group(group, {group["members"][-1]["tag_id"]})
+        group["partners"] = [{k: m[k] for k in ("tag_id", "rel", "type", "is_or", "text", "group_key")}
+                             for m in group.get("partners", [])]
+    icy = con.execute("SELECT uid, entity FROM objects WHERE name='Icy Doorway'").fetchone()
+    shown_block = next((b for b in server.unlock_criteria(icy["uid"], icy["entity"])["blocks"] if b["kind"] == "shown"),
+                       None) if icy else None
+    if shown_block:
+        shown_block = dict(shown_block, reqs=[{k: x.get(k) for k in ("tag_id", "rel", "text", "step", "quest_task",
+                                                                      "group_key", "rows")} for x in shown_block["reqs"]])
+        shown_block["or_group"] = dict(shown_block["or_group"], partners=[
+            {k: m.get(k) for k in ("tag_id", "quest_task", "same_as")} for m in shown_block["or_group"]["partners"]])
+    quest = con.execute("SELECT uid FROM objects WHERE type='Quest' AND json LIKE '%ArcheryTarget%' ORDER BY uid").fetchone()
+    goal = next((g for g in goals.of_thing(quest["uid"]).values() if g["rel"] == "goal.kill"), None) if quest else None
+    if goal:
+        goal = {k: v for k, v in goal.items() if k != "json_path"}
+    guild._cache.clear()
+    wc = guild.skill_guild("MelvorBase:Woodcutting") or {"ranks": [], "tasks": []}
+    task = next((t for t in wc["tasks"] if any(g.get("conditions") for g in t["goals"])), wc["tasks"][0] if wc["tasks"] else None)
+    guild_example = {"rank": {k: wc["ranks"][1][k] for k in ("rank", "percent", "points_required")} if len(wc["ranks"]) > 1 else None,
+                     "task": {k: task[k] for k in ("uid", "name", "difficulty", "base_points", "goals", "tags")} if task else None}
+    item = con.execute("""SELECT t.uid FROM tags t JOIN objects o ON o.uid=t.uid WHERE t.rel='power_rating'
+                          AND o.type='Item' AND o.in_game=1 ORDER BY t.id""").fetchone()
+    recipe = con.execute("SELECT uid FROM tags WHERE rel='interval' AND qualifier LIKE '%/%' ORDER BY id").fetchone()
+    cols = ("id", "uid", "rel", "target_uid", "value", "value_max", "qualifier")
+    figures = (query.select(server.q, rel=["stat", "power_rating"], where={"uid": item["uid"] if item else -1}, columns=cols)[:2]
+               + query.select(server.q, rel=["experience", "interval"], where={"uid": recipe["uid"] if recipe else -1},
+                              columns=cols))
+    data = query.columnar(server.q)
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf8")
+    import gzip
+    size = (f"In this build it is {len(raw) / 1e6:.1f} MB, {len(gzip.compress(raw, 9)) / 1e3:,.0f} kB gzipped, for "
+            f"{data['count']:,} tags and {len(data['details']['tag_id']):,} details.")
+    head = {"count": data["count"],
+            "strings": {k: [x if len(x) < 30 else x[:28] + "..." for x in v[:3]] + (["..."] if len(v) > 3 else [])
+                        for k, v in data["strings"].items()},
+            "tags": {k: v[:6] + ["..."] for k, v in data["tags"].items()},
+            "details": {k: v[:6] + ["..."] for k, v in data["details"].items()}}
+    compact = lambda d: json.dumps(d, ensure_ascii=False, separators=(", ", ": "))
+    head_text = "{\n" + ",\n".join(f'  "{k}": ' + (compact(v) if not isinstance(v, dict) else "{\n" + ",\n".join(
+        f'    "{c}": {compact(x)}' for c, x in v.items()) + "\n  }") for k, v in head.items()) + "\n}"
     return (INTRO.replace("{detail_keys}", keys).replace("{vocab_facts}", "\n".join(vocab) + "\n\n" + "\n".join(facts))
+            .replace("{no_verb}", no_verb)
             .replace("{displays}", "\n".join(displays)).replace("{groupings}", groupings)
             .replace("{req_example}", shown(reqs.of(node[0])) if node else "")
-            .replace("{group_example}", shown(group) if group else ""))
+            .replace("{group_example}", shown(group) if group else "")
+            .replace("{shown_example}", shown(shown_block) if shown_block else "")
+            .replace("{goal_example}", shown(goal) if goal else "")
+            .replace("{guild_example}", shown(guild_example))
+            .replace("{figure_example}", shown(figures))
+            .replace("{tags_json_size}", size).replace("{tags_json_head}", head_text))
 
 
 def render(con):
