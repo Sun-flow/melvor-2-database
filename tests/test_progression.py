@@ -174,6 +174,31 @@ class UnlockCriteriaTest(unittest.TestCase):
                 self.assertTrue(texts, r["object"]["name"])
                 self.assertEqual(len(texts), len(set(texts)), (e["id"], r["object"]["name"], texts))
 
+    def test_levels_as_data_are_the_things_own_level_rows(self):
+        # criteria_levels holds the thing's own level requirements as data; criteria_other the rest
+        # in words. Every level in the data is a Level row of the thing's own, and every own Level
+        # row is in one form or the other.
+        for e in server.q("SELECT id FROM entities WHERE is_skill=1"):
+            for r in server.api_skill_progression(e["id"])["here"]:
+                uid, name = r["object"]["uid"], r["object"]["name"]
+                rows = server.q(f"""SELECT entity, level FROM requirements WHERE object_uid=? AND type='Level'
+                                    AND field IN {server.GATING_ORDER}""", uid)
+                own = {(x["entity"], x["level"]) for x in rows}
+                data = {(x["entity"], x["level"]) for x in r["criteria_levels"]}
+                self.assertLessEqual(data, own, (e["id"], name))
+                words = " | ".join(server.parts_text(line) for line in r["criteria_other"])
+                for ent, level in own - data:
+                    self.assertIn(f"{server.entity_name(ent)} level {level}", words, (e["id"], name))
+
+    def test_levels_come_as_data_and_an_or_list_stays_in_words(self):
+        r = row("Thieving", "Locked Thug Chest")
+        self.assertEqual(r["criteria_levels"], [{"entity": "MelvorBase:Thieving", "name": "Thieving", "level": 10}])
+        self.assertEqual([server.parts_text(line) for line in r["criteria_other"]],
+                         ["Have Lockpick in the Thieving toolbelt or have Thug Chest Key in the Thieving toolbelt"])
+        both = row("Firemaking", "Blessed Core")
+        self.assertEqual([(x["name"], x["level"]) for x in both["criteria_levels"]], [("Firemaking", 72), ("Smithing", 72)])
+        self.assertEqual(both["criteria_other"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

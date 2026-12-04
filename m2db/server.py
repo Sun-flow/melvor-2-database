@@ -354,11 +354,17 @@ def _only_quest_content(uid):
 
 def unlock_criteria(uid, entity):
     """What it takes to unlock a thing, for the skill (or system) `entity` whose table lists it:
-    {level, lines, quest}. `level` is its highest level requirement in that skill (None if it has
-    none); `lines` the cell's lines as linkable parts; `quest` whether it is shown only during a
-    quest step (its own, or a parent's)."""
+    {level, lines, levels, other_lines, quest}. `level` is its highest level requirement in that
+    skill (None if it has none); `lines` the cell's lines as linkable parts; `quest` whether it is
+    shown only during a quest step (its own, or a parent's).
+    The same conditions also come split in two, for a page that draws levels its own way:
+    `levels`, its own level requirements as data ({entity, name, level}), the skill's own first;
+    and `other_lines`, every other condition, worded as in `lines`. A level stays in the words
+    where a list joins it to something with "or", which taking it out would lose, and where it is
+    a parent's (a "Through ..." line)."""
     o = summary(uid)
     lines, shown, quest = [], set(), False
+    levels, other_lines = [], []
     own_rows = [r for rows in _gating_rows(uid) for r in rows]
     own_level = [r for r in own_rows if r["type"] == "Level" and r["entity"] == entity]
     level = max((r["level"] for r in own_level), default=None)
@@ -370,8 +376,19 @@ def unlock_criteria(uid, entity):
     for rows in lists:
         rows = [r for r in rows if r in own_level] + [r for r in rows if r not in own_level]
         lines.append(_joined(rows))
-        if not any(r["is_or"] for r in rows):
-            shown |= {req_text(r) for r in rows}
+        if any(r["is_or"] for r in rows):
+            other_lines.append(lines[-1])
+            continue
+        shown |= {req_text(r) for r in rows}
+        taken = [r for r in rows if r["type"] == "Level" and r["entity"] and r["level"] is not None]
+        for r in taken:
+            level_req = {"entity": r["entity"], "name": entity_name(r["entity"]), "level": r["level"]}
+            if level_req not in levels:
+                levels.append(level_req)
+        rest = [r for r in rows if r not in taken]
+        if rest:
+            other_lines.append(_joined(rest))
+    own_count = len(lines)
     # 2. A one-time payment to unlock it.
     if o and o["type"] in UNLOCK_PAYMENT_TYPES:
         for c in price_of(uid):
@@ -407,12 +424,18 @@ def unlock_criteria(uid, entity):
         if parts_text(line) not in said:
             said.add(parts_text(line))
             lines.append(line)
+    # The lines after its own conditions (payment, parents, when it is shown) are the same in both forms.
+    other_lines += lines[own_count:]
     lines = [line for line in lines if line] or [[{"t": NO_REQUIREMENT}]]
+    other_lines = [line for line in other_lines if line]
+    if not other_lines and not levels:
+        other_lines = [[{"t": NO_REQUIREMENT}]]
     # A place or group whose every thing is shown only during a quest step is quest content too.
     if not quest and _only_quest_content(uid):
         quest = True
         lines.append([{"t": "Everything in it is quest content"}])
-    return {"level": level, "lines": lines, "quest": quest}
+        other_lines.append([{"t": "Everything in it is quest content"}])
+    return {"level": level, "lines": lines, "levels": levels, "other_lines": other_lines, "quest": quest}
 
 
 def requirements_for(uid, fields=None):
@@ -662,9 +685,12 @@ def api_object(uid):
 
 
 def api_skills(_):
-    return {"entities": q("""SELECT e.id, e.name, e.is_skill,
-                             (SELECT count(*) FROM objects o WHERE o.entity=e.id) AS object_count
-                             FROM entities e ORDER BY e.is_skill DESC, e.name""")}
+    rows = q("""SELECT e.id, e.name, e.is_skill,
+                  (SELECT count(*) FROM objects o WHERE o.entity=e.id) AS object_count
+                  FROM entities e ORDER BY e.is_skill DESC, e.name""")
+    for r in rows:
+        r["level_cap"] = labels.SKILL_LEVEL_CAP if r["is_skill"] else None
+    return {"entities": rows}
 
 
 def api_skill(eid):
@@ -1072,6 +1098,7 @@ def api_skill_progression(eid):
         raw = json.loads(r["json"]) if r["json"] else {}
         crit = unlock_criteria(r["uid"], eid)
         row = {"level": r["level"], "object": summary(r["uid"]), "criteria": crit["lines"],
+               "criteria_levels": crit["levels"], "criteria_other": crit["other_lines"],
                "group": "quest" if crit["quest"] else "level" if r["level"] is not None else "no_level",
                "experience": r["base_experience"], "products": prods, "inputs": inputs_of(r["uid"])}
         if row["experience"] is None and _number(raw.get("BaseExperience")):

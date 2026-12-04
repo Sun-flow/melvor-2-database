@@ -67,6 +67,10 @@ LINK_KINDS = {
         "in": "Items produced elsewhere that this skill spends."},
 }
 
+# The highest level a skill can reach. The game's data does not hold it; the owner confirmed 99
+# for the base game on 4 December 2026. An expansion may raise it: change it here.
+SKILL_LEVEL_CAP = 99
+
 OURS = "the explorer's wording, from the structure of the game's data file"
 
 GLOSSARY = [

@@ -1,0 +1,22 @@
+---
+// A level in a skill as one small block: the skill's picture, a bar and the level, linking to the
+// skill's page. The bar measures the level against the skill's level cap (level_cap in skills.json,
+// from m2db/labels.py), so a level draws the same length on every page.
+import Pic from './Pic.astro';
+import Meter from './Meter.astro';
+import { hrefSkill, skillImage, skillOf } from '../lib/data';
+
+interface Props { entity: string; name: string; level: number }
+const { entity, name, level } = Astro.props;
+const cap = skillOf(entity)?.level_cap ?? null;
+const to = hrefSkill(entity);
+const image = skillImage(entity);
+const label = name + ' level ' + level;
+const Tag = to ? 'a' : 'span';
+---
+<Tag href={to ?? undefined} class="level-pill" title={cap ? label + ' of ' + cap : label}>
+  {image ? <Pic image={image} size={18} class="level-pill-pic" /> : <span class="level-pill-name">{name}</span>}
+  {cap ? <Meter share={level / cap} class="level-pill-bar" /> : null}
+  <span class="level-pill-num" aria-hidden="true">{level}</span>
+  <span class="sr-only">{label}</span>
+</Tag>
