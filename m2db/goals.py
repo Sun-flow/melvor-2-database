@@ -198,6 +198,9 @@ GOAL_DISPLAY = {
     "minor_nodes": _pill("unlock", value={"show": "label", "template": "{value} minor nodes"}),
     "pet_unlocked": _pill("unlock", value=None),
 }
+# Condition kinds whose subject (the condition's qualifier: Enemy, Player, ...) leads their pill, as
+# the verb "<whose> uses".
+CONDITION_SUBJECT_KINDS = ("combat_style", "stance")
 # Kinds a requirement has too are drawn as the requirement is (m2db.tags.DISPLAY).
 SHARED_KINDS = ("level", "technique", "technique_count", "statistic", "species", "equipped", "toolbelt",
                 "combat_style", "stance")
@@ -211,6 +214,10 @@ def display_of(prefix, kind):
     else:
         d = dict(GOAL_DISPLAY.get(kind) or {"shape": "words"})
     d["mode"] = MODES[prefix]
+    if prefix == "goal_condition" and kind in CONDITION_SUBJECT_KINDS:
+        # A condition can be the enemy's: its lead says whose it is ("enemy uses"), from its verb.
+        d["lead"] = {"word_from": "verb"}
+        d["needs"] = ["target", "verb"]
     d.setdefault("lead", None)
     d.setdefault("lead_picture", None)
     d.setdefault("chips", [])
@@ -416,6 +423,8 @@ class Reader:
                "text": condition_text(t, t["qualifier"], target, t["value"], t["value_max"])}
         if det.get("target_ref"):
             out["target_ref"] = det["target_ref"]
+        if out["kind"] in CONDITION_SUBJECT_KINDS:
+            out["verb"] = f"{(t['qualifier'] or 'Character').lower()} uses"
         return out
 
     def goal(self, t, conditions):

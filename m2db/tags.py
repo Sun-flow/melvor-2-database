@@ -138,13 +138,13 @@ DETAIL_KEYS = {
 # --- Drawing a requirement ------------------------------------------------------------------------
 # How a page draws a tag of each requirement kind, in unlock mode, as a pill (docs/display-methods.md).
 # shape: "level" (a level pill: picture, a bar to the cap, the level), "pill" ([ lead : chips ]) or
-#   "words" (the requirement's text; no drawing yet).
+#   "words" (the requirement's text, after the lead where the drawing has one; no drawing yet).
 # lead: {"icon": name} a symbol, {"word": w} an action word, or {"word_from": "verb"} the verb of
 #   the statistic the requirement counts (vocab kind statistic_verb).
 # lead_picture: "entity" the picture of the skill or system the row names; "target" the target's.
 # chips: the things named, in order: "target", or "constellation" (the target node's constellation,
 #   relation `constellation`) then "target".
-# value: how the value is shown. {"show": "times", "above": 1} "× N" after the last chip, left out
+# value: how the value is shown. {"show": "times", "above": 1} "× N" on the target's chip (the last chip where there is no target), left out
 #   at 1 or less; {"show": "label", "template": ...} a plain chip from the requirement's fields
 #   ({step}, {count}, {level}); {"show": "text", "text": ...} a word on the target's chip;
 #   {"show": "bar", "cap": ...} a bar to the cap: {"fact": key} from facts, {"rel": "level_cap",
@@ -189,8 +189,29 @@ DISPLAY = {
 }
 # The mode each prefix draws in: "unlock" and "feature" as DISPLAY says; "shown" (a condition for
 # the thing to be shown at all) leads with the "shown" icon, keeps an action word, drops the kind's
-# icon, and draws a level as its text.
+# icon, and draws a level as its text after the icon.
 DISPLAY_MODES = {"unlocked_by": "unlock", "shown_when": "shown", "feature_needs": "feature"}
+
+# The word a page says for each lead icon, where the icon is drawn (read by screen readers, and
+# the icon's tooltip). "pay" leads a one-time payment to unlock a thing (server.unlock_criteria).
+LEAD_ICONS = {
+    "unlock": "unlock",
+    "quest": "quest",
+    "shop": "buy",
+    "guild": "Mastery Guild",
+    "shown": "shown when",
+    "pay": "pay once",
+}
+# Words a page puts between and around pills: "or" between alternatives, "through" before the
+# parent a condition comes through, "level" between a skill's name and its level for screen
+# readers, "none" for a thing with no requirement.
+DISPLAY_WORDS = {"or": "or", "through": "through", "level": "level", "none": "No requirement"}
+# What a page says about a figure's origin where it shows one (the cap note under a level bar).
+ORIGIN_WORDS = {
+    "game": "from the game's data",
+    "explorer": "the explorer's figure; the game's data does not hold it",
+    "owner": "given by the site's owner; the game's data does not hold it",
+}
 
 
 def display_of(prefix, kind):
@@ -200,13 +221,13 @@ def display_of(prefix, kind):
     d.setdefault("value", None)
     d.setdefault("needs", [])
     d.setdefault("alternatives", "one_pill" if d["shape"] == "pill" else "separate")
-    if d["mode"] == "shown" and d["shape"] != "words":
+    if d["mode"] == "shown":
         lead = d.get("lead") or {}
         d["lead"] = {"icon": "shown", **({"word": lead["word"]} if "word" in lead else {}),
                      **({"word_from": lead["word_from"]} if "word_from" in lead else {})}
         if d["shape"] == "level":
-            d = {"shape": "words", "mode": "shown", "lead_picture": None, "value": None, "needs": [],
-                 "alternatives": "separate"}
+            d = {"shape": "words", "mode": "shown", "lead": {"icon": "shown"}, "lead_picture": None, "value": None,
+                 "needs": [], "alternatives": "separate"}
     d.setdefault("lead", None)
     d.setdefault("chips", [])
     return d

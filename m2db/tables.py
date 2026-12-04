@@ -86,7 +86,11 @@ def cell(kind, page, owner, summary):
                             "uid": slot_type["uid"], "hash": "contains-items"}]]}
     own = [r for r in reqs if r["type"] == "Level" and r["entity"] == owner]
     if kind == "level":
-        return {"v": max(r["level"] for r in own)} if own else None
+        if not own:
+            return None
+        # The figure, and the requirement it comes from (reqs.of), for a page that draws it.
+        top = max(own, key=lambda r: r["level"])
+        return {"v": top["level"], "req": top["req"]}
     if kind == "needs":
         rest = [r for r in reqs if r not in own]
         lines = [([{"t": "or "}] if i and r.get("is_or") else []) + (r.get("parts") or [{"t": r["text"]}])

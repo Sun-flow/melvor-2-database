@@ -111,15 +111,23 @@ is shown only then). Goal relations draw in mode `goal`, `while`, `trigger` or `
 relations in mode `guild` (below). Its keys:
 
 - `shape`: `level` (a level pill: picture, a bar to the cap, the level), `pill`
-  (`[ lead : chips ]`) or `words` (the requirement's text; no drawing yet).
+  (`[ lead : chips ]`) or `words` (the requirement's text, after the lead where there is one; no
+  drawing yet). In mode `shown` every drawing leads with the `shown` icon, words included.
 - `lead`: `{"icon": name}` a symbol (unlock, quest, shop, guild, shown), `{"word": w}` an action
-  word, or `{"word_from": "verb"}` the verb of the statistic the requirement counts.
+  word, or `{"word_from": "verb"}` the requirement's `verb`: the verb of the statistic it counts,
+  or for a goal condition of a combat style or stance whose it is ("enemy uses").
+
+`relations.json` also gives what a page says around the drawings (`tags.LEAD_ICONS`,
+`DISPLAY_WORDS`, `ORIGIN_WORDS`): `icons`, the word said for each lead icon (screen readers hear
+it; `pay` leads a one-time payment); `words`, the words between and around pills ("or",
+"through" before a parent, "level", "No requirement"); and `origins`, what a page says of a
+figure's origin, as the note under a level bar names the cap's source.
 - `lead_picture`: `entity`, the picture of the skill or system the row names, or `target`.
 - `chips`: the things named, in order: `target`, or `constellation` then `target`; for a goal also
   `{"named": Field}`, the thing the goal's `named.<Field>` detail names, drawn where it is set.
 - `extras` (goals): `[{"flag": key, "text": words}]`, a plain chip with the words where the
   goal's flag detail is set (`using_bait`: "with bait").
-- `value`: `{"show": "times", "above": 1}` "× N" after the last chip, left out at 1;
+- `value`: `{"show": "times", "above": 1}` "× N" on the target's chip (the last chip where there is no target), left out at 1;
   `{"show": "label", "template": "Step {step}"}` a plain chip from the requirement's fields;
   `{"show": "text", "text": "completed"}` a word on the target's chip; `{"show": "bar", "cap": ...}`
   a bar to the cap, `{"fact": "skill_level_cap"}` or `{"rel": "level_cap", "of": "target"}`;
@@ -144,11 +152,11 @@ relations in mode `guild` (below). Its keys:
 | `unlocked_by.species` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "unlock", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `unlocked_by.combat_style` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word": "use"}, "lead_picture": null, "mode": "unlock", "needs": ["target"], "shape": "pill", "value": null}` |
 | `unlocked_by.farming_recipe` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "unlock", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `shown_when.level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "shown", "needs": [], "shape": "words", "value": null}` |
+| `shown_when.level` | `{"alternatives": "separate", "chips": [], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": [], "shape": "words", "value": null}` |
 | `shown_when.shop_purchase` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `shown_when.quest_step` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "Step {step}"}}` |
 | `shown_when.quest_complete` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": ["target"], "shape": "pill", "value": {"show": "text", "text": "completed"}}` |
-| `shown_when.demo` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "shown", "needs": [], "shape": "words", "value": null}` |
+| `shown_when.demo` | `{"alternatives": "separate", "chips": [], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": [], "shape": "words", "value": null}` |
 | `feature_needs.level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "entity", "mode": "feature", "needs": ["entity", "level"], "shape": "level", "value": {"cap": {"fact": "skill_level_cap"}, "show": "bar"}}` |
 | `feature_needs.technique_count` | `{"alternatives": "one_pill", "chips": [], "lead": {"word": "techniques"}, "lead_picture": "entity", "mode": "feature", "needs": ["count", "level"], "shape": "pill", "value": {"show": "label", "template": "{count} at level {level}"}}` |
 | `feature_needs.guild_rank` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "feature", "needs": ["target"], "shape": "pill", "value": null}` |
@@ -211,8 +219,8 @@ relations in mode `guild` (below). Its keys:
 | `goal_trigger.toolbelt` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "equip"}, "lead_picture": "entity", "mode": "trigger", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_trigger.same_animal` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "trigger", "needs": [], "shape": "words", "value": null}` |
 | `goal_condition.combat_level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
-| `goal_condition.combat_style` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "use"}, "lead_picture": null, "mode": "condition", "needs": ["target"], "shape": "pill", "value": null}` |
-| `goal_condition.stance` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "use"}, "lead_picture": null, "mode": "condition", "needs": ["target"], "shape": "pill", "value": null}` |
+| `goal_condition.combat_style` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "condition", "needs": ["target", "verb"], "shape": "pill", "value": null}` |
+| `goal_condition.stance` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "condition", "needs": ["target", "verb"], "shape": "pill", "value": null}` |
 | `goal_condition.armour` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
 | `goal_condition.ward` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
 | `goal_condition.slayer_task` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
@@ -236,6 +244,7 @@ page that shows a requirement gets this shape (`req`), here an Astrology node re
   "mode": "unlock",
   "type": "AstrologyMajorNodeUnlocked",
   "field": "Requirements",
+  "json_path": "$.Objects.RecipeCategory[6].Requirements[0]",
   "list_no": 1,
   "is_or": false,
   "entity": "MelvorBase:Astrology",
@@ -269,7 +278,8 @@ page that shows a requirement gets this shape (`req`), here an Astrology node re
 
 `level` is set for a level relation, `value` for a count or quantity, `step` counts from 1 (the
 game's Step counts from 0), `count` is the techniques an AgilityNumTechniquesLevel requirement
-asks for, `level_cap` the cap its bar runs to. `text` is the requirement in words. A quest step
+asks for, `level_cap` the cap its bar runs to. `text` is the requirement in words, `json_path` the
+place in the game's data it is read from (Data view shows it beside each pill). A quest step
 requirement also gives `quest_task` (the game's Task field, as written) and, for
 QuestTaskGoalActive, `goal_id`.
 
@@ -320,8 +330,10 @@ how far the data settles it:
 `server.unlock_criteria` gives the display requirements as one block per run (`kind` `shown` or
 `shown_after`, after its first member), with every member but those with `same_as`, and the
 run's `or_group`. A run whose every member is a quest step the thing's own conditions already
-name is left out, and so is a run worded as an earlier block. Icy Doorway's three display rows
-(the same quest step, Task 2, 4 and 6) are one requirement with `rows: 3`:
+name is left out, and so is a run worded as an earlier block. Every block also carries `text`, its
+line in words, which a page shows for a block it draws no pill for (`none`, `quest_content`).
+Icy Doorway's three display rows (the same quest step, Task 2, 4 and 6) are one requirement with
+`rows: 3`:
 
 ```json
 {
@@ -359,7 +371,8 @@ name is left out, and so is a run worded as an earlier block. Icy Doorway's thre
         "same_as": 39586
       }
     ]
-  }
+  },
+  "text": "Shown during Cold Plunge, step 1: \"Melting alone won't do it. We'll need to hack away at the ice, too.\""
 }
 ```
 

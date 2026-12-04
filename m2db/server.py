@@ -321,7 +321,11 @@ def unlock_criteria(uid, entity):
     if not quest and _only_quest_content(uid):
         quest = True
         blocks.append({"kind": "quest_content"})
-    return {"level": level, "blocks": blocks, "lines": [criteria_words(b) for b in blocks], "quest": quest}
+    lines = [criteria_words(b) for b in blocks]
+    # Each block's line in words too, for a block a page draws as words (none, quest_content).
+    for b, line in zip(blocks, lines):
+        b["text"] = parts_text(line)
+    return {"level": level, "blocks": blocks, "lines": lines, "quest": quest}
 
 def requirements_for(uid, fields=None):
     rows = q("SELECT * FROM requirements WHERE object_uid=? ORDER BY id", uid)
@@ -591,7 +595,18 @@ def api_skill(eid):
     e["config_keys"] = json.loads(e["config_keys"])
     out = {"entity": e, "source_file": q1("SELECT * FROM source_files WHERE id=?", e["source_file_id"])}
     navs = q(f"SELECT {SUMMARY} FROM objects o WHERE o.about_entity=? ORDER BY o.type DESC", eid)
-    out["unlock"] = [{"option": n, "requirements": reqs.slim_lines(requirements_for(n["uid"]))} for n in navs]
+    out["unlock"] = []
+    said = {}
+    for n in navs:
+        option = {"option": n, "requirements": reqs.slim_lines(requirements_for(n["uid"]))}
+        # An option whose unlocking requirements read as an earlier option's (a skill's menu option
+        # and its Legacy one) names that option's uid, so a page can show the requirements once.
+        words = tuple(r["text"] for r in option["requirements"] if r["field"] in GATING_FIELDS)
+        if words in said:
+            option["same_as"] = said[words]
+        else:
+            said[words] = n["uid"]
+        out["unlock"].append(option)
     out["members"] = q("""SELECT m.list_key, o.type, count(*) AS n FROM entity_members m
                           JOIN objects o ON o.uid=m.object_uid WHERE m.entity=? GROUP BY 1,2 ORDER BY n DESC""", eid)
     out["owned_types"] = q("SELECT type, count(*) AS n FROM objects WHERE entity=? GROUP BY 1 ORDER BY n DESC", eid)

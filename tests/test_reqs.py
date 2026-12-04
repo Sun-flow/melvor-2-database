@@ -214,5 +214,54 @@ class OrGroupTest(unittest.TestCase):
                 self.assertEqual(x["group_key"], f"t{t['id']}")
 
 
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class DrawingDataTest(unittest.TestCase):
+    """What the site draws a requirement from, so it holds no wording or rule of its own."""
+
+    @classmethod
+    def setUpClass(cls):
+        server.DB_PATH = DB.replace(os.sep, "/")
+
+    def test_every_lead_icon_and_word_is_in_the_catalogue(self):
+        cat = reqs.catalogue()
+        icons = {i["key"] for i in cat["icons"]}
+        for r in cat["relations"]:
+            lead = (r["display"] or {}).get("lead") or {}
+            if "icon" in lead:
+                self.assertIn(lead["icon"], icons, r["rel"])
+        self.assertIn("pay", icons)
+        self.assertEqual(set(cat["words"]), {"or", "through", "level", "none"})
+        self.assertEqual(set(cat["origins"]), {r["origin"] for r in cat["facts"]} | {"game", "explorer"})
+
+    def test_shown_mode_always_leads_with_its_icon(self):
+        for r in server.q("SELECT rel, display FROM relations WHERE rel LIKE 'shown_when.%'"):
+            self.assertEqual(json.loads(r["display"])["lead"]["icon"], "shown", r["rel"])
+
+    def test_every_requirement_names_where_it_is_read_from(self):
+        for r in server.q("SELECT id, json_path FROM requirements ORDER BY id LIMIT 500"):
+            self.assertEqual(reqs.of(r["id"])["json_path"], r["json_path"], r["id"])
+
+    def test_a_condition_of_the_enemy_says_so_in_its_lead(self):
+        rel = server.q1("SELECT display FROM relations WHERE rel='goal_condition.combat_style'")
+        self.assertEqual(json.loads(rel["display"])["lead"], {"word_from": "verb"})
+        task = server.q1("SELECT uid FROM objects WHERE type='MasteryGuildTask' AND id='Attack_Task9'") or             server.q1("SELECT t.uid FROM tags t WHERE t.rel='goal_condition.combat_style' AND t.qualifier='Enemy'")
+        conds = [c for g in goals.Reader(task["uid"]).all() for c in g.get("conditions", [])
+                 if c["rel"] == "goal_condition.combat_style"]
+        self.assertTrue(conds)
+        for c in conds:
+            self.assertEqual(c["verb"], c["whose"].lower() + " uses")
+
+    def test_a_skill_unlock_option_worded_as_an_earlier_one_names_it(self):
+        out = server.api_skill("MelvorBase:Agility")
+        self.assertEqual(len(out["unlock"]), 2)
+        self.assertNotIn("same_as", out["unlock"][0])
+        self.assertEqual(out["unlock"][1]["same_as"], out["unlock"][0]["option"]["uid"])
+
+    def test_every_criteria_block_has_its_words(self):
+        o = server.q1("SELECT uid, entity FROM objects WHERE name='Icy Doorway'")
+        crit = server.unlock_criteria(o["uid"], o["entity"])
+        self.assertEqual([b["text"] for b in crit["blocks"]], [server.parts_text(l) for l in crit["lines"]])
+
+
 if __name__ == "__main__":
     unittest.main()

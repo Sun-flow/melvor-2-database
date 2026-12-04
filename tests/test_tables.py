@@ -26,6 +26,13 @@ class SkillTablesTest(unittest.TestCase):
         cls.tables = tables.build(server.q, server.api_object, server.summary, server.entity_name)
         cls.prayers = next(t for t in cls.tables if t["key"] == "prayers")
 
+    def test_a_level_cell_carries_its_requirement(self):
+        """A level column's cell gives the requirement its figure comes from, for the page to draw."""
+        cells = [r["cells"]["level"] for t in self.tables for r in t["rows"] if "level" in r["cells"]]
+        self.assertTrue(cells)
+        for c in cells:
+            self.assertEqual((c["req"]["kind"], c["req"]["level"]), ("level", c["v"]))
+
     def test_every_table_has_a_list_page_and_a_skill(self):
         for t in tables.TABLES:
             self.assertIn(t["type"], overviews.TYPE_LISTS)

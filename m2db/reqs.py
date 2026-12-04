@@ -5,7 +5,7 @@ feature_needs.*, src_table "requirements", src_id the row's id). This module rea
 from that tag, its tag_details, its relation's row in relations, the vocab and facts tables and the
 tags of the things it names (constellation, level_cap), and gives it as data:
 
-    {"tag_id", "rel", "kind", "mode", "type", "field", "list_no", "is_or",
+    {"tag_id", "rel", "kind", "mode", "type", "field", "json_path", "list_no", "is_or",
      "entity", "entity_name", "level", "value", "target", "text",
      and where they apply: "statistic", "verb", "step", "count", "constellation", "level_cap"}
 
@@ -120,7 +120,7 @@ class Catalogue:
             r["display"] = json.loads(r["display"]) if r["display"] else None
             self.rels[r["rel"]] = r
         self.tags = {t["id"]: t for t in q("""SELECT id, uid, rel, target_uid, target_entity, value, qualifier,
-                                                     list_no, is_or, src_id FROM tags
+                                                     list_no, is_or, src_id, json_path FROM tags
                                               WHERE src_table='requirements' ORDER BY id""")}
         self.by_src = {t["src_id"]: t for t in self.tags.values()}
         self.details = {}
@@ -197,7 +197,8 @@ class Catalogue:
         f = self.fact(tag)
         prefix, kind = tag["rel"].split(".", 1)
         out = {"tag_id": tag_id, "rel": tag["rel"], "kind": kind, "mode": MODES[prefix], "type": f["type"],
-               "field": tag["qualifier"], "list_no": tag["list_no"], "is_or": bool(tag["is_or"]),
+               "field": tag["qualifier"], "json_path": tag["json_path"], "list_no": tag["list_no"],
+               "is_or": bool(tag["is_or"]),
                "entity": f["entity"], "entity_name": self.entity_name(f["entity"]), "level": f["level"],
                "value": f["value"], "target": f["target"],
                "text": _srv().parts_text(self.words_of_tag(tag_id))}
@@ -433,7 +434,11 @@ def catalogue():
     rels = srv.q("SELECT * FROM relations ORDER BY rowid")
     for r in rels:
         r["display"] = json.loads(r["display"]) if r["display"] else None
+    from . import tags
     return {"relations": rels,
+            "icons": [{"key": k, "word": w} for k, w in tags.LEAD_ICONS.items()],
+            "words": tags.DISPLAY_WORDS,
+            "origins": tags.ORIGIN_WORDS,
             "vocab": srv.q("SELECT * FROM vocab ORDER BY kind, key"),
             "statistics_without_verb": [{"key": k, "basis": v} for k, v in sorted(_no_verb().items())],
             "facts": srv.q("SELECT * FROM facts ORDER BY key, subject"),
