@@ -395,6 +395,8 @@
   .req-text { padding: 0 0.2rem; font-size: 0.8125rem; color: var(--body); overflow-wrap: break-word; }
   .req-chip { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; max-width: 100%; padding: 0.1rem 0.4rem; border-radius: 3px;
     background: var(--surface); border: 1px solid var(--divider); color: var(--heading); font-size: 0.8125rem; overflow-wrap: break-word; }
+  /* The name may shrink and wrap inside the chip, so the figure after it stays inside too. */
+  .req-chip > span:not(.req-chip-figure) { min-width: 0; }
   a.req-chip:hover { border-color: var(--bar); text-decoration: none; color: var(--heading); }
   .req-chip-pic { width: 1.125rem; height: 1.125rem; }
   .req-chip-figure { flex: none; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
