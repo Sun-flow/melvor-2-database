@@ -32,6 +32,8 @@ const shape: Shape =
   : r.type === 'EquipmentItemEquipped' && r.target ? { word: 'equip', chips: [{ thing: r.target, figure: times(r.value) }] }
   : r.type === 'ToolbeltItemEquipped' && r.target ? { word: 'equip', skill: r.entity, chips: [{ thing: r.target, figure: times(r.value) }] }
   : STATS.has(r.type) && r.target && r.statistic_verb && r.value != null ? { word: r.statistic_verb, chips: [{ thing: r.target, figure: times(r.value) }] }
+  : (r.type === 'CharacterUsingStance' || r.type === 'CharacterUsingCombatStyle') && r.target ? { word: 'use', chips: [{ thing: r.target }] }
+  : r.type === 'AgilityNumTechniquesLevel' && r.count != null && r.level != null ? { word: 'techniques', skill: r.entity, chips: [], label: num(r.count) + ' at level ' + num(r.level) }
   : null;
 const isLevel = (r.type === 'Level' && r.entity && r.level != null) || (r.type === 'AgilityTechniqueLevel' && r.target && r.level != null);
 const skillPic = shape?.skill ? skillImage(shape.skill) : null;

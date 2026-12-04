@@ -16,6 +16,7 @@ import Rich from './Rich.astro';
 import GroupTable from './GroupTable.astro';
 import LevelPill from './LevelPill.astro';
 import ReqList from './ReqList.astro';
+import ReqBlocks from './ReqBlocks.astro';
 import { readJson, skillOf, typeLabel } from '../lib/data';
 import { num } from '../lib/format';
 import { overhaul } from '../lib/design';
@@ -131,7 +132,8 @@ const textOf = (l: any, r: any) => [r.name, l.showKind ? typeLabel(r.type) : '',
               ) : null}
               {l.showReq ? (
                 <td data-label={l.requires_label || 'Requirements'} class:list={[!r.requires.length && 'blank']}>
-                  {r.requires.length && overhaul && r.requires.every((x: any) => x.req) ? (
+                  {overhaul && r.criteria_blocks ? <ReqBlocks blocks={r.criteria_blocks} />
+                  : r.requires.length && overhaul && r.requires.every((x: any) => x.req) ? (
                     <div class="req-stack">
                       <ReqList reqs={r.requires.map((x: any) => x.req)} />
                       {r.requires_more ? <p class="t-label">and {num(r.requires_more)} more</p> : null}

@@ -30,6 +30,10 @@ const d: any = readJson(path + '.json');
 const e = d.entity;
 const GATING = ['Requirements', 'UnlockRequirements', 'AccessRequirements'];
 const unlock = (d.unlock || []).map((u: any) => ({ option: u.option, reqs: u.requirements.filter((r: any) => GATING.includes(r.field)) }));
+// The overhaul build shows an unlock option once: an option whose requirements match an earlier
+// one's field by field (the skill's own menu option and its Legacy one, usually) is left out.
+const optionKey = (u: any) => JSON.stringify(u.reqs.map((r: any) => [r.req.type, r.req.entity, r.req.level, r.req.target?.uid ?? null, r.req.value, r.req.is_or]));
+const unlockShown = overhaul ? unlock.filter((u: any, i: number) => unlock.findIndex((v: any) => optionKey(v) === optionKey(u)) === i) : unlock;
 const here: any[] = d.progression?.here || [];
 const elsewhere: any[] = d.progression?.elsewhere || [];
 // A table marked as a section of its own (the Quests system's quests) is not a skill unlock.
@@ -85,10 +89,10 @@ const toc = [
   {unlock.length ? (
     <Section id="unlock" title="Unlock">
       <ul class="plain">
-        {unlock.map((u: any) => (
+        {unlockShown.map((u: any) => (
           <li class="py-1">
             <Obj of={u.option} kind />:{' '}
-            {!u.reqs.length ? <span class="text-muted">no requirement in the game's data</span>
+            {!u.reqs.length ? (overhaul ? <Fragment><span class="t-label" aria-hidden="true">—</span><span class="sr-only">no requirement in the game's data</span></Fragment> : <span class="text-muted">no requirement in the game's data</span>)
               : overhaul ? <ReqList reqs={u.reqs.map((r: any) => r.req)} />
               : u.reqs.map((r: any, i: number) => <Fragment>{i ? (r.is_or ? ' or ' : ', ') : ''}<Rich parts={r.parts} text={r.text} /></Fragment>)}
           </li>

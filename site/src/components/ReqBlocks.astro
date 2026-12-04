@@ -9,14 +9,17 @@ import { num } from '../lib/format';
 
 interface Props { blocks: any[] }
 const { blocks } = Astro.props;
+// Display conditions come one per block; their "or" joins them to each other, so the first shows none.
+const firstShown = blocks.findIndex((b) => b.kind === 'shown' || b.kind === 'shown_after');
+const shownReqs = (b: any, i: number) => (i === firstShown ? b.reqs.map((r: any) => ({ ...r, is_or: false })) : b.reqs);
 const amount = (c: any) => num(c.qty_min) + (c.qty_max != null && c.qty_max !== c.qty_min ? ' to ' + num(c.qty_max) : '');
 ---
 <ul class="plain criteria">
-  {blocks.map((b) => (
+  {blocks.map((b, i) => (
     <li>
       {b.kind === 'own' ? <ReqList reqs={b.reqs} />
         : b.kind === 'via' ? <ReqList reqs={b.reqs} via={b.via} />
-        : b.kind === 'shown' || b.kind === 'shown_after' ? <ReqList reqs={b.reqs} mode="shown" />
+        : b.kind === 'shown' || b.kind === 'shown_after' ? <ReqList reqs={shownReqs(b, i)} mode="shown" />
         : b.kind === 'pay' ? (
           <span class="req-pill">
             <span class="req-lead" aria-hidden="true"><ReqIcon name="pay" /></span>

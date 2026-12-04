@@ -1,14 +1,19 @@
 ---
 // Requirements (req_data) as pills in one group: "and" between them is left unsaid, "or" is shown
-// between the two it joins. Used wherever a page lists requirements, and inside ReqBlocks.
+// between the two it joins, and before the first when its partner is not in this group (a table
+// that shows only some of a thing's conditions). A requirement the same as an earlier one, field
+// by field, is shown once. Used wherever a page lists requirements, and inside ReqBlocks.
 import Req from './Req.astro';
 
 interface Thing { uid: number | null; name: string }
 interface Props { reqs: any[]; via?: Thing | null; mode?: 'unlock' | 'shown' }
-const { reqs, via, mode } = Astro.props;
+const { reqs: all, via, mode } = Astro.props;
+const keyOf = (r: any) => JSON.stringify([r.type, r.entity, r.level, r.target?.uid ?? null, r.value, r.step ?? null, r.count ?? null]);
+const seen = new Set<string>();
+const reqs = all.filter((r) => { const k = keyOf(r); if (seen.has(k)) return false; seen.add(k); return true; });
 ---
 {reqs.length ? (
   <span class="req-list">
-    {reqs.map((r, i) => <Fragment>{i && r.is_or ? <span class="req-or">or</span> : null}<Req req={r} via={via} mode={mode} /></Fragment>)}
+    {reqs.map((r) => <Fragment>{r.is_or ? <span class="req-or">or</span> : null}<Req req={r} via={via} mode={mode} /></Fragment>)}
   </span>
 ) : null}
