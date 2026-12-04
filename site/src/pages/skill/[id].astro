@@ -177,12 +177,12 @@ const toc = [
       <div data-tools="20">
         <table class="dt">
           <caption class="sr-only">Things outside {e.name} that need a {e.name} level</caption>
-          <thead><tr><th scope="col">Unlocks</th><th scope="col" class="num">Level</th><th scope="col">Part of</th></tr></thead>
+          <thead><tr><th scope="col">Unlocks</th><th scope="col" class:list={[!overhaul && 'num']}>Level</th><th scope="col">Part of</th></tr></thead>
           <tbody>
             {elsewhere.map((r) => (
               <tr data-text={r.object.name.toLowerCase()}>
                 <td class="lead" data-label="Unlocks"><Obj of={r.object} kind icon /></td>
-                <td data-label="Level" class="md:text-right md:tabular-nums">{overhaul ? <LevelPill entity={e.id} name={e.name} level={r.level} cap={ownCap} /> : num(r.level)}</td>
+                <td data-label="Level" class:list={[!overhaul && 'md:text-right md:tabular-nums']}>{overhaul ? <LevelPill entity={e.id} name={e.name} level={r.level} cap={ownCap} /> : num(r.level)}</td>
                 <td data-label="Part of" class:list={[!r.belongs && 'blank']}>{r.belongs ? <Skill id={r.belongs} name={r.belongs_name} /> : null}</td>
               </tr>
             ))}

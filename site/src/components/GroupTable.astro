@@ -7,6 +7,7 @@ import Rich from './Rich.astro';
 import Meter from './Meter.astro';
 import LevelPill from './LevelPill.astro';
 import ReqBlocks from './ReqBlocks.astro';
+import ReqList from './ReqList.astro';
 import { skillOf } from '../lib/data';
 import { num } from '../lib/format';
 import { overhaul } from '../lib/design';
@@ -68,6 +69,7 @@ const text = (r: any) => [r.thing.name, ...Object.values(r.cells).flatMap((c: an
                   : cell.v != null ? num(cell.v)
                   : cell.amounts ? cell.amounts.map((a: any, i: number) => <Fragment>{i ? ', ' : ''}{num(a.quantity)} ×{' '}<Obj of={a.thing} /></Fragment>)
                   : cell.blocks && overhaul ? <ReqBlocks blocks={cell.blocks} />
+                  : cell.reqs && overhaul ? <span class="req-stack"><ReqList reqs={cell.reqs} /></span>
                   : cell.lines ? <ul class="plain">{cell.lines.map((line: any[]) => <li><Rich parts={line} /></li>)}</ul>
                   : cell.thing ? <Obj of={cell.thing} />
                   : cell.text}
