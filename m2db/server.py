@@ -483,7 +483,7 @@ def api_object(uid):
                     if not (f["key"] in ZERO_IS_NONE and o["json"].get(f["key"]) == 0)]
     out["derived"] = derived.detail(q, o)
     if o["type"] == "Quest":
-        out["quest"] = details.quest_detail(q, o["json"])
+        out["quest"] = details.quest_detail(q, o["json"], uid, o["json_path"])
     if o["type"] == "Item":
         out["combat"] = combat.item_combat(q, q1, o)
     elif o["type"] == "Enemy":

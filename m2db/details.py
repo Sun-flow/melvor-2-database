@@ -410,17 +410,28 @@ def dialogue(q, lines):
     return out
 
 
-def quest_detail(q, raw):
-    """A quest's steps, each with what to do, what to hand over and the dialogue."""
+def quest_detail(q, raw, uid=None, path=None):
+    """A quest's steps, each with what to do, what to hand over and the dialogue. Given the quest's
+    uid and json_path, each goal line also carries the goal as data (goals.of_thing: its tag)."""
     if not isinstance(raw, dict):
         return None
+    from . import goals
+    tagged = goals.of_thing(uid) if uid is not None else {}
+
+    def line(g, at):
+        out = goal_line(q, g)
+        if at in tagged:
+            out["goal"] = {k: v for k, v in tagged[at].items() if k != "json_path"}
+        return out
     steps = []
     for i, s in enumerate(raw.get("Steps") or [], 1):
         tasks = []
-        for t in s.get("TasksInOrder") or []:
+        for j, t in enumerate(s.get("TasksInOrder") or []):
+            at = f"{path}.Steps[{i - 1}].TasksInOrder[{j}]"
             tasks.append({
-                "goals": [goal_line(q, g) for g in t.get("Goals") or [] if isinstance(g, dict)],
-                "conditions": [goal_line(q, g) for g in t.get("ConditionGoals") or [] if isinstance(g, dict)],
+                "goals": [line(g, f"{at}.Goals[{k}]") for k, g in enumerate(t.get("Goals") or []) if isinstance(g, dict)],
+                "conditions": [line(g, f"{at}.ConditionGoals[{k}]") for k, g in enumerate(t.get("ConditionGoals") or [])
+                               if isinstance(g, dict)],
                 "hand_over": costs(q, t.get("Costs")),
             })
         steps.append({"n": i, "description": s.get("Description"), "completed": s.get("CompletedDescription"),
