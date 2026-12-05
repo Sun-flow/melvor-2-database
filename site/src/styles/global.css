@@ -64,7 +64,7 @@
   --focus: #2f52d6;        /* 5.9 / 6.4 / 5.5 : 1 */
   --bar: #4a6cf0;          /* 3.7 : 1 against its track, 4.5 : 1 on a row */
   --track: #e9e9e7;
-  --warn: #8a5f0a;         /* 5.2 / 5.6 / 4.9 : 1 */
+  --warn: #805808;         /* 5.9 / 6.3 / 5.5 : 1; 4.9 : 1 on its own tint over a raised row */
   --warn-bg: rgba(190, 140, 30, 0.12);
   --bad: #a8402c;          /* 5.7 / 6.1 / 5.3 : 1 */
   --bad-bg: rgba(190, 80, 60, 0.09);
