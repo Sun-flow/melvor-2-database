@@ -267,7 +267,9 @@ GOAL_DISPLAY = {
     "gain_item_value": _pill("gain", chips=(_any("items"), {"named": "Currency", "word": _word("worth"), "count": True}),
                              value={"show": "amount"}, lead_picture="entity", needs=("value", "named")),
     "complete_step": _pill("complete", chips=("target", _text("steps", count=True)), lead_picture="entity", needs=()),
-    "skip_step": _pill("skip", chips=("target", _text("steps", count=True)), lead_picture="entity", needs=()),
+    # The owner's word is "skip step", so the chips do not say "steps" again: [ skip step : × 250 ].
+    "skip_step": _pill("skip", chips=("target", {"template": "× {value}"}), value=None, lead_picture="entity",
+                       needs=("value",)),
     "trap_in": _pill("trap", chips=(_text("animals", count=True), {"of": "target", "word": _word("in")})),
     "early_break": _pill("break early", chips=(_any("rocks"),), lead_picture="entity", needs=()),
     "instant_cut": _pill("cut instantly", chips=(_any("trees"),), lead_picture="entity", needs=()),

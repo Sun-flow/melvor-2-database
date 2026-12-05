@@ -76,9 +76,10 @@ class RequirementReaderTest(unittest.TestCase):
             self.assertEqual(d["mode"], reqs.MODES[r["rel"].split(".")[0]], r["rel"])
             self.assertIn(d["shape"], ("level", "pill", "words"), r["rel"])
             if d["shape"] == "pill":
-                self.assertTrue(d["lead"], r["rel"])
+                self.assertTrue(d["lead"] or d["lead_picture"], r["rel"])
             for chip in d["chips"]:
-                self.assertTrue(chip in ("target", "constellation") or chip == {"of": "target", "or_from": "noun"},
+                self.assertTrue(chip in ("target", "constellation") or chip == {"of": "target", "or_from": "noun"}
+                                or set(chip) == {"template"},
                                 r["rel"])
         others = server.q("SELECT rel FROM relations WHERE family NOT IN ('requirement', 'goal', 'guild') AND display IS NOT NULL")
         self.assertEqual(others, [])

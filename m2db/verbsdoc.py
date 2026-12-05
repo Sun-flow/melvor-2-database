@@ -19,61 +19,63 @@ import sqlite3
 PATH = os.path.join("docs", "verbs-to-review.md")
 LINE = re.compile(r"^- \[(?P<tick>[ xX])\] `(?P<key>[^`]+)` → \*\*(?P<word>[^*]*)\*\*(?P<rest>.*)$")
 
-# Words judged unsure: these come first, under "Unsure".
+# Words judged unsure: these come first, under "Unsure". The rest are settled; the owner ticked
+# most of them on 4 December 2026 (ACCEPTED below gives those ticks to a file that lacks them).
 UNSURE = {
-    "statistic_verb:MelvorBase:WoodcuttingItemGained": "also counts Bird Nest and other items that are not logs",
-    "statistic_verb:MelvorBase:CombatItemGained": "",
-    "statistic_verb:MelvorBase:RanchingItemGained": "",
-    "statistic_verb:MelvorBase:AgilityItemGained": "",
-    "statistic_verb:MelvorBase:FiremakingItemGained": "",
-    "statistic_verb:MelvorBase:RanchingAnimalTimeSpentAliveStatistic": "",
-    "statistic_verb:MelvorBase:EnemyTasksCompleted": "",
-    "statistic_verb:MelvorBase:SlayerMasterTasksCompleted": "",
-    "statistic_verb:MelvorBase:CombatDungeonCompleted": "",
-    "statistic_verb:MelvorBase:AgilityCourseCompleted": "",
-    "statistic_verb:MelvorBase:BankCurrencyFromSale": "",
-    "statistic_verb:MelvorBase:ThievingItemGained": "new with the 4 December game build",
-    "statistic_verb:MelvorBase:FiremakingItemSpent": "the logs and cores burned, spent rather than gained",
-    "statistic_verb:MelvorBase:AstrologyTotalMajorNodesUnlocked": "a total across every constellation",
-    "statistic_verb:MelvorBase:AstrologyTotalMinorNodesUnlocked": "a total across every constellation",
-    "display_word:enemy_uses": "screen-reader words and tooltip of the enemy's style picture in a kill goal "
-                               "([ kill : 100 (Ranged) monsters ]); shown as words in other goals",
-    "display_word:levels": "the owner's \"levels 1–9\"; an open range keeps \"level 100+\"",
-    "display_word:with": "also before the goal's own PlayerCombatStyle and PlayerStance chips",
-    "lead_word:use": "a combat style or stance in use, where the data does not say whose",
-    "lead_word:techniques": "",
-    "lead_word:gain": "items gained by any means in a skill; also the value of the items gained, in a currency, where "
-                      "the game's own goal text (Melvor2.exe catalog, ActiveGainItemValueGoal) says \"Create N Gold "
-                      "Pieces worth of products\"",
-    "lead_word:kill": "the game's own goal text (Melvor2.exe catalog, ActiveKillEnemyGoal) says \"Slay N Enemies\"",
-    # Goals drawn as pills on 4 December 2026: the words are the explorer's, over each goal type's name.
-    "lead_word:deal": "damage dealt in combat, by an effect, and to trees in Woodcutting; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveDamageEnemyGoal) says \"Deal N damage\"",
-    "lead_word:evade": "the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveEvadeAttacksGoal) says \"Evade N attacks from Enemies\"",
-    "lead_word:hit": "hits of at least a damage; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveSingleHitDamageGoal) says \"Deal at least D damage in a single hit N times\"",
-    "lead_word:heal": "healing by auto eat; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveHealFromAutoEatGoal) says \"Heal for N Hitpoints from Auto Eat\"",
-    "lead_word:steal": "hitpoints stolen in combat; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveStealHitpointsGoal) says \"Lifesteal N Hitpoints from Enemies\"",
-    "lead_word:spend": "Prayer Points spent; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveSpendPrayerCurrencyGoal) says \"Spend N Prayer Points while fighting\"",
-    "lead_word:skip": "recipe steps skipped",
-    "lead_word:break early": "rocks that break early in Mining; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveEarlyBreakGoal) says \"Break any Rock early (or in 1 hit) N times\"",
-    "lead_word:cut instantly": "instant cuts in Woodcutting; the data does not say whether a cut fells the tree",
-    "lead_word:have": "a Ranching trigger: animals of one kind",
-    "lead_word:create": "Agility shortcuts created",
-    "lead_word:find": "rare species and collectables found in Hunting",
-    "display_word:attacks": "",
-    "display_word:rocks": "",
-    "display_word:trees": "",
-    "display_word:steps": "",
-    "display_word:shortcuts": "",
-    "display_word:rare_species": "",
-    "display_word:collectables": "",
-    "display_word:by": "",
-    "display_word:in": "",
-    "display_word:worth": "",
-    "chip_word:at base cost": "from the goal's UseBaseCost field",
-    "chip_word:in one enclosure": "from the goal's SameEnclosure field",
-    "display_word:on_slayer_task": "",
-    "display_word:prayer_cost": "from the condition's MinBaseTotalCost field",
+    "display_word:enemy_uses":
+        "screen-reader words and tooltip of the enemy's style picture in a kill goal ([ kill : 100 (Ranged) monsters ]); shown as words in other goals",
+    "display_word:levels":
+        "the owner's \"levels 1–9\"; an open range keeps \"level 100+\"",
+    "lead_word:kill":
+        "the game's own goal text (Melvor2.exe catalog, ActiveKillEnemyGoal) says \"Slay N Enemies\"",
 }
+# The words the owner accepted or changed on 4 December 2026: ticked in the file.
+ACCEPTED = [
+    "statistic_verb:MelvorBase:FiremakingItemSpent",
+    "statistic_verb:MelvorBase:CombatDungeonCompleted",
+    "statistic_verb:MelvorBase:RanchingItemGained",
+    "statistic_verb:MelvorBase:AgilityCourseCompleted",
+    "statistic_verb:MelvorBase:WoodcuttingItemGained",
+    "statistic_verb:MelvorBase:AgilityItemGained",
+    "statistic_verb:MelvorBase:RanchingAnimalTimeSpentAliveStatistic",
+    "statistic_verb:MelvorBase:CombatItemGained",
+    "statistic_verb:MelvorBase:BankCurrencyFromSale",
+    "statistic_verb:MelvorBase:ThievingItemGained",
+    "statistic_verb:MelvorBase:SlayerMasterTasksCompleted",
+    "statistic_verb:MelvorBase:AstrologyTotalMajorNodesUnlocked",
+    "statistic_verb:MelvorBase:AstrologyTotalMinorNodesUnlocked",
+    "statistic_verb:MelvorBase:FiremakingItemGained",
+    "lead_word:break early",
+    "lead_word:create",
+    "lead_word:cut instantly",
+    "lead_word:deal",
+    "lead_word:evade",
+    "lead_word:gain",
+    "lead_word:have",
+    "lead_word:heal",
+    "lead_word:hit",
+    "lead_word:spend",
+    "lead_word:use",
+    "lead_word:skip",
+    "lead_word:steal",
+    "lead_word:find",
+    "chip_word:at base cost",
+    "chip_word:in one enclosure",
+    "display_word:with",
+    "display_word:attacks",
+    "display_word:rocks",
+    "display_word:trees",
+    "display_word:steps",
+    "display_word:shortcuts",
+    "display_word:rare_species",
+    "display_word:collectables",
+    "display_word:by",
+    "display_word:in",
+    "display_word:worth",
+    "display_word:on_slayer_task",
+    "display_word:prayer_cost",
+    "statistic_verb:MelvorBase:EnemyTasksCompleted",
+]
 
 
 def _db(path):
@@ -284,10 +286,16 @@ on, and how many tags use it.
 
 def write(con, path=PATH):
     """Write the file, keeping each line's tick and the owner's word where the file has them."""
+    from . import tags
     old = read(path)
     unsure, settled = [], []
     for key, word, what, ex, n in entries(con):
-        tick, mine = old.get(key, (False, word))
+        kind, k = key.split(":", 1)
+        now = (tags.EDITS.get(kind) or {}).get(k, word)   # the owner's word where they changed it
+        tick, mine = old.get(key, (False, now))
+        if k in (tags.EDITS.get(kind) or {}):   # the owner's change, applied: the line shows it
+            mine = now
+        tick = tick or key in ACCEPTED
         note = UNSURE.get(key)
         bits = [what + (f" ({note})" if note else "")]
         if ex:
@@ -311,7 +319,7 @@ def apply(path=PATH, edits_path=None):
     out = {}
     for key, (_, word) in read(path).items():
         kind, k = key.split(":", 1)
-        current = base[kind].get(k) if kind in base else k
+        current = base[kind].get(k) if kind in base else (tags.EDITS.get(kind) or {}).get(k, k)
         if word and word != current:
             out.setdefault(kind, {})[k] = word
     merged = {kind: dict(tags.EDITS.get(kind) or {}, **words) for kind, words in out.items()}

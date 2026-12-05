@@ -64,7 +64,7 @@ class GoalTagsTest(unittest.TestCase):
             if d["shape"] == "pill":
                 # A range condition has no lead: its word is the range's ("level 1–9"); nor has a
                 # condition drawn as one plain chip ("on a Slayer task").
-                self.assertTrue(d["lead"] or (d["value"] or {}).get("show") == "range"
+                self.assertTrue(d["lead"] or d["lead_picture"] or (d["value"] or {}).get("show") == "range"
                                 or (d["mode"] == "condition" and d["chips"] and "text" in d["chips"][0]), r["rel"])
             for chip in d["chips"]:
                 plain = chip if isinstance(chip, str) else {k: v for k, v in chip.items() if k not in ("count", "pictures")}
@@ -190,7 +190,8 @@ class GoalDrawingsTest(unittest.TestCase):
                 self.assertEqual((vocab[kind]["word"], vocab[kind]["origin"]), (d["lead"]["word"], "explorer"), rel)
         for kind in ("damage_dealt", "evade", "big_hits", "auto_eat_healing", "hitpoints_stolen", "spend", "skip_step",
                      "early_break", "instant_cut", "same_animal", "shortcuts", "rare_species"):
-            self.assertIn(f"lead_word:{goals.GOAL_DISPLAY[kind]['lead']['word']}", verbsdoc.UNSURE, kind)
+            key = f"lead_word:{goals.GOAL_DISPLAY[kind]['lead']['word']}"
+            self.assertTrue(key in verbsdoc.UNSURE or key in verbsdoc.ACCEPTED, kind)
 
 
 @unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")

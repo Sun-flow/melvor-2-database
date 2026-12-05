@@ -1,1 +1,9 @@
-{}
+{
+ "lead_word": {
+  "skip": "skip step",
+  "steal": "lifesteal"
+ },
+ "statistic_verb": {
+  "MelvorBase:FiremakingItemGained": "gain"
+ }
+}

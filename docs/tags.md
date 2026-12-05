@@ -89,7 +89,7 @@ owner gave, with the date in its basis.
 | goal_lead | `gain_item` | gain | explorer |
 | goal_lead | `gain_item_value` | gain | explorer |
 | goal_lead | `harvest` | harvest | explorer |
-| goal_lead | `hitpoints_stolen` | steal | explorer |
+| goal_lead | `hitpoints_stolen` | lifesteal | explorer |
 | goal_lead | `instant_cut` | cut instantly | explorer |
 | goal_lead | `kill` | kill | explorer |
 | goal_lead | `kill_in_time` | kill | explorer |
@@ -107,7 +107,7 @@ owner gave, with the date in its basis.
 | goal_lead | `rare_species` | find | explorer |
 | goal_lead | `same_animal` | have | explorer |
 | goal_lead | `shortcuts` | create | explorer |
-| goal_lead | `skip_step` | skip | explorer |
+| goal_lead | `skip_step` | skip step | explorer |
 | goal_lead | `spend` | spend | explorer |
 | goal_lead | `trap` | trap | explorer |
 | goal_lead | `trap_in` | trap | explorer |
@@ -130,7 +130,7 @@ owner gave, with the date in its basis.
 | statistic_verb | `MelvorBase:EnemyTasksCompleted` | task | explorer |
 | statistic_verb | `MelvorBase:FarmingItemGained` | harvest | explorer |
 | statistic_verb | `MelvorBase:FarmingRecipeHarvested` | harvest | explorer |
-| statistic_verb | `MelvorBase:FiremakingItemGained` | burn for | explorer |
+| statistic_verb | `MelvorBase:FiremakingItemGained` | gain | explorer |
 | statistic_verb | `MelvorBase:FiremakingItemSpent` | burn | explorer |
 | statistic_verb | `MelvorBase:FishingItemGained` | catch | explorer |
 | statistic_verb | `MelvorBase:FletchingItemGained` | make | explorer |
@@ -206,7 +206,7 @@ figure's origin, as the note under a level bar names the cap's source.
 | `shown_when.quest_complete` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": ["target"], "shape": "pill", "value": {"show": "text", "text": "completed"}}` |
 | `shown_when.demo` | `{"alternatives": "separate", "chips": [], "lead": {"icon": "shown"}, "lead_picture": null, "mode": "shown", "needs": [], "shape": "words", "value": null}` |
 | `feature_needs.level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "entity", "mode": "feature", "needs": ["entity", "level"], "shape": "level", "value": {"cap": {"fact": "skill_level_cap"}, "show": "bar"}}` |
-| `feature_needs.technique_count` | `{"alternatives": "one_pill", "chips": [], "lead": {"word": "techniques"}, "lead_picture": "entity", "mode": "feature", "needs": ["count", "level"], "shape": "pill", "value": {"show": "label", "template": "{count} at level {level}"}}` |
+| `feature_needs.technique_count` | `{"alternatives": "one_pill", "chips": [{"template": "techniques × {count}"}, {"template": "at level {level}"}], "lead": null, "lead_picture": "entity", "mode": "feature", "needs": ["count", "level", "entity"], "shape": "pill", "value": null}` |
 | `feature_needs.guild_rank` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "feature", "needs": ["target"], "shape": "pill", "value": null}` |
 | `feature_needs.shop_purchase` | `{"alternatives": "one_pill", "chips": ["target"], "lead": {"icon": "shop"}, "lead_picture": null, "mode": "feature", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `feature_needs.statistic` | `{"alternatives": "one_pill", "chips": [{"of": "target", "or_from": "noun"}], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "feature", "needs": ["target\|noun", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times", "unit_from": "unit"}}` |
@@ -220,7 +220,7 @@ figure's origin, as the note under a level bar names the cap's source.
 | `goal.complete_course` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "complete"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.make` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "make"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.complete_step` | `{"alternatives": "separate", "chips": ["target", {"count": true, "text": "steps"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "complete"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.skip_step` | `{"alternatives": "separate", "chips": ["target", {"count": true, "text": "steps"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "skip"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.skip_step` | `{"alternatives": "separate", "chips": ["target", {"template": "× {value}"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "skip step"}, "lead_picture": "entity", "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
 | `goal.preserve` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "items"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "preserve"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.observe` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "observe"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.kill` | `{"alternatives": "separate", "chips": [{"count": true, "of": "target", "or_text": "monsters", "pictures": {"condition": "combat_style", "whose": "Enemy"}}, {"conditions": ["combat_level", "armour", "ward"]}, {"named": "PlayerCombatStyle", "word": "with"}, {"conditions": ["combat_style"]}, {"named": "PlayerStance", "word": "with"}, {"conditions": ["stance"]}, {"conditions": "rest"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "kill"}, "lead_picture": null, "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "place": "before", "show": "times"}}` |
@@ -230,7 +230,7 @@ figure's origin, as the note under a level bar names the cap's source.
 | `goal.big_hits` | `{"alternatives": "separate", "chips": [{"count": true, "template": "{min_damage}+ damage"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "hit"}, "lead_picture": null, "mode": "goal", "needs": ["min_damage"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.evade` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "attacks"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "evade"}, "lead_picture": null, "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.auto_eat_healing` | `{"alternatives": "separate", "chips": [{"template": "{value} by auto eat"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "heal"}, "lead_picture": null, "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
-| `goal.hitpoints_stolen` | `{"alternatives": "separate", "chips": [{"template": "{value} hitpoints"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "steal"}, "lead_picture": null, "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
+| `goal.hitpoints_stolen` | `{"alternatives": "separate", "chips": [{"template": "{value} hitpoints"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "lifesteal"}, "lead_picture": null, "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
 | `goal.effect_damage` | `{"alternatives": "separate", "chips": [{"template": "{value} damage"}, {"of": "target", "word": "by"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "deal"}, "lead_picture": null, "mode": "goal", "needs": ["target", "value"], "shape": "pill", "value": null}` |
 | `goal.apply_effect` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "apply"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.ward_negated` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
@@ -255,7 +255,7 @@ figure's origin, as the note under a level bar names the cap's source.
 | `goal_while.statistic` | `{"alternatives": "separate", "chips": [{"of": "target", "or_from": "noun"}], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "while", "needs": ["target\|noun", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times", "unit_from": "unit"}}` |
 | `goal_while.species` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "while", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_while.technique` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "target", "mode": "while", "needs": ["target", "level"], "shape": "level", "value": {"cap": {"of": "target", "rel": "level_cap"}, "show": "bar"}}` |
-| `goal_while.technique_count` | `{"alternatives": "separate", "chips": [], "lead": {"word": "techniques"}, "lead_picture": "entity", "mode": "while", "needs": ["count", "level"], "shape": "pill", "value": {"show": "label", "template": "{count} at level {level}"}}` |
+| `goal_while.technique_count` | `{"alternatives": "separate", "chips": [{"template": "techniques × {count}"}, {"template": "at level {level}"}], "lead": null, "lead_picture": "entity", "mode": "while", "needs": ["count", "level", "entity"], "shape": "pill", "value": null}` |
 | `goal_while.major_nodes` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "{value} major nodes"}}` |
 | `goal_while.minor_nodes` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "{value} minor nodes"}}` |
 | `goal_while.pet_unlocked` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": null}` |

@@ -63,7 +63,8 @@ TYPE_PHRASES = {
     "ToolbeltItemEquipped": "Have {target} in the {entity} toolbelt",
     "EquipmentItemEquipped": "Have {target} equipped",
     "AgilityTechniqueLevel": "{entity} technique {target} at level {level}",
-    "AgilityNumTechniquesLevel": "{NumTechniques} {entity} techniques at level {level}",
+    # Each of the techniques at the level or higher: the owner's reading (4 December 2026).
+    "AgilityNumTechniquesLevel": "{NumTechniques} {entity} techniques at level {level} or higher",
     # The row names the prayer; where it names none, any prayer.
     "PrayerActive": ("Have the prayer {target} active", "Have a prayer active"),
     # The row's type is all it states: its component (the Completion Log) is not what it is about.

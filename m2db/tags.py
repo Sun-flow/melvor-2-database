@@ -208,8 +208,11 @@ DISPLAY = {
     "technique": {"shape": "level", "lead_picture": "target", "chips": [],
                   "value": {"show": "bar", "cap": {"rel": "level_cap", "of": "target"}}, "needs": ["target", "level"],
                   "alternatives": "separate"},
-    "technique_count": {"shape": "pill", "lead": {"word": "techniques"}, "lead_picture": "entity", "chips": [],
-                        "value": {"show": "label", "template": "{count} at level {level}"}, "needs": ["count", "level"]},
+    # [ (Agility) : techniques × 2  at level 10 ]: N techniques, each at the level or higher (the
+    # owner's reading, 4 December 2026); the skill's picture leads, with no word.
+    "technique_count": {"shape": "pill", "lead": None, "lead_picture": "entity",
+                        "chips": [{"template": "techniques × {count}"}, {"template": "at level {level}"}],
+                        "needs": ["count", "level", "entity"]},
     "guild_rank": {"shape": "pill", "lead": {"icon": "guild"}, "lead_picture": "entity", "chips": ["target"],
                    "needs": ["target"]},
     "shop_purchase": {"shape": "pill", "lead": {"icon": "shop"}, "chips": ["target"], "value": _TIMES, "needs": ["target"]},

@@ -30,13 +30,14 @@ class VerbsDocTest(unittest.TestCase):
         self.assertLessEqual({f"icon_word:{k}" for k in tags.LEAD_ICONS}, keys)
         self.assertIn("lead_word:equip", keys)
         text = open(self.path, encoding="utf8").read()
-        self.assertLess(text.index("## Unsure"), text.index("`statistic_verb:MelvorBase:WoodcuttingItemGained`"))
-        self.assertLess(text.index("`statistic_verb:MelvorBase:WoodcuttingItemGained`"), text.index("## Settled so far"))
+        first = next(iter(verbsdoc.UNSURE))
+        self.assertLess(text.index("## Unsure"), text.index(f"`{first}`"))
+        self.assertLess(text.index(f"`{first}`"), text.index("## Settled so far"))
 
     def test_a_refresh_keeps_ticks_and_changed_words_and_apply_reads_them_back(self):
         verbsdoc.write(self.con, self.path)
         text = open(self.path, encoding="utf8").read()
-        text = text.replace("- [ ] `statistic_verb:MelvorBase:CombatItemGained` → **loot**",
+        text = text.replace("- [x] `statistic_verb:MelvorBase:CombatItemGained` → **loot**",
                             "- [x] `statistic_verb:MelvorBase:CombatItemGained` → **pick up**")
         text = text.replace("- [ ] `lead_word:equip` → **equip**", "- [x] `lead_word:equip` → **equip**")
         open(self.path, "w", encoding="utf8").write(text)

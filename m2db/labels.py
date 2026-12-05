@@ -445,7 +445,8 @@ TASK_PHRASES = {
     "AstrologyMinorNodeUnlockCount": "{Constellation} minor nodes: {n}",
     "PetUnlocked": "Unlock pet {Pet}",
     "AgilityTechniqueLevel": "{Technique} technique level {Level}",
-    "AgilityNumTechniquesLevel": "{NumTechniques} techniques at level {Level}",
+    # Each of the techniques at the level or higher: the owner's reading (4 December 2026).
+    "AgilityNumTechniquesLevel": "{NumTechniques} techniques at level {Level} or higher",
     "AgilityShortcutsCreated": "Shortcuts created: {n}",
     "HuntingMaxLevelAnimals": "Animals at level {Level}: {Count}",
     "HuntingUniqueRareSpeciesFound": "Rare species found: {n}",
