@@ -29,8 +29,8 @@ const listed = (g: any) => (g.conditions || []).length && (explain || !condition
             </ul>
             {g.conditions_heading ? (
               <span class="t-label block" data-view="data">{g.conditions_heading.origin === 'game'
-                ? g.conditions_heading.template.class + ' (' + g.conditions_heading.template.source_path + '): the game's heading; '
-                : 'The owner's words: '}{g.conditions_heading.basis}</span>
+                ? g.conditions_heading.template.class + ' (' + g.conditions_heading.template.source_path + "): the game's heading; "
+                : "The owner's words: "}{g.conditions_heading.basis}</span>
             ) : null}
           </Fragment>
         ) : !explain && listed(g) ? (
