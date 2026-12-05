@@ -359,8 +359,7 @@ December 2026; those marked *Mine* are candidates for the owner to confirm.
 102. **A kind with no drawing shows its words; nothing is dropped.** *Mine. Status: met.*
 103. **One component draws requirements everywhere.** Tables, lists, quest steps and guild tasks
     all draw through `Req.astro`; member lists, the shop, comparisons and Global unlocks get each
-    level as requirement data (`req`). *Mine. Status: mostly met; an item category's source table
-    still draws its source's level with `LevelPill.astro` directly.*
+    level as requirement data (`req`), and so does an item's source table. *Mine. Status: met.*
 104. **The frontend draws from relation metadata and holds no per-type rules.** A kind's shape is
     its relation's `display` in the backend, and so are the words around it ("or", "through",
     the icons' words). *Mine. Status: met.*
@@ -371,6 +370,11 @@ December 2026; those marked *Mine* are candidates for the owner to confirm.
 107. **An empty cell is left blank or shows a muted dash; a thing with no requirement shows a muted
     dash, with "No requirement" for screen readers.** *Yours (display methods, 4 December 2026).
     Status: met.*
+108. **Tables use pills; a thing's own page may explain in sentences.** Pills matter most where a
+    table repeats a kind of fact row after row. On a guild task's, quest's or item's own page, a
+    plain sentence built by the backend from the same data can sit beside or in place of the
+    pill. *Yours (4 December 2026). Status: met for a guild task's goals (sentences on its own
+    page, pills in the skill page's task table).*
 
 ## Open items
 
@@ -390,7 +394,7 @@ Settled on the new site:
 - Tables are stacked cards on a phone and ordinary tables from 768px (34).
 - The contents list is a tap-open box on narrow screens and a sidebar from 1024px (35).
 - A theme toggle with a saved choice, dark by default (14).
-- Contrast measured in both themes: the weakest text pair is 4.9 to 1, warning text on a raised surface in the light theme (50).
+- Contrast measured in both themes: the weakest text pair is 4.8 to 1, the light theme's missing-or-unknown colour on its own tint over a raised row (50).
 - Scripts split by concern: rules in `table-tools.ts`, `search-rank.ts` and
   `graph-layout.ts`; wiring in `page.ts`, `search-box.ts`, `graph-view.ts` and
   `skill-graph.ts` (63).

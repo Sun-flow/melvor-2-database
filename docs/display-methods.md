@@ -53,6 +53,12 @@ the table says so. No visible name: the skill's name is the link's title, and a 
 Several skills for one unlock (Blessed Core: Firemaking 72 and Smithing 72): the pills stack.
 *Owner's, 4 December 2026.*
 
+### Techniques at a level (Agility)
+
+`[ Agility picture : techniques × 2  at level 10 ]`: that many techniques, each at the level or
+higher (the owner's reading, 4 December 2026); the words say "2 Agility techniques at level 10 or
+higher". *Owner's.*
+
 ### Technique level (Agility)
 
 Same as a skill level with the technique's picture and name; the bar runs to the technique's own
@@ -136,15 +142,32 @@ and flags Proposed.*
 A quest step's "Do" and "While" lines, a Mastery Guild task's goals and the conditions they are
 counted under are drawn as requirements are, each from its relation's `display` (mode goal,
 while, trigger or condition): `[ kill : Archery Target × 3  with Ranged ]`, `[ cut : Bird Nest ]`.
-A goal's conditions are chips of its pill (`conditions: inline`): `[ kill : monsters × 100  with
-Melee  level 1–9  enemy uses Ranged ]`. Whose a style or stance is comes from the condition's
-Component (Enemy: "enemy uses"; Player: "with") and from the goal's own PlayerCombatStyle and
-PlayerStance fields (the player's: "with"); the enemy's combat level, armour and ward are ranges
-after their word ("level 1–9", "armour 50+"). A goal that names no thing has a plain chip for what
-it counts ("monsters", "items", "animals"; a total's noun such as "major nodes"). The words are the
-backend's display words (origin explorer). A goal with no drawing (damage dealt) is its words. The
-game's own advice stays in its words. *The kill goals' reading is the owner's, 4 December 2026; the
-words Proposed.*
+A goal's conditions are chips of its pill (`conditions: inline`). A kill reads `[ kill : 100
+(Ranged) monsters  levels 1–9  with Melee ]`: the count before the target, the enemy's combat
+style as its picture (screen readers and the tooltip hear "enemy uses Ranged"), the enemy's levels
+and armour, then the player's style and stance; a named enemy is `[ kill : 3 Archery Target ]`.
+The order is the goal's `display` (chip slots `{"conditions": [...]}`, `pictures`, value `place:
+before`); other goals' conditions follow `condition_order` (levels, armour, ward, style, stance,
+Slayer task, prayers' cost). Whose a style or stance is comes from the condition's Component
+(Enemy: "enemy uses"; Player: "with") and from the goal's own PlayerCombatStyle and PlayerStance
+fields; a closed level range says "levels 1–9", an open one "level 100+". A goal that names no
+thing has a plain chip for what it counts ("monsters", "attacks", "rocks"; a total's noun such as
+"major nodes"), or a chip from its fields: `[ deal : 2,000 damage ]`, `[ hit : 70+ damage × 50 ]`,
+`[ kill : Kythiss, the Venom Queen  within 127.94 s ]`, `[ spend : Prayer Points 3,000  at base
+cost ]`, `[ gain : items  worth Gold Pieces 150,000 ]`, `[ trap : animals × 20  in Bushlands ]`,
+`[ have : Chicken × 18  in one enclosure ]`, `[ skip step : × 250 ]`, `[ lifesteal : 5,000
+hitpoints ]`. A Slayer task is the chip "on a Slayer task", the prayers' cost "base prayer cost
+18+". The lead words are vocab kind `goal_lead` (origin explorer); the words the backend's display
+words. Damage negated by ward and animals at a level are their words. The game's own advice stays
+in its words. *The kill goals' reading and order are the owner's, 4 December 2026; the words were
+reviewed by the owner the same day (docs/verbs-to-review.md).*
+
+### Tables and a thing's own page
+
+Pills are for tables, where a kind of fact repeats row after row. A thing's own page may explain
+in sentences: a guild task's page shows each goal and each condition as the backend's sentence
+(`Goals.astro` `explain`), and the skill page's task table shows the pills. *Owner's, 4 December
+2026.*
 
 ### Time kept alive (Ranching)
 
@@ -157,7 +180,8 @@ A rank's points are its `rank_points` tag: `[ guild symbol + skill picture : 5% 
 The share is the game's `PointPercentRequired`; that it is a share of the skill's total guild points
 is the owner's reading (4 December 2026, origin owner). The total adds up the BasePoints of the
 difficulty of every task tied to the skill that is in the game; a rank's points are the share of the
-total, rounded up (the game's own rounding is not known). A note under the table says so.
+total, rounded up. Both match the game's Mastery Guild screen in the owner's screenshots for
+Firemaking, Woodcutting and Fishing (4 December 2026). A note under the table says so.
 
 ### No drawing yet
 
