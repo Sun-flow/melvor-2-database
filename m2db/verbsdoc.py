@@ -28,7 +28,92 @@ UNSURE = {
         "the owner's \"levels 1–9\"; an open range keeps \"level 100+\"",
     "lead_word:kill":
         "the game's own goal text (Melvor2.exe catalog, ActiveKillEnemyGoal) says \"Slay N Enemies\"",
+    "lead_word:have negated":
+        "whose ward from the game's own goal text (ActiveDamageNegatedByWardGoal): \"Have N damage be negated by an "
+        "Enemy's Ward\"",
+    "display_word:by_enemy_ward":
+        "the game's own goal text (ActiveDamageNegatedByWardGoal) says \"by an Enemy's Ward\"",
 }
+# Where the game's own text has a word for the same thing: key -> [(template class, the game's words
+# as they appear in one of the class's templates, "…" for a placeholder)]. A line shows the game's
+# words only where the loaded catalog (game_text) has them; lead words find theirs from the
+# templates chosen for the goals they lead (tag_details game_text).
+GAME_WORDS = {
+    "display_word:monsters": [("ActiveKillEnemyGoal", "Enemies")],
+    "display_word:enemy_uses": [("UsingCombatStyleCondition", "Enemy is using")],
+    "display_word:with": [("ActiveKillEnemyGoal", "using"), ("UsingCombatStyleCondition", "You are using")],
+    "display_word:level": [("EnemyCombatLevelCondition", "Enemy Combat Level is")],
+    "display_word:levels": [("EnemyCombatLevelCondition", "Enemy Combat Level is")],
+    "display_word:armour": [("HasArmourCondition", "Enemy has …-… Armour")],
+    "display_word:ward": [("HasWardCondition", "Enemy has …-… maximum Ward")],
+    "display_word:attacks": [("ActiveEvadeAttacksGoal", "attacks from Enemies")],
+    "display_word:rocks": [("ActiveEarlyBreakGoal", "any Rock")],
+    "display_word:steps": [("ActiveCompleteStepGoal", "steps")],
+    "display_word:shortcuts": [("AgilityShortcutsCreatedCondition", "Shortcuts")],
+    "display_word:rare_species": [("HuntingUniqueRareSpeciesFoundCondition", "unique Rare Species of Animals")],
+    "display_word:collectables": [("HuntingUniqueCollectablesFoundCondition", "unique Collectables")],
+    "display_word:by": [("ActiveDamageDealtByEffectGoal", "Have … deal")],
+    "display_word:in": [("ActiveTrapAnimalLocationGoal", "Animals in")],
+    "display_word:worth": [("ActiveGainItemValueGoal", "worth of")],
+    "display_word:on_slayer_task": [("FightingSlayerTaskCondition", "Fighting against Slayer Tasks")],
+    "display_word:prayer_cost": [("TotalPrayerCostActiveCondition", "total base … cost of … or higher")],
+    "display_word:items": [("ActivePreserveItemGoal", "items while creating any product")],
+    "display_word:animals": [("ActivePetAnimalGoal", "animals that want pets")],
+    "display_word:by_enemy_ward": [("ActiveDamageNegatedByWardGoal", "be negated by an Enemy's Ward")],
+    "chip_word:with bait": [("ActiveTrapAnimalGoal", "while using Bait")],
+    "chip_word:without failing": [("ActiveTrapAnimalGoal", "without failing")],
+}
+
+
+def dotted(msgstr):
+    """A template as words: pictures and BBCode left out, each placeholder "…", the progress pair one "…"."""
+    from .goaltext import IMG_RE, PROGRESS_RE
+    body = PROGRESS_RE.sub("{}", IMG_RE.sub("", msgstr))
+    body = re.sub(r"\{[^{}]*\}", "…", re.sub(r"\[[^\]]*\]", "", body))
+    return re.sub(r"\s+", " ", body).strip()
+
+
+def lead_text(msgstr):
+    """The game's words that lead a template: up to its amount, else up to its first placeholder,
+    else the whole template ("… is equipped")."""
+    from .goaltext import IMG_RE, PROGRESS_RE
+    body = re.sub(r"\[[^\]]*\]", "", PROGRESS_RE.sub("{__amount}", IMG_RE.sub("", msgstr)))
+    head = body.split("{__amount}")[0] if "{__amount}" in body else re.split(r"\{", body)[0]
+    head = re.sub(r"\s+", " ", re.sub(r"\{[^{}]*\}", "…", head)).strip()
+    return head or dotted(msgstr)
+
+
+def game_words(con):
+    """{key: [the game's words]} for the lines where the game's own text has a word for the thing."""
+    q = lambda sql, *a: [dict(r) for r in con.execute(sql, a)]
+    if not q("SELECT 1 FROM sqlite_master WHERE name='game_text'"):
+        return {}
+    by_class = {}
+    for r in q("SELECT class, msgstr FROM game_text ORDER BY id"):
+        by_class.setdefault(r["class"], []).append(r["msgstr"])
+    out = {}
+    for key, pairs in GAME_WORDS.items():
+        found = [w for cls, w in pairs if any(w in dotted(m) for m in by_class.get(cls, []))]
+        if found:
+            out[key] = found
+    rels = {r["rel"]: json.loads(r["display"]) for r in q("SELECT rel, display FROM relations WHERE display IS NOT NULL")}
+    by_word = {}
+    for rel, d in rels.items():
+        w = (d.get("lead") or {}).get("word")
+        if w and rel.startswith("goal"):
+            by_word.setdefault(w, []).append(rel)
+    for w, using in by_word.items():
+        rows = q(f"""SELECT g.msgstr, count(*) AS n FROM tags t JOIN tag_details d ON d.tag_id=t.id AND d.key='game_text'
+                     JOIN game_text g ON g.id=d.value WHERE t.rel IN ({','.join('?' * len(using))})
+                     GROUP BY g.msgstr ORDER BY n DESC, g.msgstr""", *using)
+        heads = []
+        for r in rows:
+            h = lead_text(r["msgstr"])
+            if h not in heads:
+                heads.append(h)
+        if heads:
+            out[f"lead_word:{w}"] = heads
+    return out
 # The words the owner accepted or changed on 4 December 2026: ticked in the file.
 ACCEPTED = [
     "statistic_verb:MelvorBase:FiremakingItemSpent",
@@ -246,6 +331,8 @@ def entries(con):
                            "rel='goal_condition.slayer_task'"),
         "prayer_cost": ("before the active prayers' base cost", "SELECT count(*) AS n FROM tags WHERE "
                         "rel='goal_condition.prayer_cost'"),
+        "by_enemy_ward": ("whose ward negates the damage in a goal of damage negated by ward",
+                          "SELECT count(*) AS n FROM tags WHERE rel='goal.ward_negated'"),
     }
     for key, word in tags.DISPLAY_WORDS.items():
         what, sql = word_use.get(key, ({"through": "before the parent a condition comes through",
@@ -289,6 +376,7 @@ def write(con, path=PATH):
     from . import tags
     old = read(path)
     unsure, settled = [], []
+    game = game_words(con)
     for key, word, what, ex, n in entries(con):
         kind, k = key.split(":", 1)
         now = (tags.EDITS.get(kind) or {}).get(k, word)   # the owner's word where they changed it
@@ -298,6 +386,8 @@ def write(con, path=PATH):
         tick = tick or key in ACCEPTED
         note = UNSURE.get(key)
         bits = [what + (f" ({note})" if note else "")]
+        if key in game:
+            bits.append("the game's words: " + " / ".join(f"“{w}”" for w in game[key]))
         if ex:
             bits.append(ex)
         bits.append("tags: " + (f"{n:,}" if n is not None else "not counted per tag"))

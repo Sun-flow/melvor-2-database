@@ -1,10 +1,12 @@
 ---
 // A quest's steps: what the journal says, what to do, what to hand over, and the dialogue. Each
-// "Do" and "While" line is its goal (m2db/goals.py) drawn as a pill; a goal with no drawing keeps
-// its words and the things it names. The game's advice stays in the game's words.
+// "Do" and "While" line is its goal (m2db/goals.py) drawn as a pill; a goal with no drawing is the
+// game's own sentence where a template fits (m2db/goaltext.py), else its words and the things it
+// names. The game's advice stays in the game's words.
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import Req from './Req.astro';
+import Sentence from './Sentence.astro';
 import CapNote from './CapNote.astro';
 import { num, plural } from '../lib/format';
 import { capsOf, drawingOf, WORDS } from '../lib/req-shape';
@@ -39,7 +41,7 @@ const goals = quest.steps.flatMap((s) => s.tasks.flatMap((t) => [...t.goals, ...
                 {[...t.goals.map((g) => [WORDS.do, g] as const), ...t.conditions.map((g) => [WORDS.while, g] as const)].map(([label, g]) => (
                   <li class="goal-line">
                     <span class="t-label">{label}</span>
-                    {asWords(g) ? (
+                    {asWords(g) && g.goal?.sentence?.origin === 'game' ? <Sentence of={g.goal.sentence} rel={g.goal.rel} /> : asWords(g) ? (
                       <span>{g.text}{g.things.map((x) => <Fragment>{' '}<span class="t-label">(<Obj of={x} icon />)</span></Fragment>)}</span>
                     ) : <Req reqs={[g.goal]} />}
                     {g.goal || g.json_path ? <code class="req-source t-label" data-view="data">{[g.goal?.field, g.json_path].filter(Boolean).join(' ')}</code> : null}

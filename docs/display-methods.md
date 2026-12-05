@@ -158,8 +158,10 @@ cost ]`, `[ gain : items  worth Gold Pieces 150,000 ]`, `[ trap : animals × 20 
 `[ have : Chicken × 18  in one enclosure ]`, `[ skip step : × 250 ]`, `[ lifesteal : 5,000
 hitpoints ]`. A Slayer task is the chip "on a Slayer task", the prayers' cost "base prayer cost
 18+". The lead words are vocab kind `goal_lead` (origin explorer); the words the backend's display
-words. Damage negated by ward and animals at a level are their words. The game's own advice stays
-in its words. *The kill goals' reading and order are the owner's, 4 December 2026; the words were
+words. Damage negated by ward reads `[ have negated : 40,000 damage  by an enemy's ward  ward 1–10 ]`:
+whose ward is from the game's own goal text (ActiveDamageNegatedByWardGoal, "Have N damage be
+negated by an Enemy's Ward"); the lead word is Unsure. Animals at a level are their words. The
+game's own advice stays in its words. *The kill goals' reading and order are the owner's, 4 December 2026; the words were
 reviewed by the owner the same day (docs/verbs-to-review.md).*
 
 ### Tables and a thing's own page
@@ -168,6 +170,25 @@ Pills are for tables, where a kind of fact repeats row after row. A thing's own 
 in sentences: a guild task's page shows each goal and each condition as the backend's sentence
 (`Goals.astro` `explain`), and the skill page's task table shows the pills. *Owner's, 4 December
 2026.*
+
+### The game's own goal sentences
+
+On a guild task's page a goal's sentence is the game's own template where one fits
+(`m2db/goaltext.py`, from the game's text catalog in `game_text`): "Slay 100 Enemies using Melee
+Combat Style for the entire fight while Enemy Combat Level is 1-9, and Enemy is using Ranged
+Combat Style". The backend fills the template into parts (`sentence.parts`: plain text, words the
+game emphasises, linked things, numbers) and `Sentence.astro` draws them: emphasised words bold, a
+thing a link, an item's link with its picture, numbers as the site writes them. The template's
+progress ("0 / 100") is the goal's amount; its pictures are left out. Template text keeps the
+game's capitalisation and wording. A goal's conditions are joined in by the game's own joining
+template (ActiveGoal, "{0} while {1:list}") where every condition has a template; otherwise each
+condition is its own line, the game's or the explorer's. A flag no template says (a prayer spent
+at base cost) is the explorer's own line under the goal. Where no template fits, or more than one
+fits equally, the goal keeps the explorer's sentence. The data view under each sentence names the
+template's class and source file and says the explorer chose the variant, or says why the
+explorer's sentence stays. Pills in tables keep the explorer's words. A quest's goals stay pills;
+a quest goal with no drawing would use the game's sentence. *Owner approved, 4 December 2026; the
+mapping and the variant rule are the explorer's.*
 
 ### Time kept alive (Ranching)
 

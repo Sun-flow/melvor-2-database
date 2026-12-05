@@ -2,21 +2,26 @@
 // Goals (m2db/goals.py: a Mastery Guild task's goals). In a table they are pills: the conditions a
 // goal is counted under are chips of its pill where its display says so (inline), else a pill each
 // under it, and a goal whose relation has no drawing shows its words. On the task's own page
-// (`explain`), each goal is its sentence and each condition its own, as the backend words them.
+// (`explain`), each goal is its sentence: the game's own template where one fits (m2db/goaltext.py),
+// with its conditions joined in where all of theirs fit too, else each condition its own sentence;
+// the explorer's sentence where none fits. A flag no template says is the explorer's own line.
 import Req from './Req.astro';
+import Sentence from './Sentence.astro';
 import { conditionsInline } from '../lib/req-shape';
 
 interface Props { goals: any[]; explain?: boolean }
 const { goals, explain = false } = Astro.props;
+const listed = (g: any) => (g.conditions || []).length && (explain ? !g.sentence?.joined : !conditionsInline(g));
 ---
 {goals.length ? (
   <ul class="plain goals">
     {goals.map((g) => (
       <li>
-        {explain ? <span class="goal-text" data-rel={g.rel}>{g.text}</span> : <Req reqs={[g]} />}
-        {(g.conditions || []).length && (explain || !conditionsInline(g)) ? (
+        {explain ? <Sentence of={g.sentence} text={g.text} rel={g.rel} /> : <Req reqs={[g]} />}
+        {listed(g) || (explain && (g.sentence?.notes || []).length) ? (
           <ul class="plain goal-conditions">
-            {g.conditions.map((c: any) => <li>{explain ? c.text : <Req reqs={[c]} />}</li>)}
+            {listed(g) ? g.conditions.map((c: any) => <li>{explain ? <Sentence of={c.sentence} text={c.text} rel={c.rel} /> : <Req reqs={[c]} />}</li>) : null}
+            {explain ? (g.sentence?.notes || []).map((n: any) => <li data-origin={n.origin}>{n.text}</li>) : null}
           </ul>
         ) : null}
         <code class="req-source t-label" data-view="data">{[g.field, g.json_path].filter(Boolean).join(' ') || g.rel}</code>

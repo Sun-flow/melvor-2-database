@@ -54,7 +54,7 @@ Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)
 | Column | Meaning |
 | --- | --- |
 | `tag_id` | The tag (`tags.id`). |
-| `key` | `type`: the requirement's Type in the game's data (requirements.type), such as ItemStatistic. `statistic`: the statistic a statistic requirement counts: its Statistic field, the game's id. `techniques`: how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field. `target_ref`: the id the requirement names where that id matches no thing in the data. `quest_task`: a quest step requirement's Task field, as the data writes it (its count's base is not stated). `goal_id`: a QuestTaskGoalActive requirement's GoalId field, as the data writes it. `field`: a produces tag's list on the source that names the item (item_sources.detail's first part: Product, Products, RandomProductsPerHit, ...). `step`: the quest step the goal is in, counted from 1 as the quest's page counts them. `task`: the task within the quest step, counted from 1. `named.<Field>`: another thing the goal's data names in that field (PlayerCombatStyle, Potency, Location, Currency, SlotCategory): value is its uid, value_text the game's id where it matches no thing. `time_ms`: a CombatKillEnemyTime goal's TimeMS, in milliseconds. `min_damage`: a CombatSingleHitDamage goal's MinDamage. `level`: a HuntingMaxLevelAnimals goal's Level. `chance`: a trigger goal's Chance, where the data gives one. `using_bait`: set to 1 where a HuntingTrapAnimal goal's UsingBait is true. `without_fail`: set to 1 where a HuntingTrapAnimal goal's WithoutFail is true. `same_enclosure`: set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true. `use_output_quantity`: set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true. `use_base_cost`: set to 1 where a SpendPrayerCurrency goal's UseBaseCost is true. `goal_tag`: a goal condition's goal: the id of the goal's tag. `unit`: the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner). |
+| `key` | `type`: the requirement's Type in the game's data (requirements.type), such as ItemStatistic. `statistic`: the statistic a statistic requirement counts: its Statistic field, the game's id. `techniques`: how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field. `target_ref`: the id the requirement names where that id matches no thing in the data. `quest_task`: a quest step requirement's Task field, as the data writes it (its count's base is not stated). `goal_id`: a QuestTaskGoalActive requirement's GoalId field, as the data writes it. `field`: a produces tag's list on the source that names the item (item_sources.detail's first part: Product, Products, RandomProductsPerHit, ...). `step`: the quest step the goal is in, counted from 1 as the quest's page counts them. `task`: the task within the quest step, counted from 1. `named.<Field>`: another thing the goal's data names in that field (PlayerCombatStyle, Potency, Location, Currency, SlotCategory): value is its uid, value_text the game's id where it matches no thing. `time_ms`: a CombatKillEnemyTime goal's TimeMS, in milliseconds. `min_damage`: a CombatSingleHitDamage goal's MinDamage. `level`: a HuntingMaxLevelAnimals goal's Level. `chance`: a trigger goal's Chance, where the data gives one. `using_bait`: set to 1 where a HuntingTrapAnimal goal's UsingBait is true. `without_fail`: set to 1 where a HuntingTrapAnimal goal's WithoutFail is true. `same_enclosure`: set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true. `use_output_quantity`: set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true. `use_base_cost`: set to 1 where a SpendPrayerCurrency goal's UseBaseCost is true. `goal_tag`: a goal condition's goal: the id of the goal's tag. `unit`: the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner). `game_text`: the game_text row (the game's own template) the explorer chose for the goal's or condition's sentence (m2db.goaltext: matched by class name and by which fields the goal has; the game's own choice is in its code). `game_text_reason`: why the goal or condition keeps the explorer's sentence: no template class, none fits, or more than one fits. |
 | `value`, `value_text` | The fact, as a number or as text. |
 
 `vocab` holds the explorer's words for the game's ids: `kind`, `key` (the game's id), `word`,
@@ -112,6 +112,7 @@ owner gave, with the date in its basis.
 | goal_lead | `trap` | trap | explorer |
 | goal_lead | `trap_in` | trap | explorer |
 | goal_lead | `tree_damage` | deal | explorer |
+| goal_lead | `ward_negated` | have negated | explorer |
 | statistic_noun | `MelvorBase:AstrologyTotalMajorNodesUnlocked` | major nodes | explorer |
 | statistic_noun | `MelvorBase:AstrologyTotalMinorNodesUnlocked` | minor nodes | explorer |
 | statistic_verb | `MelvorBase:AgilityCourseCompleted` | complete | explorer |
@@ -233,7 +234,7 @@ figure's origin, as the note under a level bar names the cap's source.
 | `goal.hitpoints_stolen` | `{"alternatives": "separate", "chips": [{"template": "{value} hitpoints"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "lifesteal"}, "lead_picture": null, "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
 | `goal.effect_damage` | `{"alternatives": "separate", "chips": [{"template": "{value} damage"}, {"of": "target", "word": "by"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "deal"}, "lead_picture": null, "mode": "goal", "needs": ["target", "value"], "shape": "pill", "value": null}` |
 | `goal.apply_effect` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "apply"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.ward_negated` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
+| `goal.ward_negated` | `{"alternatives": "separate", "chips": [{"template": "{value} damage"}, {"text": "by an enemy's ward"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "have negated"}, "lead_picture": null, "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
 | `goal.spend` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "extras": [{"flag": "use_base_cost", "text": "at base cost"}], "lead": {"word": "spend"}, "lead_picture": null, "mode": "goal", "needs": ["target", "value"], "shape": "pill", "value": {"show": "amount"}}` |
 | `goal.cook` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "cook"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.mine` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "mine"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
@@ -483,6 +484,50 @@ and its skill's guild table carry `goals`:
       "registered_directly": 0,
       "entity_name": null
     }
+  },
+  "sentence": {
+    "origin": "game",
+    "parts": [
+      {
+        "t": "Slay "
+      },
+      {
+        "t": "3",
+        "n": 3,
+        "em": true
+      },
+      {
+        "t": " "
+      },
+      {
+        "t": "Archery Target",
+        "uid": 8399,
+        "em": true
+      },
+      {
+        "t": " using "
+      },
+      {
+        "t": "Ranged",
+        "uid": 8218,
+        "em": true
+      },
+      {
+        "t": " Combat Style",
+        "em": true
+      },
+      {
+        "t": " for the entire fight"
+      }
+    ],
+    "text": "Slay 3 Archery Target using Ranged Combat Style for the entire fight",
+    "template": {
+      "id": 210,
+      "class": "ActiveKillEnemyGoal",
+      "source_path": "Entities/Combat/Goals/ActiveKillEnemyGoal.cs.uid",
+      "msgid": "Slay [b][color=#{ProgressColor}]{Current:N0} / {Max:N0}[/color][/b] [color=#FFD16D]{EnemyName}[/color] using [color=#FFD16D]{PlayerCombatStyleOrStance}[/color] for the entire fight"
+    },
+    "variant_basis": "matched by class name and by which fields the goal has; the game's own choice is in its code"
   }
 }
 ```
@@ -552,7 +597,11 @@ bonus whose `unlocked_by.guild_rank` tag names it. A skill page's ranks carry
         },
         "text": "Bird Nest gained: 1",
         "statistic": "MelvorBase:WoodcuttingItemGained",
-        "verb": "cut"
+        "verb": "cut",
+        "sentence": {
+          "origin": "explorer",
+          "reason": "no class in the game's text catalog matches this type by name"
+        }
       }
     ],
     "tags": {
@@ -624,7 +673,7 @@ query page and for build-time queries: one array per column, `rel`, `target_enti
 `tag_details` alongside. A column no row fills is left out, and a column most rows leave null is
 sparse: `{"gaps": [...], "v": [...]}`, the rows it fills as distances from the row before, and
 their values (`query.column` reads either). Things (uid to name, type, path, entity, in_game, picture) are
-`index.json`. In this build it is 3.4 MB, 371 kB gzipped, for 101,616 tags and 17,582 details.
+`index.json`. In this build it is 3.5 MB, 374 kB gzipped, for 101,616 tags and 22,725 details.
 
 ```json
 {

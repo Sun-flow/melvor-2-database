@@ -17,7 +17,7 @@ grep -rhoE 'data-req-type="[a-z_.]+"' site/dist | sort | uniq -c | sort -rn
 
 Latest build (4 December 2026): no requirement falls back to words, apart from the one shown
 level after the eye that is words by design. Every requirement kind in the
-game's data has a drawing; the goals below that are words are counted the same way.
+game's data has a drawing; the goal below that is words is counted the same way.
 
 ## Lines that are words only
 
@@ -26,22 +26,30 @@ game's data has a drawing; the goals below that are words are counted the same w
 - **`unlock_criteria` "quest_content" block**: a state, not a requirement; shown as the block's
   `text`. A "none" block is a muted dash with "No requirement" for screen readers. No structure
   needed.
-- **Goals with no drawing**: two goal kinds are words (`goals.WORDS_ONLY`), 30 spans in the latest
-  build. Damage negated by ward (`CombatDamageNegatedByWard`: MaxProgress, an enemy ward condition):
-  the data alone did not say whose ward; the game's own goal text (below) says an enemy's ward
-  negates the damage, so a drawing can now be added. Animals at a level (`HuntingMaxLevelAnimals`:
-  Level, Count, Component Hunting/Journal): the data does not say whether an animal counts at that
-  level only or at it or above. Every other goal is drawn (4 December 2026); on a guild task's own
-  page each goal is its sentence.
-- **The game's own goal text**: `Melvor2.exe` embeds a gettext catalog (the one starting at the
-  first `msgid ""`, about 2.5 MB) whose entries name their C# source file, among them about 240
-  goal templates (`Entities/Combat/Goals/ActiveKillEnemyGoal.cs`: "Slay N Enemies", "Deal N
-  damage", "Lifesteal N Hitpoints from Enemies", "Have N damage be negated by an Enemy's Ward",
-  "Break any Rock early (or in 1 hit) N times", "Create N Gold Pieces worth of products"). They are
-  game wording, but the build does not read them yet: the file is a binary, the class names map to
-  goal types only by name (`ActiveCompleteStepGoal` for `ArtisanCompleteStep`), and which of a
-  class's templates applies is decided in code. Reading them into a table (origin game, source file
-  and msgid) would let a task's own page use the game's sentences.
+- **Goals with no drawing**: one goal kind is words (`goals.WORDS_ONLY`). Animals at a level
+  (`HuntingMaxLevelAnimals`: Level, Count, Component Hunting/Journal): the data does not say whether
+  an animal counts at that level only or at it or above; the game's own text reads "Reach Level N
+  for M Animals in Hunting", which suggests at it or above (a question for the owner). Damage
+  negated by ward is drawn (4 December 2026): the game's goal text says an enemy's ward negates the
+  damage. On a guild task's own page each goal is its sentence.
+- **The game's own goal text** (loaded 4 December 2026): the build reads `Locale/en_GB.po` from
+  the PCK embedded in `Melvor2.exe` (`m2db/gametext.py`, a gettext reader; source file 2) and keeps
+  every entry whose source is a goal or a condition (a `.../Goals/` or `.../Conditions/` folder, or
+  a class named `...Goal` or `...Condition`) in `game_text` (origin game, one row per source
+  reference: 327 rows, of which 200 are under a `Goals` folder). Where the catalog is missing or
+  unreadable the table is empty and `meta.game_text` says why. Which template the game shows is
+  decided in its code: the explorer's mapping (`m2db/goaltext.py`, table `goal_templates`, origin
+  explorer) matches each goal type to a class by name and picks the class's template whose
+  placeholders the goal's data fills exactly; each goal and condition tag records the template
+  (`tag_details` `game_text`) or why there is none (`game_text_reason`). Types that keep the
+  explorer's sentence: the statistic goals (`ItemStatistic` and the other `...Statistic` types,
+  `HuntingAnimalSpecies`), `ToolbeltItemEquipped`, `RanchingSameAnimalCount` and
+  `WoodcuttingInstantCut` (no class of that name in the catalog); `ThievingPickpocketTarget` and
+  `ThievingPickpocketTargetType` ("Successfully pickpocket/steal from" and "Successfully complete"
+  fit alike), `CombatApplyEffect` ("Apply" and "Inflict" fit alike); `CookRecipe` on a Subcategory
+  (the class has no Subcategory place); one `HuntingTrapAnimal` with a Species field. The catalog
+  also holds the statistic names (`.../Statistics/`), modifier templates and other screen text,
+  not loaded.
 - **Goal conditions** (`goal_condition.*`): combat style and stance lead with whose they are
   (`verb`: "enemy uses", "with"), the enemy's combat level, armour and ward are ranges after their
   word (`range_word`, and `range_word_many` "levels" for a closed level range), the active
