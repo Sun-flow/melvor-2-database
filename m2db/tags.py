@@ -177,6 +177,8 @@ DETAIL_KEYS = {
     "target_ref": "the id the requirement names where that id matches no thing in the data",
     "quest_task": "a quest step requirement's Task field, as the data writes it (its count's base is not stated)",
     "goal_id": "a QuestTaskGoalActive requirement's GoalId field, as the data writes it",
+    "field": "a produces tag's list on the source that names the item (item_sources.detail's first part: Product, "
+             "Products, RandomProductsPerHit, ...)",
 }
 
 # --- Drawing a requirement ------------------------------------------------------------------------
@@ -365,6 +367,8 @@ FAMILIES = {
     "fits_in_slot": "classification", "slot_type": "classification", "ammo_type": "classification",
     "uses_ammo": "classification", "located_in": "membership", "heist_bonus_of": "membership",
     "constellation": "membership", "in_category": "classification", "level_cap": "limit", "member_of": "membership",
+    "capability": "classification", "food_bonus": "classification", "special_attack": "classification",
+    "in_set": "membership", "potency": "classification",
 }
 VALUE_KINDS = {"bonus value": "bonus"}
 
@@ -390,6 +394,13 @@ EDGE_RELATIONS = [
     ("uses_ammo", "RequiredAmmoType", (".Capabilities.<cap>.RequiredAmmoType",), ("AmmoType",), "src"),
     ("heist_bonus_of", "HeistBonuses", (".HeistBonuses[]",), None, "dst"),
     ("constellation", "MajorNodes", (".MajorNodes[]",), None, "dst"),
+]
+# Edge relations written after every other tag, so those keep their ids (item_facts): the same
+# shape, with the source's types last (None for any).
+LATE_EDGE_RELATIONS = [
+    ("special_attack", "Attack", (".Capabilities.<cap>.Attacks[].Attack",), ("Attack",), "src", None),
+    ("in_set", "Items", (".Items[]",), ("Item",), "dst", ("EquipmentSetBonus",)),
+    ("potency", "Potency", (".Potency",), ("HerblorePotionPotency",), "src", ("HerbloreRecipe",)),
 ]
 
 # rel -> (label, reverse label, target kind, value kind, origin, basis). Requirement and produces
@@ -464,7 +475,18 @@ RELATIONS = {
                   "(<container type>.<key>)"),
     "level_cap": ("Level cap", "Level cap of", "none", "level", "game",
                   "the thing's LevelCap field (Agility techniques): the highest level it reaches; value is the cap"),
+    # Written after every other tag (item_facts), so those keep their ids.
+    "capability": ("Can be", "Items that can be", "text", None, "game",
+                   "a key of the item's Capabilities, such as MelvorBase:Food; target_text is the key, one row each"),
+    "food_bonus": ("Bonus when eaten", "Food with a bonus", "text", None, "game",
+                   "the item's Capabilities.Food.Bonuses is not empty; target_text names that field"),
+    "special_attack": ("Special attack", "Items with this special attack", "thing", None, "game",
+                       "an entry of the item's Capabilities.Equipment.Attacks: the target is its Attack"),
+    "in_set": ("In the set", "Items of the set", "thing", None, "game",
+               "an equipment set's (EquipmentSetBonus) Items list names the item; the row reads from the item to the set"),
+    "potency": ("Potency", "Recipes of this potency", "thing", None, "game", "a Herblore recipe's Potency field"),
 }
+LATE_RELATIONS = ("capability", "food_bonus", "special_attack", "in_set", "potency")
 
 
 
@@ -517,6 +539,8 @@ def relation_rows(con):
     for rel, row in figures.RELATIONS.items():
         add(rel, *row, family=figures.FAMILIES[rel])
     add("member_of", *RELATIONS["member_of"])
+    for rel in LATE_RELATIONS:
+        add(rel, *RELATIONS[rel])
     return out
 
 
@@ -568,6 +592,37 @@ def unresolved_ref(data):
 
 def number(v):
     return "%g" % v
+
+
+def list_field(detail):
+    """The list a source names the item in, from item_sources.detail ("Products[].Item" -> "Products")."""
+    return (detail or "").split(".")[0].replace("[]", "") or None
+
+
+def item_facts(q, edges):
+    """The rows of LATE_RELATIONS, as Writer.add's keywords, in their order: each item's
+    capabilities and whether its food gives a bonus (from the item's own data), then the edges of
+    LATE_EDGE_RELATIONS."""
+    import json
+    caps, bonus = [], []
+    for o in q("SELECT uid, json, json_path FROM objects WHERE type='Item' ORDER BY uid"):
+        raw = json.loads(o["json"]).get("Capabilities")
+        for key, cap in (raw.items() if isinstance(raw, dict) else ()):
+            at = f"{o['json_path']}.Capabilities['{key}']"
+            caps.append(dict(uid=o["uid"], rel="capability", src_table="objects", src_id=o["uid"], json_path=at,
+                             target_text=key))
+            if key == "MelvorBase:Food" and isinstance(cap, dict) and cap.get("Bonuses"):
+                bonus.append(dict(uid=o["uid"], rel="food_bonus", src_table="objects", src_id=o["uid"],
+                                  json_path=at + ".Bonuses", target_text="Capabilities.Food.Bonuses"))
+    out = caps + bonus
+    for name, rel, paths, types, side, src_types in LATE_EDGE_RELATIONS:
+        for e in edges:
+            if (e["rel"] == rel and e["path"] in paths and (types is None or e["dst_type"] in types)
+                    and (src_types is None or e["src_type"] in src_types)):
+                subject, target = (e["src_uid"], e["dst_uid"]) if side == "src" else (e["dst_uid"], e["src_uid"])
+                out.append(dict(uid=subject, rel=name, src_table="edges", src_id=e["id"], json_path=e["json_path"],
+                                target_uid=target))
+    return out
 
 
 def quantity_text(lo, hi):
@@ -682,7 +737,8 @@ def build(con):
 
     for s in q("SELECT * FROM item_sources ORDER BY method, id"):
         w.add(s["source_uid"], "produces." + s["method"], "item_sources", s["id"], s["json_path"], target_uid=s["item_uid"],
-              value=s["chance_estimate"], qualifier=quantity_text(s["qty_min"], s["qty_max"]))
+              value=s["chance_estimate"], qualifier=quantity_text(s["qty_min"], s["qty_max"]),
+              details={"field": list_field(s["detail"])})
     for role, rel in (("consume", "uses_up.item"), ("reference", "references.item"), ("requirement", "requires.item")):
         for u in q("SELECT * FROM item_uses WHERE role=? ORDER BY id", role):
             w.add(u["object_uid"], rel, "item_uses", u["id"], u["json_path"], target_uid=u["item_uid"],
@@ -728,9 +784,19 @@ def build(con):
 
     # The explorer's item categories, other than the three families above. Some families read the
     # edge tags written above (views.ITEM_TAG_FAMILIES), so those are in the table while they are built.
-    con.executemany("INSERT INTO tags VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", w.rows)
+    # The member_of tags and the item facts (item_facts) are in the table too while they are built
+    # (a trap's type is a member_of tag); both are written last, so every other tag keeps its id.
+    facts = item_facts(q, edges)
+    temp = Writer(con)
+    temp.rows, temp.details = list(w.rows), list(w.details)
+    tag_member_of(temp, edges, reverse.CONTAINS)
+    for row in facts:
+        temp.add(**row)
+    con.executemany("INSERT INTO tags VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", temp.rows)
+    con.executemany("INSERT INTO tag_details VALUES (?,?,?,?)", temp.details)
     built = categories.build(q)["categories"]
     con.execute("DELETE FROM tags")
+    con.execute("DELETE FROM tag_details")
     for c in built:
         if c["family"] in ("found", "used", "boosts"):
             continue
@@ -750,6 +816,8 @@ def build(con):
     figures.tag_figures(q, w)
     guild.tag_rank_points(q, w)
     tag_member_of(w, edges, reverse.CONTAINS)
+    for row in facts:
+        w.add(**row)
 
     counts = {}
     for row in w.rows:

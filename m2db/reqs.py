@@ -478,7 +478,14 @@ def catalogue():
             "statistics_without_verb": [{"key": k, "basis": v} for k, v in sorted(_no_verb().items())],
             "facts": srv.q("SELECT * FROM facts ORDER BY key, subject"),
             "detail_keys": [{"key": k, "basis": v} for k, v in _detail_keys().items()],
-            "groupings": [{"key": k, "origin": o, "basis": b} for k, (o, b) in GROUPINGS.items()]}
+            "groupings": [{"key": k, "origin": o, "basis": b} for k, (o, b) in GROUPINGS.items()],
+            "category_rules": [{"key": k, "family": f, "origin": o, "basis": b}
+                               for k, (f, o, b) in _category_rules().items()]}
+
+
+def _category_rules():
+    from . import categories
+    return categories.EXPLORER_RULES
 
 
 def _no_verb():

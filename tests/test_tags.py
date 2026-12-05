@@ -20,6 +20,8 @@ COUNTS = {
     "parent.book": 48, "element": 487, "equipment_slot": 741, "weapon_type": 218, "also_fills": 131,
     "fits_in_slot": 481, "slot_type": 190, "ammo_type": 51, "uses_ammo": 71, "located_in": 307,
     "heist_bonus_of": 12, "constellation": 48, "in_category": 5366, "level_cap": 5, "member_of": 5954,
+    # Item facts, written last (tags.item_facts)
+    "capability": 1540, "food_bonus": 34, "special_attack": 77, "in_set": 168, "potency": 155,
     # The Mastery Guild (m2db.guild)
     "points_required": 175, "rank_points": 175, "base_points": 6, "follows_task": 1520, "guild_skill": 3369,
     # Combat stats, experience and time

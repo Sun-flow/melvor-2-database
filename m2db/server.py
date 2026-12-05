@@ -904,12 +904,15 @@ def api_item_guide(uid):
         raw = json.loads(full["json"])
         own = requirements_for(s["source_uid"], GATING_FIELDS)
         level = own_level(s["source_uid"], src["entity"])
+        # The level as requirement data (reqs.brief), drawn by the page as the other tables draw a level.
+        lv = next((r for r in own if r["type"] == "Level" and r["entity"] == src["entity"] and r["level"] == level), None)
         rec = q1("SELECT base_experience, base_interval FROM recipes WHERE object_uid=?", s["source_uid"]) or {}
         cat = labels.category_of(s["method"], src["type"])
         opt = {
             "source": src, "category": cat, "method": s["method"],
             "method_label": labels.METHODS.get(s["method"], s["method"]),
             "skill": src["entity_name"], "skill_entity": src["entity"], "level": level,
+            "req": reqs.brief(lv["id"]) if lv and level is not None else None,
             "qty_min": s["qty_min"], "qty_max": s["qty_max"],
             "chance_estimate": s["chance_estimate"], "chance_basis": s["chance_basis"],
             "chance": s["chance"], "weight": s["weight"], "weight_share": s["weight_share"],

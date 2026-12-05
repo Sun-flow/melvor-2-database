@@ -7,10 +7,10 @@ import Obj from './Obj.astro';
 import Skill from './Skill.astro';
 import Chance from './Chance.astro';
 import HowToGet from './HowToGet.astro';
-import LevelPill from './LevelPill.astro';
+import Req from './Req.astro';
 import ReqList from './ReqList.astro';
 import { num, qtyRange, secs } from '../lib/format';
-import { skillOf, typeLabel } from '../lib/data';
+import { typeLabel } from '../lib/data';
 
 interface Props { group: any; rootUid: number; nested?: boolean }
 const { group, rootUid, nested = false } = Astro.props;
@@ -119,8 +119,7 @@ const hasChance = columns.some((c) => c.key === 'chance');
                   {o.listed ? null : <span class="flag ml-2">not reachable in the game</span>}
                 </Fragment>
               ) : c.key === 'skill_level' ? (
-                o.skill_entity && o.level != null
-                  ? <LevelPill entity={o.skill_entity} name={o.skill} level={o.level} cap={skillOf(o.skill_entity)?.level_cap} />
+                o.req ? <Req reqs={[o.req]} />
                 : o.skill_entity ? <Skill id={o.skill_entity} name={o.skill} /> : null
               ) : c.key === 'skill' ? (
                 o.skill_entity ? <Skill id={o.skill_entity} name={o.skill} /> : null

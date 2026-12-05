@@ -374,11 +374,11 @@ def food_group(q, look, item_tags):
     label, sentence, basis = USES["food"]
     g = Group("food", "food", "Food", label, sentence, basis, category_key="use-" + kebab(label))
     figures = Figures(q)
-    for it in q(f"SELECT {combat.SUMMARY}, o.json FROM objects o WHERE o.type='Item' AND o.json LIKE '%MelvorBase:Food%'"):
-        raw = json.loads(it.pop("json"))
-        food = (raw.get("Capabilities") or {}).get("MelvorBase:Food") if isinstance(raw.get("Capabilities"), dict) else None
-        if not isinstance(food, dict):
-            continue
+    # The rows: the items views.COMPARE_FOOD's tags name (a Food capability), in tag order.
+    uids = views.rows(q, views.COMPARE_FOOD)
+    found = {r["uid"]: r for r in q(f"SELECT {combat.SUMMARY} FROM objects o WHERE o.uid IN ({','.join('?' * len(uids))})",
+                                    *uids)} if uids else {}
+    for it in (found[u] for u in uids):
         cells = {}
         for h in figures.of(it["uid"], "heals"):
             cells["heals"] = {"v": _value(h["value"]), "t": number_text(_value(h["value"]))}

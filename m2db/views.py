@@ -12,6 +12,9 @@ definitions.json):
               subjects of the first condition's rows, in that order, that also have a row of
               every condition in "and" (rows()).
               "in_game": 1 keeps things in the game only; leave it out (or None) to keep every thing.
+              "where": {column: value} more tests on the tag rows (qualifier, target_text, ...).
+              An `each` definition can also go by "target_text"; pairs() reads it as (subject,
+              target) pairs in tag order.
     detail    the named source of each row's own data, where the tag alone does not carry it;
     row_detail  the same, read one row at a time (ctx.detail).
     columns   in page order: key, label (with {name}, the target's name), kind (the builder's
@@ -136,6 +139,43 @@ ITEM_TAG_FAMILIES = [
 for _d in ITEM_TAG_FAMILIES:
     _d["feeds"] = [f"the {_d['family']} item categories (categories.build)"]
 
+# The other families of item categories (categories.build), read from tags. Each names the tags
+# its categories come from; categories.build applies the family's rule (its basis on each page).
+# Toolbelt: the slot an item fits, and that slot's own category (the kind of slot).
+CATEGORY_TOOLBELT = {"key": "category_toolbelt", "family": "toolbelt",
+                     "rows": {"rel": "fits_in_slot", "each": "target_uid", "in_game": None},
+                     "kind": {"rel": "parent.category", "each": "target_uid", "in_game": None}}
+# By what an item does: its capabilities, the two-slot and special-attack equipment, food with a
+# bonus, a trap's type (the trap type's list of traps), and seeds: what a Farming recipe takes to
+# plant (its Ingredients), unless the recipe makes compost.
+CATEGORY_USE = {"key": "category_use", "family": "use",
+                "rows": {"rel": "capability", "each": "target_text", "in_game": None},
+                "two_slots": {"rel": "also_fills", "in_game": None},
+                "special_attack": {"rel": "special_attack", "in_game": None},
+                "food_bonus": {"rel": "food_bonus", "in_game": None},
+                "trap_type": {"rel": "member_of", "each": "target_uid", "in_game": None,
+                              "where": {"qualifier": "HuntingTrapType.traps"}},
+                "seeds": {"rel": "uses_up.item", "each": "target_uid", "in_game": None,
+                          "where": {"qualifier": "Ingredients.Items[].Item"}, "subject_type": "FarmingRecipe"}}
+# Equipment sets: the set's Items list.
+CATEGORY_SET = {"key": "category_set", "family": "set", "rows": {"rel": "in_set", "each": "target_uid", "in_game": None}}
+# Made by a recipe: what each crafting recipe makes, with the recipe's category (tier), subcategory
+# (made), skill and, for Herblore, potency (potion); an upgraded item with the items it is
+# upgraded from (references.item RootItems[] and produces.upgrade of one ItemUpgrade).
+CATEGORY_MADE = {"key": "category_made", "family": "made",
+                 "rows": {"rel": "produces.craft", "each": "target_uid", "in_game": None},
+                 "category": {"rel": "parent.category", "each": "target_uid", "in_game": None},
+                 "subcategory": {"rel": "parent.subcategory", "each": "target_uid", "in_game": None},
+                 "skill": {"rel": "owned_by", "each": "target_entity", "in_game": None},
+                 "potency": {"rel": "potency", "each": "target_uid", "in_game": None},
+                 "upgraded": {"rel": "produces.upgrade", "each": "target_uid", "in_game": None},
+                 "upgraded_from": {"rel": "references.item", "each": "target_uid", "in_game": None,
+                                   "where": {"qualifier": "RootItems[]"}}}
+CATEGORY_FAMILIES = [CATEGORY_TOOLBELT, CATEGORY_USE, CATEGORY_SET, CATEGORY_MADE]
+for _d in CATEGORY_FAMILIES:
+    _d["feeds"] = [f"the {_d['family']} item categories (categories.build)"]
+CATEGORY_MADE["feeds"] += ["the tier and potion item categories (categories.build)"]
+
 # --- A skill's by-level table (server.api_skill_progression) -----------------------------------------
 # Its rows: the skill's own things in the game (owned_by), of a type some of whose things need a
 # level in the skill; each with its highest level tag in the skill, its XP and time (the figure
@@ -159,6 +199,9 @@ COMPARE_SLOTS = {"key": "compare_slots", "rows": {"rel": "equipment_slot", "each
 COMPARE_WEAPONS = {"key": "compare_weapons", "rows": {"rel": "weapon_type", "each": "target_uid", "in_game": None},
                    "figures": list(STAT_FIGURES[:3]),
                    "feeds": ["the Weapons by type comparisons (compare.equipment_groups)"]}
+# Food: every item the game gives a Food capability (its capability tag); its figure is what it heals.
+COMPARE_FOOD = {"key": "compare_food", "rows": {"rel": "capability", "target_text": "MelvorBase:Food", "in_game": None},
+                "figures": ["heals"], "feeds": ["the Food comparison (compare.food_group)"]}
 COMPARE_MONSTERS = {"key": "compare_monsters", "rows": {"rel": "type", "target_text": "Enemy", "in_game": None},
                     "figures": ["stat", "power_rating", "protection_rating", "enemy_level"],
                     "feeds": ["the Monsters comparison (compare.monster_group)"]}
@@ -292,12 +335,11 @@ def members(q, definition):
     for "generic"), or None where the tag has none."""
     spec = definition["rows"]
     each = spec.get("each")
-    if each not in ("target_entity", "target_uid"):
-        raise ValueError("an `each` definition makes one view per target_entity or target_uid")
+    if each not in ("target_entity", "target_uid", "target_text"):
+        raise ValueError("an `each` definition makes one view per target_entity, target_uid or target_text")
     detail = DETAILS[definition["detail"]](q) if definition.get("detail") else {}
-    where = {"in_game": spec["in_game"]} if spec.get("in_game") is not None else {}
     out = {}
-    for r in query.select(q, rel=spec["rel"], where=where, columns=("uid", each, "qualifier")):
+    for r in _select(q, spec, ("uid", each, "qualifier")):
         r["target"] = r[each]
         item = dict(detail[r["target"]][r["uid"]]) if detail else {}
         if spec.get("qualifier") == "groups":
@@ -305,6 +347,26 @@ def members(q, definition):
                               if r["qualifier"] is not None else None)
         out.setdefault(r["target"], {})[r["uid"]] = item
     return out
+
+
+def _select(q, spec, columns):
+    """The tag rows of a definition's rows (or one of its other tag specs): its relation, in_game
+    and "where" tests, of subjects of "subject_type" where it names one."""
+    where = dict(spec.get("where") or {})
+    if spec.get("in_game") is not None:
+        where["in_game"] = spec["in_game"]
+    found = query.select(q, rel=spec["rel"], where=where, columns=columns)
+    if spec.get("subject_type"):
+        typed = {r["uid"] for r in query.select(q, rel="type", target=spec["subject_type"])}
+        found = [r for r in found if r["uid"] in typed]
+    return found
+
+
+def pairs(q, spec):
+    """[(subject, target)] of a tag spec ({"rel", "each", "in_game", "where", "subject_type"}), in
+    tag order; a spec with no "each" gives (subject, None)."""
+    each = spec.get("each")
+    return [(r["uid"], r[each] if each else None) for r in _select(q, spec, ("uid",) + ((each,) if each else ()))]
 
 
 TARGETS = ("target_uid", "target_entity", "target_text", "qualifier")
@@ -620,8 +682,8 @@ def value(column, ctx, target, uid, item):
 
 
 # Every definition, in the order definitions.json lists them.
-DEFINITIONS = ([BOOSTS, FOUND_IN, USED_IN] + TABLES + [QUESTS, COMPARE_SLOTS, COMPARE_WEAPONS, COMPARE_MONSTERS]
-               + ITEM_TAG_FAMILIES + [PROGRESSION])
+DEFINITIONS = ([BOOSTS, FOUND_IN, USED_IN] + TABLES + [QUESTS, COMPARE_SLOTS, COMPARE_WEAPONS, COMPARE_MONSTERS, COMPARE_FOOD]
+               + ITEM_TAG_FAMILIES + CATEGORY_FAMILIES + [PROGRESSION])
 
 
 def as_data():

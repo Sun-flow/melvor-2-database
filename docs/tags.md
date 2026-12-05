@@ -54,7 +54,7 @@ Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)
 | Column | Meaning |
 | --- | --- |
 | `tag_id` | The tag (`tags.id`). |
-| `key` | `type`: the requirement's Type in the game's data (requirements.type), such as ItemStatistic. `statistic`: the statistic a statistic requirement counts: its Statistic field, the game's id. `techniques`: how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field. `target_ref`: the id the requirement names where that id matches no thing in the data. `quest_task`: a quest step requirement's Task field, as the data writes it (its count's base is not stated). `goal_id`: a QuestTaskGoalActive requirement's GoalId field, as the data writes it. `step`: the quest step the goal is in, counted from 1 as the quest's page counts them. `task`: the task within the quest step, counted from 1. `named.<Field>`: another thing the goal's data names in that field (PlayerCombatStyle, Potency, Location, Currency, SlotCategory): value is its uid, value_text the game's id where it matches no thing. `time_ms`: a CombatKillEnemyTime goal's TimeMS, in milliseconds. `min_damage`: a CombatSingleHitDamage goal's MinDamage. `level`: a HuntingMaxLevelAnimals goal's Level. `chance`: a trigger goal's Chance, where the data gives one. `using_bait`: set to 1 where a HuntingTrapAnimal goal's UsingBait is true. `without_fail`: set to 1 where a HuntingTrapAnimal goal's WithoutFail is true. `same_enclosure`: set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true. `use_output_quantity`: set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true. `use_base_cost`: set to 1 where a SpendPrayerCurrency goal's UseBaseCost is true. `goal_tag`: a goal condition's goal: the id of the goal's tag. `unit`: the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner). |
+| `key` | `type`: the requirement's Type in the game's data (requirements.type), such as ItemStatistic. `statistic`: the statistic a statistic requirement counts: its Statistic field, the game's id. `techniques`: how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field. `target_ref`: the id the requirement names where that id matches no thing in the data. `quest_task`: a quest step requirement's Task field, as the data writes it (its count's base is not stated). `goal_id`: a QuestTaskGoalActive requirement's GoalId field, as the data writes it. `field`: a produces tag's list on the source that names the item (item_sources.detail's first part: Product, Products, RandomProductsPerHit, ...). `step`: the quest step the goal is in, counted from 1 as the quest's page counts them. `task`: the task within the quest step, counted from 1. `named.<Field>`: another thing the goal's data names in that field (PlayerCombatStyle, Potency, Location, Currency, SlotCategory): value is its uid, value_text the game's id where it matches no thing. `time_ms`: a CombatKillEnemyTime goal's TimeMS, in milliseconds. `min_damage`: a CombatSingleHitDamage goal's MinDamage. `level`: a HuntingMaxLevelAnimals goal's Level. `chance`: a trigger goal's Chance, where the data gives one. `using_bait`: set to 1 where a HuntingTrapAnimal goal's UsingBait is true. `without_fail`: set to 1 where a HuntingTrapAnimal goal's WithoutFail is true. `same_enclosure`: set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true. `use_output_quantity`: set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true. `use_base_cost`: set to 1 where a SpendPrayerCurrency goal's UseBaseCost is true. `goal_tag`: a goal condition's goal: the id of the goal's tag. `unit`: the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner). |
 | `value`, `value_text` | The fact, as a number or as text. |
 
 `vocab` holds the explorer's words for the game's ids: `kind`, `key` (the game's id), `word`,
@@ -624,11 +624,11 @@ query page and for build-time queries: one array per column, `rel`, `target_enti
 `tag_details` alongside. A column no row fills is left out, and a column most rows leave null is
 sparse: `{"gaps": [...], "v": [...]}`, the rows it fills as distances from the row before, and
 their values (`query.column` reads either). Things (uid to name, type, path, entity, in_game, picture) are
-`index.json`. In this build it is 3.3 MB, 360 kB gzipped, for 99,642 tags and 14,033 details.
+`index.json`. In this build it is 3.4 MB, 371 kB gzipped, for 101,616 tags and 17,582 details.
 
 ```json
 {
-  "count": 99642,
+  "count": 101616,
   "strings": {
     "rel": ["type", "owned_by", "about", "..."],
     "target_entity": ["MelvorBase:Layout", "MelvorBase:Firemaking", "MelvorBase:Smithing", "..."],
@@ -670,7 +670,7 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 
 ## The relations
 
-99,642 rows in 142 relations, from the game build in the database this file was made from.
+101,616 rows in 147 relations, from the game build in the database this file was made from.
 
 | Relation | Label | Read the other way | Target | Family | Value | Origin | Rows | Basis |
 | --- | --- | --- | --- | --- | --- | --- | ---: | --- |
@@ -816,6 +816,11 @@ query.select(q, rel="goal_while.statistic", where={"detail.statistic": "MelvorBa
 | `experience` | XP | XP of | none | action | xp | game | 1,455 | an experience field of the thing: BaseExperience, BaseTechniqueExperience, BaseSurveyingExperience, BaseJournalTrackingExperience, BaseJournalTrappingExperience; qualifier is the field, value the figure. The game's data states no mastery experience |
 | `interval` | Time | Time of | none | action | ms | game | 2,180 | a time field of the thing in milliseconds: BaseInterval, BasePreparingInterval, BaseHeatingInterval, BaseStirringInterval, BaseBottlingInterval, GrownInterval, RegrowInterval, BaseVariantInterval, ProductInterval, LifespanInterval, BaseSurveyInterval, ProcInterval; or a shortest and longest time (BaseMinInterval/BaseMaxInterval, BaseMinTrackInterval/BaseMaxTrackInterval, BaseMinTrapInterval/BaseMaxTrapInterval), value the shortest and value_max the longest; qualifier is the field. A 0 is left out, as the thing's page leaves it out (the game writes 0 for a time that does not apply) |
 | `member_of` | Listed in | Lists | thing | membership |  | game | 5,954 | an edge one of a container's member lists reads (reverse.CONTAINS) where no parent relation holds it: the subject is the member, the target the container, one row per edge; qualifier is the list (<container type>.<key>) |
+| `capability` | Can be | Items that can be | text | classification |  | game | 1,540 | a key of the item's Capabilities, such as MelvorBase:Food; target_text is the key, one row each |
+| `food_bonus` | Bonus when eaten | Food with a bonus | text | classification |  | game | 34 | the item's Capabilities.Food.Bonuses is not empty; target_text names that field |
+| `special_attack` | Special attack | Items with this special attack | thing | classification |  | game | 77 | an entry of the item's Capabilities.Equipment.Attacks: the target is its Attack |
+| `in_set` | In the set | Items of the set | thing | membership |  | game | 168 | an equipment set's (EquipmentSetBonus) Items list names the item; the row reads from the item to the set |
+| `potency` | Potency | Recipes of this potency | thing | classification |  | game | 155 | a Herblore recipe's Potency field |
 
 ## How a definition is written
 
@@ -861,10 +866,15 @@ These are the definitions so far:
 - `compare_slots`: the Equipment by slot comparisons (compare.equipment_groups)
 - `compare_weapons`: the Weapons by type comparisons (compare.equipment_groups)
 - `compare_monsters`: the Monsters comparison (compare.monster_group)
+- `compare_food`: the Food comparison (compare.food_group)
 - `category_slot`: the slot item categories (categories.build)
 - `category_ammo`: the ammo item categories (categories.build)
 - `category_weapon`: the weapon item categories (categories.build)
 - `category_element`: the element item categories (categories.build)
+- `category_toolbelt`: the toolbelt item categories (categories.build)
+- `category_use`: the use item categories (categories.build)
+- `category_set`: the set item categories (categories.build)
+- `category_made`: the made item categories (categories.build); the tier and potion item categories (categories.build)
 - `progression`: the skill page's by-level table (server.api_skill_progression)
 
 ### Boosts
