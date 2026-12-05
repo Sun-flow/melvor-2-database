@@ -37,7 +37,8 @@ NO_REWARD = "The game's data gives no reward for this rank yet."
 RANK_POINTS_NOTE = ("Each rank needs a share of all the points the skill's tasks in the game give, as the owner reads the "
                     "game. The total adds up each task's base points; a rank's points are its share of the total, "
                     "rounded up. Checked against the game's Mastery Guild screen for Firemaking, Woodcutting and "
-                    "Fishing on 4 December 2026, from the owner's screenshots; the game's files do not state it.")
+                    "Fishing on 4 December 2026 and Prayer on 5 December 2026, from the owner's screenshots; not read from the "
+                    "game's files.")
 # The game's own placeholder for a reward still to come, in any case, with or without words after it.
 SOON = re.compile(r"^\W*coming soon\W*|\(\s*coming soon\s*\)\W*|^another bonus coming soon\W*$", re.I)
 IMAGE_TAG = re.compile(r"\[img[^\]]*\].*?\[/img\]", re.I | re.S)

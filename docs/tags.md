@@ -149,8 +149,8 @@ owner gave, with the date in its basis.
 
 | Fact | Subject | Value | Origin | Basis |
 | --- | --- | --- | --- | --- |
-| `skill_level_cap` | every | 99 | owner | the highest level a skill reaches: the owner confirmed 99 for the base game on 4 December 2026; the game's data does not hold it |
-| `statistic_unit` | MelvorBase:RanchingAnimalTimeSpentAliveStatistic | hours | owner | the owner said on 4 December 2026 that the value is in hours; the game's data does not state the unit |
+| `skill_level_cap` | every | 99 | owner | the highest level a skill reaches: the owner confirmed 99 for the base game on 4 December 2026; the game's data file has no level cap on a skill (its LevelCap and MaxLevel fields searched: Agility techniques' and an Astral Offerings reward's) |
+| `statistic_unit` | MelvorBase:RanchingAnimalTimeSpentAliveStatistic | hours | owner | the owner said on 4 December 2026 that the value is in hours; the game's text catalog agrees (RanchingAnimalTimeSpentAliveStatistic: "spend a total of {Current} / {Max} hours alive") |
 
 ### Drawing a requirement
 

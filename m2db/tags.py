@@ -277,8 +277,8 @@ DISPLAY_WORDS = edited("display_word", {"or": "or", "through": "through", "level
 # What a page says about a figure's origin where it shows one (the cap note under a level bar).
 ORIGIN_WORDS = {
     "game": "from the game's data",
-    "explorer": "the explorer's figure; the game's data does not hold it",
-    "owner": "given by the site's owner; the game's data does not hold it",
+    "explorer": "the explorer's figure, not read from the game's data",
+    "owner": "given by the site's owner, not read from the game's data",
 }
 
 
@@ -349,9 +349,11 @@ VERB_BASIS = ("the explorer's instruction for the statistic, the action word tha
 FACTS = [
     ("skill_level_cap", None, 99, None, "owner",
      "the highest level a skill reaches: the owner confirmed 99 for the base game on 4 December 2026; the game's "
-     "data does not hold it"),
+     "data file has no level cap on a skill (its LevelCap and MaxLevel fields searched: Agility techniques' and an "
+     "Astral Offerings reward's)"),
     ("statistic_unit", "MelvorBase:RanchingAnimalTimeSpentAliveStatistic", None, "hours", "owner",
-     "the owner said on 4 December 2026 that the value is in hours; the game's data does not state the unit"),
+     "the owner said on 4 December 2026 that the value is in hours; the game's text catalog agrees "
+     "(RanchingAnimalTimeSpentAliveStatistic: \"spend a total of {Current} / {Max} hours alive\")"),
 ]
 
 
