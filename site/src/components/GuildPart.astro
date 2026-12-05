@@ -1,5 +1,5 @@
 ---
-// The Mastery Guild's part of one thing's page (m2db/guild.py): a task's goals (as pills),
+// The Mastery Guild's part of one thing's page (m2db/guild.py): a task's goals (as sentences),
 // difficulty, skill and chain; the skill a pet's trigger names; what a guild bonus's text says
 // beyond its bonuses.
 import Section from './Section.astro';
@@ -17,7 +17,7 @@ const { guild: g, name } = Astro.props;
 {g?.kind === 'task' ? (
   <Section id="guild" title="Mastery Guild" count={g.chain.length ? plural(g.chain.length, 'task') : null}>
     <dl class="kv">
-      {(g.goals || []).length ? <Fragment><dt>Goal</dt><dd><Goals goals={g.goals} /></dd></Fragment> : null}
+      {(g.goals || []).length ? <Fragment><dt>Goal</dt><dd><Goals goals={g.goals} explain /></dd></Fragment> : null}
       <dt>Difficulty</dt>
       <dd>{g.difficulty ? <Fragment><Obj of={g.difficulty} />{g.base_points != null ? <span class="t-label"> · {plural(g.base_points, 'base point')}</span> : null}</Fragment> : <span class="text-muted">Not in the game's data</span>}</dd>
       <dt>Skill</dt>

@@ -178,6 +178,13 @@ DETAIL_KEYS = {
 #     a time in milliseconds as seconds ("82.41 s").
 #   chips: "count": true on a chip puts the "× N" or the amount on that chip rather than the
 #     target's ([ trap : animals × 20  in Bushlands ]).
+#   chips: {"conditions": [kinds]} the goal's conditions of those kinds, here, in that order;
+#     {"conditions": "rest"} the others, in condition_order. Conditions no chip places come last.
+#   chips: "pictures": {"condition": kind, "whose": w} on a chip: the pictures of the targets of the
+#     goal's conditions of that kind and subject, before the chip's name, each said as its own
+#     words ("enemy uses Ranged"): [ kill : 100 (Ranged) monsters ].
+#   value {"show": "times", "place": "before"}: the count before the counted chip's name, with no
+#     "×" ([ kill : 100 monsters ]).
 #   conditions "inline": the goal's conditions are chips of its pill, each its own drawing's lead
 #     word then its chips ([ kill : monsters × 100  with Melee  level 1–9  enemy uses Ranged ]).
 _TIMES = {"show": "times", "above": 1}
@@ -188,9 +195,14 @@ def _word(key):
     return tags.DISPLAY_WORDS[key]
 
 
+# The order a goal's conditions are drawn in, where its chips do not place them: the enemy's
+# level, armour and ward, then a combat style, a stance, a Slayer task and the prayers' cost.
+CONDITION_ORDER = ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"]
+
+
 def _pill(word, chips=("target",), value=_TIMES, lead_picture=None, needs=("target",), extras=None):
     d = {"shape": "pill", "lead": {"word": word}, "chips": list(chips), "value": value, "lead_picture": lead_picture,
-         "needs": list(needs), "conditions": "inline"}
+         "needs": list(needs), "conditions": "inline", "condition_order": CONDITION_ORDER}
     if extras:
         d["extras"] = extras
     return d
@@ -212,8 +224,15 @@ GOAL_DISPLAY = {
     "make": _pill("make", lead_picture="entity"),
     "preserve": _pill("preserve", chips=(_any("items"),), lead_picture="entity", needs=()),
     "observe": _pill("observe"),
-    "kill": _pill("kill", chips=(_any("monsters"), {"named": "PlayerCombatStyle", "word": _word("with")},
-                                 {"named": "PlayerStance", "word": _word("with")}), needs=()),
+    # The owner's order (4 December 2026): count, the enemy's style as a picture, the target, the
+    # enemy's levels and armour, then the player's style and stance ([ kill : 100 (Ranged) monsters
+    # levels 1–9 with Melee ]).
+    "kill": _pill("kill", chips=(dict(_any("monsters"), count=True, pictures={"condition": "combat_style", "whose": "Enemy"}),
+                                 {"conditions": ["combat_level", "armour", "ward"]},
+                                 {"named": "PlayerCombatStyle", "word": _word("with")}, {"conditions": ["combat_style"]},
+                                 {"named": "PlayerStance", "word": _word("with")}, {"conditions": ["stance"]},
+                                 {"conditions": "rest"}),
+                  value={"show": "times", "above": 1, "place": "before"}, needs=()),
     "clear": _pill("clear"),
     "apply_effect": _pill("apply"),
     "cook": _pill("cook"),
@@ -534,6 +553,8 @@ class Reader:
             out["verb"] = _word(CONDITION_WHOSE[t["qualifier"]])
         if (out["kind"], t["qualifier"]) in CONDITION_RANGES:
             out["range_word"] = _word(CONDITION_RANGES[(out["kind"], t["qualifier"])])
+            if out["kind"] == "combat_level":
+                out["range_word_many"] = _word("levels")   # "levels 1–9", but "level 100+"
         return out
 
     def goal(self, t, conditions):

@@ -1,21 +1,22 @@
 ---
-// Goals (m2db/goals.py: a Mastery Guild task's goals) as pills. The conditions a goal is counted
-// under are chips of its pill where its display says so (inline), else a pill each under it. A goal
-// whose relation has no drawing shows its words.
+// Goals (m2db/goals.py: a Mastery Guild task's goals). In a table they are pills: the conditions a
+// goal is counted under are chips of its pill where its display says so (inline), else a pill each
+// under it, and a goal whose relation has no drawing shows its words. On the task's own page
+// (`explain`), each goal is its sentence and each condition its own, as the backend words them.
 import Req from './Req.astro';
 import { conditionsInline } from '../lib/req-shape';
 
-interface Props { goals: any[] }
-const { goals } = Astro.props;
+interface Props { goals: any[]; explain?: boolean }
+const { goals, explain = false } = Astro.props;
 ---
 {goals.length ? (
   <ul class="plain goals">
     {goals.map((g) => (
       <li>
-        <Req reqs={[g]} />
-        {(g.conditions || []).length && !conditionsInline(g) ? (
+        {explain ? <span class="goal-text" data-rel={g.rel}>{g.text}</span> : <Req reqs={[g]} />}
+        {(g.conditions || []).length && (explain || !conditionsInline(g)) ? (
           <ul class="plain goal-conditions">
-            {g.conditions.map((c: any) => <li><Req reqs={[c]} /></li>)}
+            {g.conditions.map((c: any) => <li>{explain ? c.text : <Req reqs={[c]} />}</li>)}
           </ul>
         ) : null}
         <code class="req-source t-label" data-view="data">{[g.field, g.json_path].filter(Boolean).join(' ') || g.rel}</code>

@@ -36,7 +36,8 @@ NO_REWARD = "The game's data gives no reward for this rank yet."
 # The note under a skill's ranks, where they have points (rank_points, the owner's reading).
 RANK_POINTS_NOTE = ("Each rank needs a share of all the points the skill's tasks in the game give, as the owner reads the "
                     "game. The total adds up each task's base points; a rank's points are its share of the total, "
-                    "rounded up. The game's own rounding is not known.")
+                    "rounded up. Checked against the game's Mastery Guild screen for Firemaking, Woodcutting and "
+                    "Fishing on 4 December 2026, from the owner's screenshots; the game's files do not state it.")
 # The game's own placeholder for a reward still to come, in any case, with or without words after it.
 SOON = re.compile(r"^\W*coming soon\W*|\(\s*coming soon\s*\)\W*|^another bonus coming soon\W*$", re.I)
 IMAGE_TAG = re.compile(r"\[img[^\]]*\].*?\[/img\]", re.I | re.S)
@@ -373,7 +374,9 @@ RELATIONS = {
                     "the owner's reading on 4 December 2026 that a rank's PointPercentRequired is a share of the skill's "
                     "total Mastery Guild points; the total is the sum of BasePoints of the difficulty (Category) of every "
                     "task tied to the skill (guild_skill) that is in the game, from the game's data; value is the share "
-                    "times the total, rounded up to a whole point (the game's own rounding is not known); target_entity "
+                    "times the total, rounded up to a whole point. Both the total and the rounding up match the game's Mastery "
+                    "Guild screen in the owner's screenshots of 4 December 2026 (build 27079290: Firemaking, Woodcutting and "
+                    "Fishing), a source outside the game's files; target_entity "
                     "is the skill, tag_details share and total",
                     {"shape": "pill", "lead": {"icon": "guild"}, "lead_picture": "entity", "chips": [],
                      "value": {"show": "label", "template": "{share:percent} · {value} of {total} points"},
@@ -445,8 +448,8 @@ def rank_point_totals(q, rows):
 
 
 def tag_rank_points(q, w):
-    """Write each rank's rank_points tag (Writer w): its share of the skill's total points, rounded up.
-    Written after every other tag, so those keep their ids."""
+    """Write each rank's rank_points tag (Writer w): its share of the skill's total points, rounded up
+    (as the game's Mastery Guild screen shows). Written after every other tag, so those keep their ids."""
     import math
     totals = rank_point_totals(q, w.rows)
     for row in [r for r in w.rows if r[2] == "points_required"]:
@@ -463,7 +466,8 @@ def rank_points(uid):
     if not t:
         return None
     det = {d["key"]: d["value"] for d in _srv().q("SELECT key, value FROM tag_details WHERE tag_id=?", t["id"])}
-    return {"tag_id": t["id"], "rel": "rank_points", "value": int(t["value"]), "share": det.get("share"),
+    v = t["value"]
+    return {"tag_id": t["id"], "rel": "rank_points", "value": int(v) if float(v).is_integer() else v, "share": det.get("share"),
             "total": int(det["total"]) if det.get("total") is not None else None, "entity": t["target_entity"],
             "entity_name": _loaded("entities", _entity_names).get(t["target_entity"])}
 

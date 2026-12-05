@@ -10,40 +10,41 @@ on, and how many tags use it.
 
 ## Unsure
 
-- [ ] `statistic_verb:MelvorBase:FiremakingItemSpent` → **burn** — counts the statistic `FiremakingItemSpent` (the logs and cores burned, spent rather than gained); `[ burn : Blessed Log × 50 ]` on `thieving-distraction/holy-distraction`; tags: 1
+- [x] `statistic_verb:MelvorBase:FiremakingItemSpent` → **burn** — counts the statistic `FiremakingItemSpent` (the logs and cores burned, spent rather than gained); `[ burn : Blessed Log × 50 ]` on `thieving-distraction/holy-distraction`; tags: 1
 - [ ] `statistic_verb:MelvorBase:FiremakingItemGained` → **burn for** — counts the statistic `FiremakingItemGained`; `[ burn for : Charcoal × 250 ]` on `mastery-guild-task/firemaking-task43`; tags: 20
-- [ ] `statistic_verb:MelvorBase:CombatDungeonCompleted` → **clear** — counts the statistic `CombatDungeonCompleted`; `[ clear : Hobgolbin Camp × 10 ]` on `shop-purchase/bank-space-combat1`; tags: 20
-- [ ] `statistic_verb:MelvorBase:RanchingItemGained` → **collect** — counts the statistic `RanchingItemGained`; `[ collect : Egg × 500 ]` on `mastery-guild-task/ranching-task85`; tags: 56
-- [ ] `statistic_verb:MelvorBase:AgilityCourseCompleted` → **complete** — counts the statistic `AgilityCourseCompleted`; `[ complete : Ashen Lands Trail × 50 ]` on `woodcutting-recipe/ashen-tree`; tags: 27
-- [ ] `statistic_verb:MelvorBase:WoodcuttingItemGained` → **cut** — counts the statistic `WoodcuttingItemGained` (also counts Bird Nest and other items that are not logs); `[ cut : Normal Log × 3 ]` on `bank-navigation-option/bank`; tags: 55
-- [ ] `statistic_verb:MelvorBase:AgilityItemGained` → **earn** — counts the statistic `AgilityItemGained`; `[ earn : Agility Mark × 150 ]` on `mastery-guild-task/agility-task42`; tags: 11
-- [ ] `statistic_verb:MelvorBase:RanchingAnimalTimeSpentAliveStatistic` → **keep alive** — counts the statistic `RanchingAnimalTimeSpentAliveStatistic`; `[ keep alive : Chicken 100 hours ]` on `mastery-guild-task/ranching-task142`; tags: 52
-- [ ] `statistic_verb:MelvorBase:CombatItemGained` → **loot** — counts the statistic `CombatItemGained`; `[ loot : Bone × 250 ]` on `mastery-guild-task/prayer-task101`; tags: 34
-- [ ] `statistic_verb:MelvorBase:BankCurrencyFromSale` → **sell for** — counts the statistic `BankCurrencyFromSale`; `[ sell for : Gold Pieces × 250 ]` on `shop-navigation-option/shop`; tags: 3
-- [ ] `statistic_verb:MelvorBase:ThievingItemGained` → **steal** — counts the statistic `ThievingItemGained` (new with the 4 December game build); `[ steal : Lemon ]` on `mastery-guild-task/thieving-task88`; tags: 80
+- [x] `statistic_verb:MelvorBase:CombatDungeonCompleted` → **clear** — counts the statistic `CombatDungeonCompleted`; `[ clear : Hobgolbin Camp × 10 ]` on `shop-purchase/bank-space-combat1`; tags: 20
+- [x] `statistic_verb:MelvorBase:RanchingItemGained` → **collect** — counts the statistic `RanchingItemGained`; `[ collect : Egg × 500 ]` on `mastery-guild-task/ranching-task85`; tags: 56
+- [x] `statistic_verb:MelvorBase:AgilityCourseCompleted` → **complete** — counts the statistic `AgilityCourseCompleted`; `[ complete : Ashen Lands Trail × 50 ]` on `woodcutting-recipe/ashen-tree`; tags: 27
+- [x] `statistic_verb:MelvorBase:WoodcuttingItemGained` → **cut** — counts the statistic `WoodcuttingItemGained` (also counts Bird Nest and other items that are not logs); `[ cut : Normal Log × 3 ]` on `bank-navigation-option/bank`; tags: 55
+- [x] `statistic_verb:MelvorBase:AgilityItemGained` → **earn** — counts the statistic `AgilityItemGained`; `[ earn : Agility Mark × 150 ]` on `mastery-guild-task/agility-task42`; tags: 11
+- [x] `statistic_verb:MelvorBase:RanchingAnimalTimeSpentAliveStatistic` → **keep alive** — counts the statistic `RanchingAnimalTimeSpentAliveStatistic`; `[ keep alive : Chicken 100 hours ]` on `mastery-guild-task/ranching-task142`; tags: 52
+- [x] `statistic_verb:MelvorBase:CombatItemGained` → **loot** — counts the statistic `CombatItemGained`; `[ loot : Bone × 250 ]` on `mastery-guild-task/prayer-task101`; tags: 34
+- [x] `statistic_verb:MelvorBase:BankCurrencyFromSale` → **sell for** — counts the statistic `BankCurrencyFromSale`; `[ sell for : Gold Pieces × 250 ]` on `shop-navigation-option/shop`; tags: 3
+- [x] `statistic_verb:MelvorBase:ThievingItemGained` → **steal** — counts the statistic `ThievingItemGained` (new with the 4 December game build); `[ steal : Lemon ]` on `mastery-guild-task/thieving-task88`; tags: 80
 - [ ] `statistic_verb:MelvorBase:EnemyTasksCompleted` → **task** — counts the statistic `EnemyTasksCompleted`; `[ task : Wolf ]` on `ranching-animal/wolf`; tags: 12
-- [ ] `statistic_verb:MelvorBase:SlayerMasterTasksCompleted` → **task** — counts the statistic `SlayerMasterTasksCompleted`; `[ task : Galan × 15 ]` on `shop-purchase/basic-food-resupply`; tags: 68
-- [ ] `statistic_verb:MelvorBase:AstrologyTotalMajorNodesUnlocked` → **unlock** — counts the statistic `AstrologyTotalMajorNodesUnlocked` (a total across every constellation); `[ unlock : major nodes × 4 ]` on `mastery-guild-task/astrology-task7`; tags: 6
+- [x] `statistic_verb:MelvorBase:SlayerMasterTasksCompleted` → **task** — counts the statistic `SlayerMasterTasksCompleted`; `[ task : Galan × 15 ]` on `shop-purchase/basic-food-resupply`; tags: 68
+- [x] `statistic_verb:MelvorBase:AstrologyTotalMajorNodesUnlocked` → **unlock** — counts the statistic `AstrologyTotalMajorNodesUnlocked` (a total across every constellation); `[ unlock : major nodes × 4 ]` on `mastery-guild-task/astrology-task7`; tags: 6
 - [ ] `statistic_verb:MelvorBase:AstrologyTotalMinorNodesUnlocked` → **unlock** — counts the statistic `AstrologyTotalMinorNodesUnlocked` (a total across every constellation); `[ unlock : minor nodes × 8 ]` on `mastery-guild-task/astrology-task13`; tags: 6
-- [ ] `lead_word:break early` → **break early** — leads the pill of goal.early_break (rocks that break early in Mining); `[ break early : rocks × 500 ]` on `mastery-guild-task/mining-task86`; tags: 6
-- [ ] `lead_word:create` → **create** — leads the pill of goal_while.shortcuts (Agility shortcuts created); `[ create : shortcuts ]` on `mastery-guild-task/agility-task37`; tags: 5
-- [ ] `lead_word:cut instantly` → **cut instantly** — leads the pill of goal.instant_cut (instant cuts in Woodcutting; the data does not say whether a cut fells the tree); `[ cut instantly : trees × 250 ]` on `mastery-guild-task/woodcutting-task106`; tags: 6
-- [ ] `lead_word:deal` → **deal** — leads the pill of goal.damage_dealt, goal.effect_damage, goal.tree_damage (damage dealt in combat, by an effect, and to trees in Woodcutting); `[ deal : 2,500 damage ]` on `mastery-guild-task/woodcutting-task70`; tags: 203
-- [ ] `lead_word:evade` → **evade** — leads the pill of goal.evade; `[ evade : attacks × 100 ]` on `mastery-guild-task/defence-task111`; tags: 71
-- [ ] `lead_word:find` → **find** — leads the pill of goal_while.collectables, goal_while.rare_species (rare species and collectables found in Hunting); `[ find : rare species ]` on `mastery-guild-task/hunting-task13`; tags: 9
-- [ ] `lead_word:gain` → **gain** — leads the pill of goal.gain_item, goal.gain_item_value (items gained by any means in a skill; also the value of the items gained, in a currency); `[ gain : Raw Sardine × 15 ]` on `quest/mq2`; tags: 103
-- [ ] `lead_word:have` → **have** — leads the pill of goal_trigger.same_animal (a Ranching trigger: animals of one kind); `[ have : Chicken ]` on `mastery-guild-task/ranching-task7`; tags: 108
-- [ ] `lead_word:heal` → **heal** — leads the pill of goal.auto_eat_healing (healing by auto eat); `[ heal : 20,000 by auto eat ]` on `mastery-guild-task/hitpoints-task90`; tags: 17
-- [ ] `lead_word:hit` → **hit** — leads the pill of goal.big_hits (hits of at least a damage); `[ hit : 70+ damage × 50 ]` on `mastery-guild-task/strength-task75`; tags: 34
-- [ ] `lead_word:skip` → **skip** — leads the pill of goal.skip_step (recipe steps skipped); `[ skip : steps × 250 ]` on `mastery-guild-task/smithing-task82`; tags: 6
-- [ ] `lead_word:spend` → **spend** — leads the pill of goal.spend (Prayer Points spent); `[ spend : Prayer Points 3,000 ]` on `mastery-guild-task/prayer-task9`; tags: 51
-- [ ] `lead_word:steal` → **steal** — leads the pill of goal.hitpoints_stolen (hitpoints stolen in combat); `[ steal : 5,000 hitpoints ]` on `mastery-guild-task/hitpoints-task60`; tags: 15
+- [x] `lead_word:break early` → **break early** — leads the pill of goal.early_break (rocks that break early in Mining; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveEarlyBreakGoal) says "Break any Rock early (or in 1 hit) N times"); `[ break early : rocks × 500 ]` on `mastery-guild-task/mining-task86`; tags: 6
+- [x] `lead_word:create` → **create** — leads the pill of goal_while.shortcuts (Agility shortcuts created); `[ create : shortcuts ]` on `mastery-guild-task/agility-task37`; tags: 5
+- [x] `lead_word:cut instantly` → **cut instantly** — leads the pill of goal.instant_cut (instant cuts in Woodcutting; the data does not say whether a cut fells the tree); `[ cut instantly : trees × 250 ]` on `mastery-guild-task/woodcutting-task106`; tags: 6
+- [ ] `lead_word:deal` → **deal** — leads the pill of goal.damage_dealt, goal.effect_damage, goal.tree_damage (damage dealt in combat, by an effect, and to trees in Woodcutting; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveDamageEnemyGoal) says "Deal N damage"); `[ deal : 2,500 damage ]` on `mastery-guild-task/woodcutting-task70`; tags: 203
+- [x] `lead_word:evade` → **evade** — leads the pill of goal.evade (the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveEvadeAttacksGoal) says "Evade N attacks from Enemies"); `[ evade : attacks × 100 ]` on `mastery-guild-task/defence-task111`; tags: 71
+- [x] `lead_word:find` → **find** — leads the pill of goal_while.collectables, goal_while.rare_species (rare species and collectables found in Hunting); `[ find : rare species ]` on `mastery-guild-task/hunting-task13`; tags: 9
+- [x] `lead_word:gain` → **gain** — leads the pill of goal.gain_item, goal.gain_item_value (items gained by any means in a skill; also the value of the items gained, in a currency, where the game's own goal text (Melvor2.exe catalog, ActiveGainItemValueGoal) says "Create N Gold Pieces worth of products"); `[ gain : Raw Sardine × 15 ]` on `quest/mq2`; tags: 103
+- [x] `lead_word:have` → **have** — leads the pill of goal_trigger.same_animal (a Ranching trigger: animals of one kind); `[ have : Chicken ]` on `mastery-guild-task/ranching-task7`; tags: 108
+- [x] `lead_word:heal` → **heal** — leads the pill of goal.auto_eat_healing (healing by auto eat; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveHealFromAutoEatGoal) says "Heal for N Hitpoints from Auto Eat"); `[ heal : 20,000 by auto eat ]` on `mastery-guild-task/hitpoints-task90`; tags: 17
+- [x] `lead_word:hit` → **hit** — leads the pill of goal.big_hits (hits of at least a damage; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveSingleHitDamageGoal) says "Deal at least D damage in a single hit N times"); `[ hit : 70+ damage × 50 ]` on `mastery-guild-task/strength-task75`; tags: 34
+- [ ] `lead_word:kill` → **kill** — leads the pill of goal.kill, goal.kill_in_time (the game's own goal text (Melvor2.exe catalog, ActiveKillEnemyGoal) says "Slay N Enemies"); `[ kill : Archery Target × 3  with Ranged ]` on `quest/mq1`; tags: 567
+- [x] `lead_word:skip` → **skip** — leads the pill of goal.skip_step (recipe steps skipped); `[ skip : steps × 250 ]` on `mastery-guild-task/smithing-task82`; tags: 6
+- [x] `lead_word:spend` → **spend** — leads the pill of goal.spend (Prayer Points spent; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveSpendPrayerCurrencyGoal) says "Spend N Prayer Points while fighting"); `[ spend : Prayer Points 3,000 ]` on `mastery-guild-task/prayer-task9`; tags: 51
+- [x] `lead_word:steal` → **steal** — leads the pill of goal.hitpoints_stolen (hitpoints stolen in combat; the game's own goal text (gettext catalog embedded in Melvor2.exe, ActiveStealHitpointsGoal) says "Lifesteal N Hitpoints from Enemies"); `[ steal : 5,000 hitpoints ]` on `mastery-guild-task/hitpoints-task60`; tags: 15
 - [ ] `lead_word:techniques` → **techniques** — leads the pill of feature_needs.technique_count, goal_while.technique_count; `[ techniques : … ]` on `hunting-animal/green-butterfly`; tags: 9
-- [ ] `lead_word:use` → **use** — leads the pill of feature_needs.combat_style, feature_needs.stance, unlocked_by.combat_style (a combat style or stance in use, where the data does not say whose); `[ use : Ranged ]` on `enemy/archery-target`; tags: 11
-- [ ] `chip_word:at base cost` → **at base cost** — a chip where the goal's `use_base_cost` flag is set (from the goal's UseBaseCost field); `[ spend : Prayer Points 3,000 ]` on `mastery-guild-task/prayer-task9`; tags: 51
+- [x] `lead_word:use` → **use** — leads the pill of feature_needs.combat_style, feature_needs.stance, unlocked_by.combat_style (a combat style or stance in use, where the data does not say whose); `[ use : Ranged ]` on `enemy/archery-target`; tags: 11
+- [x] `chip_word:at base cost` → **at base cost** — a chip where the goal's `use_base_cost` flag is set (from the goal's UseBaseCost field); `[ spend : Prayer Points 3,000 ]` on `mastery-guild-task/prayer-task9`; tags: 51
 - [ ] `chip_word:in one enclosure` → **in one enclosure** — a chip where the goal's `same_enclosure` flag is set (from the goal's SameEnclosure field); `[ have : Chicken × 22 ]` on `mastery-guild-task/ranching-task72`; tags: 43
 - [ ] `display_word:with` → **with** — the player's style or stance (also before the goal's own PlayerCombatStyle and PlayerStance chips); tags: 730
-- [ ] `display_word:enemy_uses` → **enemy uses** — the enemy's style or stance; tags: 375
+- [ ] `display_word:enemy_uses` → **enemy uses** — the enemy's style or stance (screen-reader words and tooltip of the enemy's style picture in a kill goal ([ kill : 100 (Ranged) monsters ]); shown as words in other goals); tags: 375
 - [ ] `display_word:attacks` → **attacks** — the chip of attacks evaded; tags: 71
 - [ ] `display_word:rocks` → **rocks** — the chip of early breaks of any rock; tags: 6
 - [ ] `display_word:trees` → **trees** — the chip of instant cuts of any tree; tags: 6
@@ -56,6 +57,7 @@ on, and how many tags use it.
 - [ ] `display_word:worth` → **worth** — before the currency of the value of items gained; tags: 72
 - [ ] `display_word:on_slayer_task` → **on a Slayer task** — the chip of a goal counted on a Slayer task; tags: 54
 - [ ] `display_word:prayer_cost` → **base prayer cost** — before the active prayers' base cost (from the condition's MinBaseTotalCost field); tags: 40
+- [ ] `display_word:levels` → **levels** — before the enemy's level range with both ends (the owner's "levels 1–9"; an open range keeps "level 100+"); tags: 686
 
 ## Settled so far
 
@@ -88,7 +90,6 @@ on, and how many tags use it.
 - [ ] `lead_word:equip` → **equip** — leads the pill of goal_trigger.equipped, goal_trigger.toolbelt, unlocked_by.equipped, unlocked_by.toolbelt; `[ equip : Abyssal Vault Key Mould ]` on `artisan-recipe/abyssal-vault-key`; tags: 201
 - [ ] `lead_word:fish` → **fish** — leads the pill of goal.fish; `[ fish : Shallow Pools × 200 ]` on `mastery-guild-task/fishing-task7`; tags: 69
 - [ ] `lead_word:harvest` → **harvest** — leads the pill of goal.harvest; `[ harvest : Oak Tree ]` on `mastery-guild-task/farming-task88`; tags: 51
-- [ ] `lead_word:kill` → **kill** — leads the pill of goal.kill, goal.kill_in_time; `[ kill : Archery Target × 3  with Ranged ]` on `quest/mq1`; tags: 567
 - [ ] `lead_word:make` → **make** — leads the pill of goal.make; `[ make : Climbing Hook × 6 ]` on `quest/mq4`; tags: 175
 - [ ] `lead_word:mine` → **mine** — leads the pill of goal.mine; `[ mine : Stone Debris ]` on `quest/mq3`; tags: 77
 - [ ] `lead_word:observe` → **observe** — leads the pill of goal.observe; `[ observe : Ceedyr's Pathway ]` on `quest/mq14`; tags: 3

@@ -8,6 +8,7 @@
 import Pic from './Pic.astro';
 import ReqIcon from './ReqIcon.astro';
 import ReqChip from './ReqChip.astro';
+import ChipPics from './ChipPics.astro';
 import LevelPill from './LevelPill.astro';
 import { imageOf, skillImage } from '../lib/data';
 import { alternatives, drawingOf, WORDS, type Chip, type Drawing, type Lead, type Thing } from '../lib/req-shape';
@@ -42,8 +43,8 @@ const rel = reqs[0]?.rel;
       {d.shape === 'words' ? <span class="req-text" data-req-type={rel}>{d.text}</span> : bodies.map((chips, i) => (
         <Fragment>
           {i ? <span class="req-alt-or">{WORDS.or}</span> : null}
-          {chips.map((c) => c.thing ? <ReqChip thing={c.thing} word={c.word} figure={c.figure} />
-            : <span class="req-chip req-chip-plain">{c.plain}{c.figure ? <span class="req-chip-figure">{c.figure}</span> : null}</span>)}
+          {chips.map((c) => c.thing ? <ReqChip thing={c.thing} word={c.word} figure={c.figure} count={c.count} pics={c.pics} />
+            : <span class="req-chip req-chip-plain">{c.count ? <span class="req-chip-count">{c.count}</span> : null}<ChipPics pics={c.pics} />{c.plain}{c.figure ? <span class="req-chip-figure">{c.figure}</span> : null}</span>)}
         </Fragment>
       ))}
     </span>

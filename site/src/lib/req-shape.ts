@@ -7,8 +7,11 @@ import { num, pct, secs } from './format';
 export interface Thing { uid: number | null; name: string }
 export interface Cap { value: number; origin: string; basis?: string | null }
 /** A thing the pill names (`thing`), with a word before its name and a figure after it, or a plain
- * chip of words (`plain`), with a figure after them. */
-export interface Chip { thing?: Thing | null; word?: string | null; figure?: string | null; plain?: string }
+ * chip of words (`plain`), with a figure after them. `count` is a number before the name, `pics`
+ * pictures before it, each with the words a screen reader hears for it. */
+export interface Pictured { thing: Thing; said: string }
+export interface Chip { thing?: Thing | null; word?: string | null; figure?: string | null; plain?: string;
+  count?: string | null; pics?: Pictured[] }
 /** A lead: a symbol with the word said for it, or an action word; then a qualifying picture. */
 export interface Lead { icon?: string; said?: string; word?: string; entity?: string | null; entityName?: string | null }
 export type Drawing =
@@ -21,9 +24,10 @@ interface Display {
   lead?: { icon?: string; word?: string; word_from?: string } | null;
   lead_picture?: 'entity' | 'target' | null;
   chips?: (string | { named?: string; word?: string; of?: string; or_text?: string; or_from?: string; text?: string;
-    template?: string; count?: boolean })[];
+    template?: string; count?: boolean; conditions?: string[] | 'rest'; pictures?: { condition: string; whose?: string } })[];
+  condition_order?: string[];
   extras?: { flag: string; text: string }[];
-  value?: { show: string; above?: number; template?: string; text?: string; unit_from?: string; word_from?: string;
+  value?: { show: string; above?: number; place?: string; template?: string; text?: string; unit_from?: string; word_from?: string;
     cap?: { fact?: string; rel?: string } } | null;
   needs?: string[];
   mode?: string;
@@ -64,9 +68,10 @@ const fill = (template: string, r: any): string =>
   template.replace(/\{(\w+)(?::(\w+))?\}/g, (_, k, as) =>
     typeof r[k] !== 'number' ? String(r[k] ?? '') : as === 'percent' ? pct(r[k]) : as === 'secs' ? secs(r[k]) : num(r[k]));
 
-/** A range after its word: "level 1–9", or "armour 50+" where it has no top. */
-const range = (word: string, lo: number | null, hi: number | null): string =>
-  word + ' ' + (lo != null && hi != null ? `${num(lo)}–${num(hi)}` : lo != null ? `${num(lo)}+` : `≤ ${num(hi ?? 0)}`);
+/** A range after its word: "levels 1–9" (the word for many where it has one), or "level 100+" and
+ * "armour 50+" where it has no top. */
+const range = (word: string, lo: number | null, hi: number | null, many?: string | null): string =>
+  lo != null && hi != null ? `${many || word} ${num(lo)}–${num(hi)}` : word + ' ' + (lo != null ? `${num(lo)}+` : `≤ ${num(hi ?? 0)}`);
 
 function leadOf(d: Display, r: any): Lead | null {
   const lead: Lead = {};
@@ -99,7 +104,19 @@ export function drawingOf(r: any): Drawing {
   const chips: Chip[] = [];
   let onTarget: Chip | null = null;
   let counted: Chip | null = null;
+  // The goal's conditions not yet drawn, for the chips that place them (inline conditions).
+  const order = d.condition_order ?? [];
+  const rank = (c: any) => { const i = order.indexOf(c.kind); return i < 0 ? order.length : i; };
+  let pool: any[] = d.conditions === 'inline' ? [...(r.conditions ?? [])] : [];
+  const take = (test: (c: any) => boolean): any[] => { const got = pool.filter(test); pool = pool.filter((c) => !test(c)); return got; };
   for (const c of d.chips ?? []) {
+    if (typeof c === 'object' && c.conditions) {
+      const kinds = c.conditions;
+      const got = kinds === 'rest' ? take(() => true).sort((a, b) => rank(a) - rank(b))
+        : kinds.flatMap((k) => take((x) => x.kind === k));
+      for (const x of got) chips.push(...conditionChips(x));
+      continue;
+    }
     const isTarget = c === 'target' || (typeof c === 'object' && c.of === 'target');
     const thing = typeof c === 'string' ? r[c] : c.named ? r.named?.[c.named] : c.of ? r[c.of] : null;
     let chip: Chip | null = null;
@@ -109,6 +126,12 @@ export function drawingOf(r: any): Drawing {
     else if (typeof c === 'object' && c.text) chip = { plain: c.text };
     else if (typeof c === 'object' && c.template) chip = { plain: fill(c.template, r) };
     if (!chip) continue;
+    if (typeof c === 'object' && c.pictures) {
+      const p = c.pictures;
+      const pics = take((x) => x.kind === p.condition && (!p.whose || x.whose === p.whose) && x.target)
+        .map((x) => ({ thing: x.target, said: [x.verb, x.target.name].filter(Boolean).join(' ') }));
+      if (pics.length) chip.pics = pics;
+    }
     if (isTarget) onTarget = chip;
     if (typeof c === 'object' && c.count) counted = chip;
     chips.push(chip);
@@ -118,13 +141,14 @@ export function drawingOf(r: any): Drawing {
   const unit = v?.unit_from ? r[v.unit_from] : null;
   const at = counted ?? onTarget ?? [...chips].reverse().find((c) => c.thing);
   if (v?.show === 'times' && r.value != null && (unit || r.value > (v.above ?? 1))) {
-    if (at) at.figure = unit ? `${num(r.value)} ${unit}` : '× ' + num(r.value);
+    if (at && v.place === 'before' && !unit) at.count = num(r.value);
+    else if (at) at.figure = unit ? `${num(r.value)} ${unit}` : '× ' + num(r.value);
   } else if (v?.show === 'amount' && r.value != null) {
     if (at) at.figure = num(r.value);
   } else if (v?.show === 'label' && v.template) chips.push({ plain: fill(v.template, r) });
   else if (v?.show === 'percent' && r.value != null) chips.push({ plain: pct(r.value) });
-  else if (v?.show === 'range' && v.word_from && r[v.word_from]) chips.push({ plain: range(r[v.word_from], r.value, r.value_max) });
-  if (d.conditions === 'inline') for (const c of r.conditions ?? []) chips.push(...conditionChips(c));
+  else if (v?.show === 'range' && v.word_from && r[v.word_from]) chips.push({ plain: range(r[v.word_from], r.value, r.value_max, r.range_word_many) });
+  for (const c of pool.sort((a, b) => rank(a) - rank(b))) chips.push(...conditionChips(c));
   return { shape: 'pill', lead: leadOf(d, r), chips };
 }
 

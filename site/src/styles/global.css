@@ -405,6 +405,9 @@
   .req-chip-figure { flex: none; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
   .req-chip-plain { color: var(--body); }
   .req-chip-word { flex: none; color: var(--muted); }
+  /* A count before the name ([ kill : 100 monsters ]) and pictures standing for a condition. */
+  .req-chip-count { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .req-chip-pics { display: inline-flex; flex: none; align-items: center; }
   .req-none { color: var(--muted); }
   .req-via { display: inline-flex; flex: none; align-items: center; padding-right: 0.4rem; margin-right: 0.1rem; border-right: 1px solid var(--edge); }
   .req-words { display: inline; }

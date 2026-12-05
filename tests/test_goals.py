@@ -67,8 +67,9 @@ class GoalTagsTest(unittest.TestCase):
                 self.assertTrue(d["lead"] or (d["value"] or {}).get("show") == "range"
                                 or (d["mode"] == "condition" and d["chips"] and "text" in d["chips"][0]), r["rel"])
             for chip in d["chips"]:
-                plain = chip if isinstance(chip, str) else {k: v for k, v in chip.items() if k != "count"}
+                plain = chip if isinstance(chip, str) else {k: v for k, v in chip.items() if k not in ("count", "pictures")}
                 self.assertTrue(plain in ("target", "constellation") or set(plain) in ({"named"}, {"named", "word"})
+                                or set(plain) == {"conditions"}
                                 or set(plain) in ({"text"}, {"template"}) or set(plain) == {"of", "word"}
                                 or (plain.get("of") == "target" and set(plain) & {"or_text", "or_from"}), r["rel"])
 
@@ -303,10 +304,41 @@ class OwnerAnswersTest(unittest.TestCase):
         self.assertEqual((by["combat_level"]["range_word"], by["combat_level"]["value"], by["combat_level"]["value_max"]),
                          ("level", 1, 9))
 
+    def test_kill_reads_count_enemy_style_monsters_levels_then_player_style(self):
+        """The owner's order of 4 December 2026, defined in the backend's display."""
+        d = json.loads(server.q1("SELECT display FROM relations WHERE rel='goal.kill'")["display"])
+        self.assertEqual(d["value"]["place"], "before")
+        self.assertEqual(d["chips"][0]["pictures"], {"condition": "combat_style", "whose": "Enemy"})
+        slots = [c.get("conditions") or c.get("named") for c in d["chips"][1:]]
+        self.assertLess(slots.index(["combat_level", "armour", "ward"]), slots.index("PlayerCombatStyle"))
+        g = self.check_whose(task("Kill monsters with Melee × 100 (Novice)"))
+        level = next(c for c in g["conditions"] if c["kind"] == "combat_level")
+        self.assertEqual((level["range_word"], level["range_word_many"]),
+                         (tags.DISPLAY_WORDS["level"], tags.DISPLAY_WORDS["levels"]))
+
     def test_kill_any_monster_in_a_stance_is_the_player_s(self):
         g = self.check_whose(task("Kill monsters × 50 (Novice)"))
         stance = next(c for c in g["conditions"] if c["kind"] == "stance")
         self.assertEqual((stance["whose"], stance["verb"]), ("Player", "with"))
+
+    def test_rank_points_match_the_game_s_guild_screen(self):
+        """The owner's screenshots of the game's Mastery Guild screen (4 December 2026, build 27079290):
+        tasks per difficulty, and the points of two ranks of each skill, share of the total rounded up."""
+        seen = {"MelvorBase:Firemaking": ((15, 15, 15, 9, 7, 2), {0.05: 11, 0.1: 22}),
+                "MelvorBase:Woodcutting": ((23, 29, 26, 18, 10, 7), {0.1: 42, 0.2: 83}),
+                "MelvorBase:Fishing": ((28, 31, 31, 14, 9, 3), {0.2: 73, 0.4: 145})}
+        cats = {r["ref"]: (json.loads(r["json"])["BasePoints"], r["name"])
+                for r in server.q("SELECT ref, name, json FROM objects WHERE type='MasteryGuildCategory'")}
+        order = sorted(cats, key=lambda k: cats[k][0])   # difficulties from fewest base points up
+        for skill, (counts, points) in seen.items():
+            tasks = [json.loads(r["json"])["Category"] for r in server.q(
+                """SELECT o.json FROM tags t JOIN objects o ON o.uid=t.uid WHERE t.rel='guild_skill' AND t.target_entity=?
+                   AND o.in_game=1""", skill)]
+            self.assertEqual(tuple(tasks.count(c) for c in order), counts, skill)
+            got = {round(r["value"], 4): guild.rank_points(r["uid"])["value"]
+                   for r in server.q("SELECT uid, value FROM tags WHERE rel='points_required' AND target_entity=?", skill)}
+            for share, want in points.items():
+                self.assertEqual(got[share], want, (skill, share))
 
     def test_rank_points_are_the_share_of_the_skill_s_total(self):
         import math

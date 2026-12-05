@@ -268,7 +268,7 @@ DISPLAY_WORDS = edited("display_word", {"or": "or", "through": "through", "level
                  "attacks": "attacks", "rocks": "rocks", "trees": "trees", "steps": "steps", "shortcuts": "shortcuts",
                  "rare_species": "rare species", "collectables": "collectables", "by": "by", "in": "in", "worth": "worth",
                  "on_slayer_task": "on a Slayer task",
-                 "prayer_cost": "base prayer cost"})
+                 "prayer_cost": "base prayer cost", "levels": "levels"})
 # What a page says about a figure's origin where it shows one (the cap note under a level bar).
 ORIGIN_WORDS = {
     "game": "from the game's data",
