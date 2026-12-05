@@ -83,8 +83,8 @@ FOUND_IN = {
     "pick": {"key": "way", "builder": "source_ways", "label": "Given by", "none": "No source in {name}"},
     "sections": {"by": "main_kind", "families": KIND_FAMILIES,
                  "other": {"key": "other", "label": "Other items"},
-                 "unsourced": {"key": "unsourced", "short": "No {name} source",
-                               "label": "Tagged as found in {name}, with no {name} source in the game's data"}},
+                 "unsourced": {"key": "unsourced", "short": "No {name} source matched",
+                               "label": "Tagged as found in {name}; the explorer has not matched a {name} source"}},
     "by_source": True,
     "compare": {"family": "found", "family_label": "Found in by skill", "label": "Items found in {name}",
                 "description": "Items the game tags as found in {name}, by kind, with where {name} gives each one.",
@@ -110,13 +110,13 @@ USED_IN = {
     "pick": {"key": "way", "builder": "use_ways", "label": "Used as", "none": "No use in {name}"},
     "sections": {"by": "main_kind", "families": KIND_FAMILIES,
                  "other": {"key": "other", "label": "Other items"},
-                 "unsourced": {"key": "unsourced", "short": "No {name} use",
-                               "label": "Tagged as used in {name}, with no {name} use in the game's data"}},
+                 "unsourced": {"key": "unsourced", "short": "No {name} use matched",
+                               "label": "Tagged as used in {name}; the explorer has not matched a {name} use"}},
     "by_source": False,
     "compare": {"family": "used", "family_label": "Used in by skill", "label": "Items used in {name}",
-                "description": "Items the game tags as used in {name}, by kind, with what in {name} uses each one up.",
+                "description": "Items the game tags as used in {name}, by kind, with what in {name} uses each one.",
                 "plain_description": "Items the game tags as used in {name}.",
-                "read_from": "the things in {name} that use the item up"},
+                "read_from": "the things in {name} that use the item"},
     "feeds": ["the Used in item categories (categories.build)",
               "the item page's Used in tags (categories.of_items)",
               "the Used in by skill comparisons (compare.relation_groups)"],
@@ -437,6 +437,19 @@ class Context:
             return r[0]["lv"] if r else None
         return self.once(("own_level", uid, entity), read)
 
+    def requires(self, uid, entity):
+        """Whether the thing needs a level in the skill (own_level), or, for Quests, has a requirement of
+        any kind in any field there (a quest step active, a quest completed)."""
+        if entity in REQUIRES_ANY:
+            def read():
+                got = {}
+                for r in self.q("SELECT object_uid, entity FROM requirements WHERE entity IS NOT NULL"):
+                    got.setdefault(r["object_uid"], set()).add(r["entity"])
+                return got
+            if entity in self.once("requires", read).get(uid, ()):
+                return True
+        return self.own_level(uid, entity) is not None
+
     def detail(self, definition, target, uid):
         """The row's own data, from the definition's row_detail, read once."""
         name = definition["row_detail"]
@@ -446,22 +459,57 @@ class Context:
 # --- Found in and Used in ------------------------------------------------------------------------
 # A row's detail: the item's sources (or uses) that belong to the bank tag's skill or system
 # (compare.belongs), from the item's own page.
+# A source or use belongs to the tag's skill or system by its owner (compare.belongs), or where
+# the thing needs a level in it (a spell owned by Combat needs a Magic level), or for Quests where
+# it has any requirement there (a recipe shown while a quest step is active). A requirement in the
+# Shop or Astrology (a purchase, a node) does not make a thing theirs. A source that is a container belongs
+# where the container is got (Bird Nest's seeds, found where the nest is), up to CONTAINER_DEPTH.
+CONTAINER_DEPTH = 3
+REQUIRES_ANY = ("MelvorBase:Quests",)
+
+
+def _belongs(ctx, ref, thing, owner):
+    from . import compare
+    return compare.belongs(ref, thing, owner) or (thing.get("uid") is not None and ctx.requires(thing["uid"], ref))
+
+
+def _container_belongs(ctx, ref, uid, depth):
+    """Whether the container item uid is got where the tag is: a source of its own belongs."""
+    if depth <= 0:
+        return False
+    guide = ctx.once(("guide", uid), lambda: ctx.item_guide(uid) or {"groups": []})
+    for grp in guide["groups"]:
+        for o in grp["options"]:
+            s = o["source"]
+            if _belongs(ctx, ref, s, s["entity"]) or (
+                    grp["key"] == "container" and s["uid"] != uid and _container_belongs(ctx, ref, s["uid"], depth - 1)):
+                return True
+    return False
+
+
 def tag_sources(ctx, target, uid):
     """[(way, option)]: the item's sources (server.api_item_guide) that belong to the tag."""
-    from . import compare
     ref = ctx.ref(target)
     guide = ctx.once(("guide", uid), lambda: ctx.item_guide(uid) or {"groups": []})
     return [(grp, o) for grp in guide["groups"] for o in grp["options"]
-            if compare.belongs(ref, o["source"], o["source"]["entity"])]
+            if _belongs(ctx, ref, o["source"], o["source"]["entity"])
+            or (grp["key"] == "container" and o["source"]["uid"] != uid
+                and _container_belongs(ctx, ref, o["source"]["uid"], CONTAINER_DEPTH))]
+
+
+# The uses a Used in comparison counts: what uses the item up, what the item's capabilities make it
+# (bait, a trap, compost, a toolbelt item: role "use") and an animal's preferred bait.
+USE_ROLES = ("consume", "use")
 
 
 def tag_uses(ctx, target, uid):
-    """[(way, row)]: what uses the item up (server.api_item_uses) and belongs to the tag."""
-    from . import compare
+    """[(way, row)]: what uses the item (server.api_item_uses) and belongs to the tag."""
+    from . import labels
     ref = ctx.ref(target)
     uses = ctx.once(("uses", uid), lambda: ctx.item_uses(uid) or {"groups": []})
     return [(grp, r) for grp in uses["groups"] for r in grp["rows"]
-            if r["role"] == "consume" and compare.belongs(ref, r, r["activity"])]
+            if (r["role"] in USE_ROLES or (r["role"] == "reference" and r["detail"] in labels.USE_REFERENCES))
+            and _belongs(ctx, ref, r, r["activity"])]
 
 
 ROW_DETAILS = {"tag_sources": tag_sources, "tag_uses": tag_uses}

@@ -565,8 +565,15 @@ NO_OWNER = {"MelvorBase:Upgrade": "ItemUpgrade"}   # tag -> the type of thing th
 CHANCE_WAYS = {c["key"] for c in labels.CATEGORIES if any(col["key"] == "chance" for col in c["columns"])}
 
 
+# Things that belong to a tag by their type, whoever owns them: a monster or a dungeon is fought in
+# Combat, also where Slayer, Quests or the Shop lists it (the Glowing Eel, a Slayer monster).
+BY_TYPE = {"MelvorBase:Combat": ("Enemy", "Dungeon")}
+
+
 def belongs(tag, thing, owner):
     """Whether a source or use (its summary, and the entity that owns it) belongs to a bank tag."""
+    if thing.get("type") in BY_TYPE.get(tag, ()):
+        return True
     return owner == tag if tag not in NO_OWNER else thing["type"] == NO_OWNER[tag]
 
 

@@ -347,7 +347,14 @@ example, Agility techniques (on the Agility page; `tests/test_definitions.py` ch
   output. A tag naming one bonus row each would let the rows come from the tags too.
 - `tag_sources` and `tag_uses` (row details of Found in and Used in): which of an item's sources
   or uses belong to the bank tag's skill or system is read from the item's own page
-  (`server.api_item_guide`, `server.api_item_uses`) and the thing's owner (`compare.belongs`).
+  (`server.api_item_guide`, `server.api_item_uses`) and the thing's owner (`compare.belongs`; a
+  monster or dungeon belongs to Combat whoever lists it), or a level the thing needs in the skill
+  (a spell, owned by Combat, needs a Magic level), or for Quests any requirement there (a recipe
+  shown while a quest step is active); a container's contents belong where the container is got
+  (`views.tag_sources`, three containers deep). Uses count what uses the item up (role `consume`),
+  what the item's own capabilities make it (`server.capability_uses`, role `use`: the toolbelt slot
+  type or trap type the capability names, or the skill a FishingBait or Compost capability's
+  bonuses are for) and an animal's `PreferredBait` (`labels.USE_REFERENCES`).
   The tags do not hold the item page's ways, levels and chances, so each Found in or Used in
   column is a builder over those (`source_level`, `use_level`, `source_count`, `use_count`,
   `source_list`, `use_list`, `best_chance`, `sells_for`, `source_ways`, `use_ways`).

@@ -4,7 +4,7 @@ import json
 import os
 import unittest
 
-from m2db import categories, combat, compare, server, tables
+from m2db import categories, combat, compare, server, tables, views
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "data", "melvor2.db")
@@ -331,8 +331,9 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(bone["source-list"]["v"], bone["sources"]["v"])
         # The filter text holds every line, the ones past the limit too.
         self.assertEqual(bone["source-list"]["t"].count(";"), bone["sources"]["v"] - 1)
-        # Tagged, but with no source there: no list.
-        self.assertNotIn("source-list", self.row("found-woodcutting", "Lettuce Seed")["cells"])
+        # A container's contents are found where the container is got: Lettuce Seed from a Bird Nest.
+        self.assertEqual(self.words(self.row("found-woodcutting", "Lettuce Seed")["cells"]["source-list"])[0][:11],
+                         "Bird Nest, ")
         for g in self.relation_groups():
             count, listed = ("sources", "source-list") if g["family"] == "found" else ("uses", "use-list")
             for r in g["rows"]:
@@ -345,7 +346,11 @@ class CompareTest(unittest.TestCase):
                                                         "Runecrafting level 35: Air Battlewand",
                                                         "Runecrafting level 90: Air Fury Staff"])
         self.assertEqual(rune["use-list"]["more"], rune["uses"]["v"] - 3)
-        self.assertNotIn("use-list", self.row("used-magic", "Air Rune")["cells"])
+        # Spells are filed under Combat in the data and need a Magic level: they are Magic's uses.
+        magic = self.row("used-magic", "Air Rune")["cells"]
+        self.assertEqual(magic["uses"]["v"], 20)
+        self.assertEqual(magic["level"]["v"], 1)
+        self.assertIn("Magic level 1: Air Strike", self.words(magic["use-list"]) + magic["use-list"]["t"].split("; "))
         # A list column (the pages leave it out of the sort choices; its count column sorts).
         self.assertEqual(next(c for c in self.by_key["found-combat"]["columns"] if c["key"] == "source-list")["kind"], "lines")
 
@@ -366,20 +371,28 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(sells["label"], "Sells for (Gold Pieces)")
 
     def test_an_item_tagged_with_no_source_or_use_there_has_blank_cells(self):
-        # The data's spells belong to Combat, so nothing in Magic uses a rune up.
-        rune = self.row("used-magic", "Air Rune")
-        self.assertEqual(set(rune["cells"]), {"sells-for"})
-        self.assertEqual(rune["picks"]["way"], ["none"])
-        seed = self.row("found-woodcutting", "Lettuce Seed")
-        self.assertEqual(set(seed["cells"]), {"sells-for"})
         for g in self.relation_groups():
             count = "sources" if g["family"] == "found" else "uses"
             blank = [r for r in g["rows"] if count not in r["cells"]]
             self.assertEqual(g["unmatched"], len(blank), g["key"])
             for r in blank:   # no figure about the skill without a source or use behind it
                 self.assertEqual(set(r["cells"]) - {"sells-for"}, set(), (g["key"], r["thing"]["name"]))
-        self.assertEqual(self.by_key["used-magic"]["unmatched"], self.by_key["used-magic"]["count"])
+        self.assertEqual(self.by_key["used-magic"]["unmatched"], 0)
         self.assertEqual(self.by_key["found-crafting"]["unmatched"], 0)
+
+    def test_uses_read_from_bait_traps_compost_and_toolbelt_slots(self):
+        # Fishing bait: the item's FishingBait capability, its bonuses Fishing's.
+        self.assertEqual(self.words(self.row("used-fishing", "Basic Bait")["cells"]["use-list"]), ["Fishing bait"])
+        # Hunting bait: the animals whose PreferredBait it is, at their Hunting level.
+        self.assertIn("Hunting level 27: Scamp Toad", self.words(self.row("used-hunting", "Basic Bait")["cells"]["use-list"]))
+        # A trap: the trap type its HuntingTrap capability names.
+        self.assertEqual(self.words(self.row("used-hunting", "Basic Snare")["cells"]["use-list"]), ["Snare"])
+        self.assertEqual(self.words(self.row("used-farming", "Compost")["cells"]["use-list"]), ["Compost"])
+        self.assertEqual(self.words(self.row("used-herblore", "Geode Dust")["cells"]["use-list"]), ["Herblore Catalyst"])
+        # Quest content: a recipe shown while a quest step is active.
+        self.assertIn("sources", self.row("found-quests", "Climbing Hook")["cells"])
+        # A monster listed by Slayer is fought in Combat.
+        self.assertIn("Glowing Eel", self.row("found-combat", "Dragon Defender")["cells"]["source-list"]["t"])
 
     # --- Found in and Used in: sections by kind of item, and by where the items come from ---
 
@@ -410,11 +423,12 @@ class CompareTest(unittest.TestCase):
             self.assertEqual(listed, blank, g["key"])
             if blank:
                 self.assertEqual(g["sections"][-1]["key"], compare.UNSOURCED, g["key"])
-        combat = self.by_key["found-combat"]["sections"][-1]
-        self.assertEqual((combat["count"], combat["label"]), (79, "Tagged as found in Combat, with no Combat source in the game's data"))
-        self.assertEqual(self.row("found-combat", "Abyssal Fragment")["section"], compare.UNSOURCED)
-        # Nothing in Magic uses an item up, so its page is that one section.
-        self.assertEqual([s["key"] for s in self.by_key["used-magic"]["sections"]], [compare.UNSOURCED])
+        # The section's words say what the explorer matched, not what the game holds.
+        for d in (views.FOUND_IN, views.USED_IN):
+            label = d["sections"]["unsourced"]["label"].format(name="Combat")
+            self.assertIn("the explorer has not matched", label)
+            self.assertNotIn("game's data", label)
+        self.assertEqual(sum(g["unmatched"] for g in self.relation_groups()), 0)
 
     def test_sections_follow_the_item_categories_page(self):
         order = {c["key"]: i for i, c in enumerate(self.cats["categories"])}

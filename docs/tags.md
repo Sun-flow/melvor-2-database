@@ -87,7 +87,7 @@ owner gave, with the date in its basis.
 | goal_lead | `evade` | evade | explorer |
 | goal_lead | `fish` | fish | explorer |
 | goal_lead | `gain_item` | gain | explorer |
-| goal_lead | `gain_item_value` | gain | explorer |
+| goal_lead | `gain_item_value` | create | explorer |
 | goal_lead | `harvest` | harvest | explorer |
 | goal_lead | `hitpoints_stolen` | lifesteal | explorer |
 | goal_lead | `instant_cut` | cut instantly | explorer |
@@ -217,7 +217,7 @@ figure's origin, as the note under a level bar names the cap's source.
 | `feature_needs.action_active` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
 | `feature_needs.slayer_task` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
 | `goal.gain_item` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "gain"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.gain_item_value` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "items"}, {"count": true, "named": "Currency", "word": "worth"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "gain"}, "lead_picture": "entity", "mode": "goal", "needs": ["value", "named"], "shape": "pill", "value": {"show": "amount"}}` |
+| `goal.gain_item_value` | `{"alternatives": "separate", "chips": [{"count": true, "name": "said", "named": "Currency"}, {"text": "worth of items"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "create"}, "lead_picture": "entity", "mode": "goal", "needs": ["value", "named"], "shape": "pill", "value": {"above": 0, "place": "before", "show": "times"}}` |
 | `goal.complete_course` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "complete"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.make` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "make"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.complete_step` | `{"alternatives": "separate", "chips": ["target", {"count": true, "text": "steps"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "complete"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
@@ -251,7 +251,7 @@ figure's origin, as the note under a level bar names the cap's source.
 | `goal.brew` | `{"alternatives": "separate", "chips": ["target", {"named": "Potency"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "brew"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.trap` | `{"alternatives": "separate", "chips": ["target"], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "extras": [{"flag": "using_bait", "text": "with bait"}, {"flag": "without_fail", "text": "without failing"}], "lead": {"word": "trap"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.trap_in` | `{"alternatives": "separate", "chips": [{"count": true, "text": "animals"}, {"of": "target", "word": "in"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "trap"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.pet_animal` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "animals"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "pet"}, "lead_picture": null, "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.pet_animal` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "animals"}, {"text": "that want pets"}], "condition_order": ["combat_level", "armour", "ward", "combat_style", "stance", "slayer_task", "prayer_cost"], "conditions": "inline", "lead": {"word": "pet"}, "lead_picture": null, "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_while.level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "entity", "mode": "while", "needs": ["entity", "level"], "shape": "level", "value": {"cap": {"fact": "skill_level_cap"}, "show": "bar"}}` |
 | `goal_while.statistic` | `{"alternatives": "separate", "chips": [{"of": "target", "or_from": "noun"}], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "while", "needs": ["target\|noun", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times", "unit_from": "unit"}}` |
 | `goal_while.species` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "while", "needs": ["target", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
@@ -522,7 +522,7 @@ and its skill's guild table carry `goals`:
     ],
     "text": "Slay 3 Archery Target using Ranged Combat Style for the entire fight",
     "template": {
-      "id": 210,
+      "id": 327,
       "class": "ActiveKillEnemyGoal",
       "source_path": "Entities/Combat/Goals/ActiveKillEnemyGoal.cs.uid",
       "msgid": "Slay [b][color=#{ProgressColor}]{Current:N0} / {Max:N0}[/color][/b] [color=#FFD16D]{EnemyName}[/color] using [color=#FFD16D]{PlayerCombatStyleOrStance}[/color] for the entire fight"
@@ -599,8 +599,42 @@ bonus whose `unlocked_by.guild_rank` tag names it. A skill page's ranks carry
         "statistic": "MelvorBase:WoodcuttingItemGained",
         "verb": "cut",
         "sentence": {
-          "origin": "explorer",
-          "reason": "no class in the game's text catalog matches this type by name"
+          "origin": "game",
+          "parts": [
+            {
+              "t": "Gain "
+            },
+            {
+              "t": "1",
+              "n": 1,
+              "em": true
+            },
+            {
+              "t": " ",
+              "em": true
+            },
+            {
+              "t": "Bird Nest",
+              "uid": 490,
+              "em": true
+            },
+            {
+              "t": " from "
+            },
+            {
+              "t": "Woodcutting",
+              "entity": "MelvorBase:Woodcutting"
+            }
+          ],
+          "text": "Gain 1 Bird Nest from Woodcutting",
+          "template": {
+            "id": 33,
+            "class": "ItemGainedStatistic",
+            "source_path": "Components/Actions/ItemGainedStatistic.cs.uid",
+            "msgid": "Gain [b][color=#{ProgressColor}]{Current:N0} / {Max:N0}[/color] [img height=1.25em]{ItemIcon}[/img] {ItemName}[/b] from {EntityName}"
+          },
+          "variant_basis": "matched by class name and by which fields the goal has; the game's own choice is in its code",
+          "statistic_basis": "the statistic's class matched by name: the statistic's id with \"Statistic\" added, or the part after the skill or system its id begins with (MelvorBase:FiremakingItemGained -> ItemGainedStatistic); where classes of one name sit in several folders, the one in the skill's own folder, else the shared one (Components/); {EntityName} is the skill or system the id begins with. The game's own choice is in its code"
         }
       }
     ],
@@ -1094,8 +1128,8 @@ by-kind sections and the by-source view) all read their members. A comparison's 
     },
     "unsourced": {
       "key": "unsourced",
-      "short": "No {name} source",
-      "label": "Tagged as found in {name}, with no {name} source in the game's data"
+      "short": "No {name} source matched",
+      "label": "Tagged as found in {name}; the explorer has not matched a {name} source"
     }
   },
   "by_source": true,
@@ -1339,7 +1373,14 @@ example, Agility techniques (on the Agility page; `tests/test_definitions.py` ch
   output. A tag naming one bonus row each would let the rows come from the tags too.
 - `tag_sources` and `tag_uses` (row details of Found in and Used in): which of an item's sources
   or uses belong to the bank tag's skill or system is read from the item's own page
-  (`server.api_item_guide`, `server.api_item_uses`) and the thing's owner (`compare.belongs`).
+  (`server.api_item_guide`, `server.api_item_uses`) and the thing's owner (`compare.belongs`; a
+  monster or dungeon belongs to Combat whoever lists it), or a level the thing needs in the skill
+  (a spell, owned by Combat, needs a Magic level), or for Quests any requirement there (a recipe
+  shown while a quest step is active); a container's contents belong where the container is got
+  (`views.tag_sources`, three containers deep). Uses count what uses the item up (role `consume`),
+  what the item's own capabilities make it (`server.capability_uses`, role `use`: the toolbelt slot
+  type or trap type the capability names, or the skill a FishingBait or Compost capability's
+  bonuses are for) and an animal's `PreferredBait` (`labels.USE_REFERENCES`).
   The tags do not hold the item page's ways, levels and chances, so each Found in or Used in
   column is a builder over those (`source_level`, `use_level`, `source_count`, `use_count`,
   `source_list`, `use_list`, `best_chance`, `sells_for`, `source_ways`, `use_ways`).

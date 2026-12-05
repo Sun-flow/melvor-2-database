@@ -298,6 +298,10 @@ USE_CATEGORIES = [
     {"key": "shop", "label": "Shop cost", "blurb": "Shop purchases paid for with this item."},
     {"key": "quest", "label": "Quest hand-in", "blurb": "Quests that take this item from you."},
     {"key": "spell", "label": "Spell cost", "blurb": "Spells and imbuements that spend this item."},
+    {"key": "bait", "label": "Bait", "blurb": "The skill this item is bait for, and animals that prefer it as bait."},
+    {"key": "trap", "label": "Trap", "blurb": "The trap type this item is."},
+    {"key": "compost", "label": "Compost", "blurb": "The skill this item is compost for."},
+    {"key": "toolbelt", "label": "Toolbelt slot", "blurb": "The toolbelt slot this item fits in."},
     {"key": "feed", "label": "Animal feed", "blurb": "Ranch animals that eat this item."},
     {"key": "build", "label": "Building cost", "blurb": "Enclosures and upgrades built with this item."},
     {"key": "entry", "label": "Entry cost", "blurb": "Courses and shortcuts that charge this item."},
@@ -312,9 +316,20 @@ USE_CATEGORIES = [
 ]
 
 
+# Uses of an item read from its own capabilities (server.capability_uses): capability -> use
+# category. A Toolbelt or HuntingTrap capability names the slot or trap type (an edge); a FishingBait
+# or Compost one names the skill its bonuses are for (their LocalContext's Entity).
+CAPABILITY_USES = {"MelvorBase:Toolbelt": "toolbelt", "MelvorBase:HuntingTrap": "trap", "MelvorBase:FishingBait": "bait",
+                   "MelvorBase:Compost": "compost"}
+# References that are uses: item_uses detail -> use category (an animal's PreferredBait).
+USE_REFERENCES = {"PreferredBait": "bait"}
+
+
 def use_category(role: str, object_type: str, detail: str) -> str:
     """Use category for one item_uses row."""
     d = detail or ""
+    if role == "use" or (role == "reference" and d in USE_REFERENCES):
+        return USE_REFERENCES.get(d) or next((k for cap, k in CAPABILITY_USES.items() if cap in d), "mention")
     if role == "requirement":
         return "unlock_skill" if object_type.endswith("NavigationOption") else "unlock"
     if role == "consume":

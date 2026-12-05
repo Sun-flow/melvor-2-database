@@ -966,6 +966,7 @@ def api_item_uses(uid):
                         coalesce(o.about_entity, o.entity) AS activity
                  FROM item_uses u JOIN objects o ON o.uid=u.object_uid WHERE u.item_uid=?
                  ORDER BY o.name""", uid)
+    rows += capability_uses(uid)
     by = {}
     for r in rows:
         r["activity_name"] = entity_name(r["activity"])
@@ -973,6 +974,41 @@ def api_item_uses(uid):
     groups = [{"key": c["key"], "label": c["label"], "blurb": c["blurb"], "count": len(by[c["key"]]),
                "rows": by[c["key"]]} for c in labels.USE_CATEGORIES if c["key"] in by]
     return {"item": summary(uid), "total": len(rows), "groups": groups}
+
+
+# The field of each capability that names the thing the item is used as: the toolbelt slot type
+# it fits in, the trap type it is.
+CAPABILITY_TARGETS = {"MelvorBase:Toolbelt": "FitsInSlot", "MelvorBase:HuntingTrap": "TrapType"}
+
+
+def capability_uses(uid):
+    """Uses an item's own capabilities name (labels.CAPABILITY_USES), as rows of api_item_uses with
+    role "use": the slot type or trap type a Toolbelt or HuntingTrap capability names (its edge), in
+    that thing's skill; and, for bait or compost, the skill its bonuses' LocalContext names, with no
+    thing of its own (the capability's name, "Fishing bait"). Whether the item is used up is not read."""
+    o = q1("SELECT json, json_path FROM objects WHERE uid=? AND type='Item'", uid)
+    if not o:
+        return []
+    caps = (json.loads(o["json"]).get("Capabilities") or {})
+    out = []
+    for cap in labels.CAPABILITY_USES:
+        if not isinstance(caps.get(cap), dict):
+            continue
+        at = f"{o['json_path']}.Capabilities['{cap}']"
+        field = CAPABILITY_TARGETS.get(cap)
+        if field:
+            e = q1("SELECT dst_uid FROM edges WHERE json_path=?", f"{at}.{field}")
+            row = q1(f"SELECT {SUMMARY} FROM objects o WHERE o.uid=?", e["dst_uid"]) if e else None
+            if row:
+                out.append(dict(row, role="use", detail=f"Capabilities.{cap}.{field}", quantity=None,
+                                json_path=f"{at}.{field}", activity=row["entity"]))
+            continue
+        ent = next(iter(re.findall(r'"Entity": "([^"]+)"', json.dumps(caps[cap]))), None)
+        words = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", cap.split(":")[-1]).capitalize()
+        out.append({"uid": None, "type": None, "id": None, "name": words, "entity": ent, "registered": None,
+                    "registered_directly": None, "entity_name": entity_name(ent), "role": "use",
+                    "detail": f"Capabilities.{cap}", "quantity": None, "json_path": at, "activity": ent})
+    return out
 
 
 def _number(v):
