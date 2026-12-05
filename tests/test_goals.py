@@ -322,12 +322,28 @@ class OwnerAnswersTest(unittest.TestCase):
         stance = next(c for c in g["conditions"] if c["kind"] == "stance")
         self.assertEqual((stance["whose"], stance["verb"]), ("Player", "with"))
 
+    def test_animals_at_a_level_are_a_pill(self):
+        """At that level or above (the owner, 5 December 2026): drawn as techniques at a level are."""
+        self.assertEqual(goals.WORDS_ONLY, ())
+        d = json.loads(server.q1("SELECT display FROM relations WHERE rel='goal_while.animals_at_level'")["display"])
+        self.assertEqual((d["shape"], d["lead_picture"]), ("pill", "entity"))
+        self.assertEqual([c["template"] for c in d["chips"]], ["animals × {value}", "at level {level}"])
+        o = server.q1("SELECT uid FROM objects WHERE type='MasteryGuildTask' AND json LIKE '%HuntingMaxLevelAnimals%' "
+                      "ORDER BY uid")
+        g = goals.of_task(o["uid"])[0]
+        self.assertEqual((g["level"], g["value"], g["entity"]), (5, 1, "MelvorBase:Hunting"))
+        self.assertTrue(g["text"].endswith("at level 5 or higher"))
+
     def test_rank_points_match_the_game_s_guild_screen(self):
-        """The owner's screenshots of the game's Mastery Guild screen (4 December 2026, build 27079290):
+        """The owner's screenshots of the game's Mastery Guild screen (4 December 2026, build 27079290; Prayer
+        5 December 2026):
         tasks per difficulty, and the points of two ranks of each skill, share of the total rounded up."""
         seen = {"MelvorBase:Firemaking": ((15, 15, 15, 9, 7, 2), {0.05: 11, 0.1: 22}),
                 "MelvorBase:Woodcutting": ((23, 29, 26, 18, 10, 7), {0.1: 42, 0.2: 83}),
-                "MelvorBase:Fishing": ((28, 31, 31, 14, 9, 3), {0.2: 73, 0.4: 145})}
+                "MelvorBase:Fishing": ((28, 31, 31, 14, 9, 3), {0.2: 73, 0.4: 145}),
+                # The owner's screenshot of the Prayer Mastery Guild (5 December 2026): "10 / 21 Points until
+                # Apprentice Prayer"; 35+70+96+95+64+48 = 408 points, 5% of it rounded up.
+                "MelvorBase:Prayer": ((35, 35, 32, 19, 8, 4), {0.05: 21})}
         cats = {r["ref"]: (json.loads(r["json"])["BasePoints"], r["name"])
                 for r in server.q("SELECT ref, name, json FROM objects WHERE type='MasteryGuildCategory'")}
         order = sorted(cats, key=lambda k: cats[k][0])   # difficulties from fewest base points up

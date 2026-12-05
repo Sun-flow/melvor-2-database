@@ -28,9 +28,10 @@ ORIGIN_BASIS = ("the game's English text catalog Locale/en_GB.po, embedded in Me
                 "entry's #: reference (the game's C# file that uses the text), msgid the text in the game's code, "
                 "msgstr its English")
 # The entries stored: those whose source is a goal, a condition or a statistic, by folder
-# (.../Goals/, .../Conditions/, .../Statistics/) or by class name (ActiveCreateRecipeGoal,
+# (.../Goals/, .../Conditions/, .../Statistics/), the Mastery Guild's screens (.../MasteryGuild/:
+# "Progress Conditions:"), or by class name (ActiveCreateRecipeGoal,
 # LevelCondition, Components/Actions/ItemGainedStatistic).
-GAME_TEXT_FAMILIES = ("/Goals/", "/Conditions/", "/Statistics/")
+GAME_TEXT_FAMILIES = ("/Goals/", "/Conditions/", "/Statistics/", "/MasteryGuild/")
 FAMILY_CLASS_RE = re.compile(r"(Goal|Condition|Statistics?)$")
 PLACEHOLDER_RE = re.compile(r"\{([A-Za-z0-9_]+)(?::([^}]*))?\}")
 _ESC = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "a": "\a", "b": "\b", "f": "\f", "v": "\v"}

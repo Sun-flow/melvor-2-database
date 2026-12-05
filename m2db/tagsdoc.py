@@ -135,11 +135,12 @@ page that shows a requirement gets this shape (`req`), here an Astrology node re
 ```
 
 `level` is set for a level relation, `value` for a count or quantity, `step` counts from 1 (the
-game's Step counts from 0), `count` is the techniques an AgilityNumTechniquesLevel requirement
+game's Step counts from 0; the owner confirmed counting from 1, 5 December 2026), `count` is the techniques an AgilityNumTechniquesLevel requirement
 asks for, `level_cap` the cap its bar runs to. `text` is the requirement in words, `json_path` the
 place in the game's data it is read from (Data view shows it beside each pill). A quest step
 requirement also gives `quest_task` (the game's Task field, as written) and, for
-QuestTaskGoalActive, `goal_id`.
+QuestTaskGoalActive, `goal_id`. The owner's reading of these, probable and not settled (5 December
+2026): Task is the questline, GoalId the step within it. The drawings do not use them.
 
 `group_key` puts alternatives in one pill: requirements of one "or" run whose relation draws its
 alternatives in one pill (`alternatives: one_pill`) share the key `r<first tag id of the

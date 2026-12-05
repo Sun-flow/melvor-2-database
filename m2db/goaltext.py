@@ -47,11 +47,34 @@ from .gametext import PLACEHOLDER_RE
 ORIGIN = "explorer"
 VARIANT_BASIS = ("matched by class name and by which fields the goal has; the game's own choice is in its code")
 JOIN_BASIS = ("the goal's sentence and its conditions joined by the game's ActiveGoal template "
-              "(\"{0} while {1:list:0|, |, and }\"); that the game joins a goal's conditions so is the explorer's reading")
+              "(\"{0} while {1:list:0|, |, and }\"); not used for a guild task's page: the game's Mastery Guild screen "
+              "lists the conditions under \"Progress Conditions:\" (owner's screenshot, 5 December 2026)")
 ENTITY_BASIS = ("of a class's templates with and without \"in {EntityName}\" (the goal's skill), the one without is "
                 "taken: a guild task's page names its skill, a quest's goal pill its skill's picture; the one with "
                 "only where the class has no other")
 JOIN_CLASS = "ActiveGoal"
+# The heading the game's Mastery Guild task view puts over a task's conditions (the owner's
+# screenshot of the Prayer Mastery Guild, 5 December 2026, shows it with a bullet per condition and
+# no "while" joining).
+CONDITIONS_HEADING = ("mastery_guild_task_view", "Progress Conditions:")
+HEADING_BASIS = ("the game's text catalog, Components/MasteryGuild/mastery_guild_task_view.tscn; its place over the "
+                 "conditions, a bullet each, is from the owner's screenshot of the game's Mastery Guild screen, "
+                 "5 December 2026")
+HEADING_OWNER_BASIS = "owner's screenshot of the game's Mastery Guild screen, 5 December 2026"
+
+
+def conditions_heading(q):
+    """The game's heading over a guild task's conditions: {"text", "origin", "basis", "template"?}."""
+    cls, msgid = CONDITIONS_HEADING
+    try:
+        row = q("SELECT id, class, source_path, msgid, msgstr FROM game_text WHERE class=? AND msgid=? ORDER BY id", cls, msgid)
+    except Exception:
+        row = []
+    if row:
+        r = row[0]
+        return {"text": r["msgstr"], "origin": "game", "basis": HEADING_BASIS,
+                "template": {"id": r["id"], "class": r["class"], "source_path": r["source_path"], "msgid": r["msgid"]}}
+    return {"text": msgid, "origin": "owner", "basis": HEADING_OWNER_BASIS}
 IGNORED = ("Id", "Component", "Conditions", "IsOr", "Statistic")
 AMOUNTS = ("MaxProgress", "Value", "Count", "MinimumCount")
 RECIPE = {"Recipe": "RecipeName", "Category": "CategoryName", "Subcategory": "SubcategoryName"}
@@ -110,9 +133,13 @@ GOAL_TEMPLATES = {
     "FiremakingBurnRecipe": _d("ActiveBurnRecipeGoal", {"Recipe": "RecipeName"}),
     "FarmingHarvestRecipe": _d("ActiveHarvestRecipeGoal", RECIPE),
     "FarmingPlantRecipe": _d("ActivePlantRecipeGoal", {"Recipe": "RecipeName"}),
-    "ThievingPickpocketTarget": _d("ActivePickpocketTargetGoal", {"Target": "TargetName"}),
+    # "Successfully complete" for a Heist, "Successfully pickpocket" or "steal from" for the rest
+    # (HEIST_BASIS): the marker __heist is set from the target's RecipeType or the goal's TargetType.
+    "ThievingPickpocketTarget": _d("ActivePickpocketTargetGoal", {"Target": "TargetName"},
+                                   markers=[("Successfully complete", "__heist")]),
     "ThievingPickpocketTargetType": _d("ActivePickpocketTargetTypeGoal", {"TargetType": "TargetTypeName",
-                                                                          "Location": "LocationName"}),
+                                                                          "Location": "LocationName"},
+                                       markers=[("Successfully complete", "__heist")]),
     "HerbloreBrewPotionGroup": _d("ActiveBrewPotionGroupGoal", {"PotionGroup": "PotionGroupName", "Potency": "PotencyName"}),
     "HerbloreBrewPotionCategory": _d("ActiveBrewPotionCategoryGoal", {"Category": "CategoryName", "Potency": "PotencyName"}),
     "HuntingTrapAnimal": _d("ActiveTrapAnimalGoal", {"Animal": "AnimalName"},
@@ -161,6 +188,10 @@ STATISTIC_BASIS = ("the statistic's class matched by name: the statistic's id wi
                    "ItemGainedStatistic); where classes of one name sit in several folders, the one in the skill's own "
                    "folder, else the shared one (Components/); {EntityName} is the skill or system the id begins with. "
                    "The game's own choice is in its code")
+HEIST = "MelvorBase:Heist"
+HEIST_BASIS = ("\"Successfully complete\" where the target is a Heist (the goal's TargetType, or the target's "
+               "RecipeType), \"Successfully pickpocket\" or \"Successfully steal from\" otherwise: the explorer's "
+               "reading, owner agreed, 5 December 2026")
 ONCE_BASIS = ("the class's only goal template says \"once\" and has no progress: taken only where the goal's amount is 1")
 # Data.Conditions entry type -> template definition.
 CONDITION_TEMPLATES = {
@@ -524,6 +555,10 @@ def sentence(defn, rows, data, at, resolver, whose=None, words=None):
         defn, reason = statistic_definition(stat, defn["field"], rows, resolver.entity_ids())
         if defn is None:
             return {"origin": "explorer", "reason": reason}
+    heist = None
+    if defn and any(f == "__heist" for _, f in defn["markers"]):
+        heist = is_heist(data, at, resolver)
+        data = dict(data, __heist=heist)
     row, reason = choose(defn, rows, data, whose)
     if row is None:
         return {"origin": "explorer", "reason": reason}
@@ -560,6 +595,8 @@ def sentence(defn, rows, data, at, resolver, whose=None, words=None):
            "variant_basis": VARIANT_BASIS}
     if stat:
         out["statistic_basis"] = STATISTIC_BASIS
+    if heist is not None:
+        out["variant_basis"] = VARIANT_BASIS + "; " + HEIST_BASIS
     if not shape(row["msgstr"])[1] and once(shape(row["msgstr"])[2]) and defn["amount"]:
         out["variant_basis"] = VARIANT_BASIS + "; " + ONCE_BASIS
     notes = [(words or {}).get(key, key.split(":", 1)[-1]) for f, key in defn["notes"].items() if data.get(f) is True]
@@ -569,6 +606,17 @@ def sentence(defn, rows, data, at, resolver, whose=None, words=None):
     if uncovered:
         out["uncovered"] = uncovered
     return out
+
+
+def is_heist(data, at, resolver):
+    """Whether a pickpocket goal's target is a Heist: its TargetType, or its Target's RecipeType."""
+    if data.get("TargetType"):
+        return data["TargetType"] == HEIST
+    got = resolver.thing(f"{at}.Data.Target", data.get("Target")) if data.get("Target") else None
+    if got and got.get("uid") is not None:
+        row = resolver.q("SELECT json FROM objects WHERE uid=?", got["uid"])
+        return bool(row) and json.loads(row[0]["json"]).get("RecipeType") == HEIST
+    return False
 
 
 def joined(goal_sentence, condition_sentences, rows):

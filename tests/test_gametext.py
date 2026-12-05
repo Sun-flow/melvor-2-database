@@ -224,6 +224,39 @@ class GoalSentencesTest(unittest.TestCase):
         self.assertTrue(any(p.get("uid") and p["t"] == "Soot" for p in parts))
         self.assertTrue(any(p.get("entity") == "MelvorBase:Firemaking" for p in parts))
 
+    def test_a_guild_task_lists_its_conditions_under_the_game_s_heading(self):
+        """As the owner's screenshot of the Prayer Mastery Guild shows it (5 December 2026): the goal's
+        sentence alone, then "Progress Conditions:" and a line per condition; no "while" joining."""
+        if not self.has_text:
+            self.skipTest("the build found no game text")
+        with open(os.path.join(ROOT, "data", "export", "index.json"), encoding="utf8") as f:
+            uid = next(t["uid"] for t in json.load(f) if t["path"] == "mastery-guild-task/prayer-task10")
+        g = goals.of_task(uid)[0]
+        self.assertEqual(g["sentence"]["text"], "Spend 20,000 Prayer Points while fighting")
+        self.assertNotIn("joined", g["sentence"])
+        self.assertEqual([c["sentence"]["text"] for c in g["conditions"]],
+                         ["Enemy Combat Level is 10 or higher", "Enemy is using Ranged Combat Style"])
+        h = g["conditions_heading"]
+        self.assertEqual((h["text"], h["origin"], h["template"]["class"]),
+                         ("Progress Conditions:", "game", "mastery_guild_task_view"))
+        # "At base cost" is the explorer's, from the data: kept for Data view, not in the sentence.
+        self.assertEqual([n["text"] for n in g["sentence"]["notes"]], ["At base cost"])
+
+    def test_pickpocket_goals_say_complete_for_a_heist_and_steal_from_otherwise(self):
+        """The explorer's reading, owner agreed 5 December 2026."""
+        if not self.has_text:
+            self.skipTest("the build found no game text")
+        heist = self.by_path("mastery-guild-task/thieving-task72")[0]
+        self.assertEqual(heist["text"], "Successfully complete 10 Heists in Mage Tower")
+        self.assertIn("owner agreed", heist["variant_basis"])
+        self.assertEqual(self.by_path("mastery-guild-task/thieving-task14")[0]["text"],
+                         "Successfully steal from 300 NPCs in Lowtown District")
+        kinds = {}
+        for t, _, s, _ in self.out:
+            if t.startswith("ThievingPickpocket"):
+                kinds.setdefault(s.get("text", "").split(" ")[1] if s["origin"] == "game" else "none", []).append(t)
+        self.assertEqual({k: len(v) for k, v in kinds.items()}, {"complete": 17, "steal": 58, "pickpocket": 3})
+
     def test_a_statistic_with_only_a_name_keeps_the_explorer_s_sentence(self):
         s = self.by_path("mastery-guild-task/astrology-task115")[0]
         self.assertEqual(s["origin"], "explorer")

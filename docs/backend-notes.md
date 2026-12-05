@@ -26,12 +26,11 @@ game's data has a drawing; the goal below that is words is counted the same way.
 - **`unlock_criteria` "quest_content" block**: a state, not a requirement; shown as the block's
   `text`. A "none" block is a muted dash with "No requirement" for screen readers. No structure
   needed.
-- **Goals with no drawing**: one goal kind is words (`goals.WORDS_ONLY`). Animals at a level
-  (`HuntingMaxLevelAnimals`: Level, Count, Component Hunting/Journal): the data does not say whether
-  an animal counts at that level only or at it or above; the game's own text reads "Reach Level N
-  for M Animals in Hunting", which suggests at it or above (a question for the owner). Damage
-  negated by ward is drawn (4 December 2026): the game's goal text says an enemy's ward negates the
-  damage. On a guild task's own page each goal is its sentence.
+- **Goals with no drawing**: none (`goals.WORDS_ONLY` is empty). Animals at a level
+  (`HuntingMaxLevelAnimals`) is drawn since 5 December 2026: at that level or above, the owner's
+  reading; the game's text "Reach Level N for M Animals in Hunting" agrees. Damage negated by ward
+  is drawn (its words accepted 5 December 2026). On a guild task's own page each goal is its
+  sentence.
 - **The game's own goal text** (loaded 4 December 2026; statistics added 5 December 2026): the build
   reads `Locale/en_GB.po` from the PCK embedded in `Melvor2.exe` (`m2db/gametext.py`, a gettext
   reader; source file 2) and keeps every entry whose source is a goal, a condition or a statistic (a
@@ -57,12 +56,21 @@ game's data has a drawing; the goal below that is words is counted the same way.
   goals: its only template, "Complete {CourseName} once in {EntityName}", says once, and every goal's
   amount is above 1). Requirements that count a statistic keep their pills; their templates are
   shown beside the verbs in `docs/verbs-to-review.md`.
+  Pickpocket goals: "Successfully complete" where the target is a Heist (the goal's `TargetType`
+  `MelvorBase:Heist`, or the target's `RecipeType`), "Successfully pickpocket" (a named target) or
+  "Successfully steal from" (a target type) otherwise: the explorer's reading, owner agreed 5
+  December 2026 (17 Heist goals, 61 others).
   Other types that keep the explorer's sentence: `ToolbeltItemEquipped`, `RanchingSameAnimalCount`
-  and `WoodcuttingInstantCut` (no class of that name in the catalog); `ThievingPickpocketTarget` and
-  `ThievingPickpocketTargetType` ("Successfully pickpocket/steal from" and "Successfully complete"
-  fit alike), `CombatApplyEffect` ("Apply" and "Inflict" fit alike); `CookRecipe` on a Subcategory
-  (the class has no Subcategory place); one `HuntingTrapAnimal` with a Species field. The catalog
-  also holds modifier templates and other screen text, not loaded.
+  and `WoodcuttingInstantCut` (no class of that name in the catalog); `CombatApplyEffect` ("Apply"
+  and "Inflict" fit alike: all ten goals name Stun, whose `IsPositive` is false, so no goal in the
+  data tells the two apart; the catalog's combined "Apply/Inflict" template names no effect);
+  `CookRecipe` on a Subcategory (the class has no Subcategory place); one `HuntingTrapAnimal` with a
+  Species field. The Mastery Guild's own screen text (`.../MasteryGuild/`) is loaded for the
+  conditions' heading; the catalog also holds modifier templates and other screen text, not loaded.
+- **Joining a goal's conditions**: the catalog's `ActiveGoal` template ("{0} while {1:list:0|, |, and
+  }") stays in `game_text`, but a guild task's page does not use it: the game's Mastery Guild screen
+  shows the goal's sentence, then "Progress Conditions:" and a bullet per condition (owner's
+  screenshot of the Prayer Mastery Guild, 5 December 2026).
 - **Goal conditions** (`goal_condition.*`): combat style and stance lead with whose they are
   (`verb`: "enemy uses", "with"), the enemy's combat level, armour and ward are ranges after their
   word (`range_word`, and `range_word_many` "levels" for a closed level range), the active

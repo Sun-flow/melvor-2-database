@@ -63,10 +63,18 @@ class SkillProgressionTest(unittest.TestCase):
         log = row("Firemaking", "Normal Log")
         self.assertEqual((log["interval"], log["interval_max"], log["phases"]), (4000, None, None))
 
+    def test_a_thing_with_no_level_of_its_own_takes_its_parent_s(self):
+        # Herb 1 has no requirement; its category, the Herbs plots, needs Farming 5 (the owner, 5 December
+        # 2026: the plot comes as soon as herb plots are unlocked). Allotments' category has none.
+        herb = row("Farming", "Herb 1")
+        self.assertEqual((herb["level"], herb["group"], herb["level_through"]["name"]), (5, "level", "Herbs"))
+        self.assertIn("Through Herbs: Farming level 5", [b["text"] for b in herb["criteria_blocks"]])
+        self.assertNotIn("level_through", row("Farming", "Allotment 1"))
+        self.assertEqual(sum(1 for r in here("Farming") if r.get("level_through")), 1)
+
     def test_things_with_no_level_requirement_are_their_own_group_after_the_levels(self):
         for skill, name in (("Slayer", "Kuren"), ("Firemaking", "Normal Bonfire"),
-                            ("Farming", "Allotment 1"), ("Farming", "Herb 1"),
-                            ("Runecrafting", "Dust Rune Pack")):
+                            ("Farming", "Allotment 1"), ("Runecrafting", "Dust Rune Pack")):
             r = row(skill, name)
             self.assertIsNone(r["level"], name)
             self.assertEqual(r["group"], "no_level", name)

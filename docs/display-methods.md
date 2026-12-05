@@ -82,15 +82,16 @@ through a parent), ask the owner. *Owner's, 4 December 2026.*
 ### Quest
 
 - Quest completed: `[ quest symbol : quest chip "completed" ]`. *Proposed.*
-- During a quest step: `[ quest symbol : quest chip + "Step N" ]`. *Approved by the owner, 4 December 2026.*
+- During a quest step: `[ quest symbol : quest chip + "Step N" ]`, steps counted from 1. *Approved by the owner,
+  4 December 2026; counting from 1 confirmed 5 December 2026.*
 
 ### Shown when
 
 A condition for the thing to be shown at all, rather than unlocked: the lead's symbol is an eye,
 the chips as for the condition's kind. `[ 👁 : quest chip + "Step 3" ]`; the step's description is
 left out. A shown condition with no drawing (a level) is its words after the eye:
-`[ 👁 : Smithing level 5 ]`. Each run of shown conditions is one line. *Approved by the owner, 4
-December 2026; the words after the eye Proposed.*
+`[ 👁 : Smithing level 5 ]`. Each run of shown conditions is one line, as in Global unlocks.
+*Approved by the owner, 4 December 2026; the eye plus words approved 5 December 2026.*
 
 ### Shop purchase
 
@@ -160,8 +161,10 @@ hitpoints ]`. A Slayer task is the chip "on a Slayer task", the prayers' cost "b
 18+". The lead words are vocab kind `goal_lead` (origin explorer); the words the backend's display
 words. Damage negated by ward reads `[ have negated : 40,000 damage  by an enemy's ward  ward 1–10 ]`:
 whose ward is from the game's own goal text (ActiveDamageNegatedByWardGoal, "Have N damage be
-negated by an Enemy's Ward"); the lead word is Unsure. Animals at a level are their words. The
-game's own advice stays in its words. *The kill goals' reading and order are the owner's, 4 December 2026; the words were
+negated by an Enemy's Ward"); the words accepted by the owner, 5 December 2026. Animals at a level
+are drawn as techniques at a level are, `[ Hunting picture : animals × 5  at level 10 ]`: that many
+animals, each at the level or above (the owner, 5 December 2026; the game's text "Reach Level N for M
+Animals" agrees). The game's own advice stays in its words. *The kill goals' reading and order are the owner's, 4 December 2026; the words were
 reviewed by the owner the same day (docs/verbs-to-review.md).*
 
 ### Tables and a thing's own page
@@ -174,21 +177,28 @@ in sentences: a guild task's page shows each goal and each condition as the back
 ### The game's own goal sentences
 
 On a guild task's page a goal's sentence is the game's own template where one fits
-(`m2db/goaltext.py`, from the game's text catalog in `game_text`): "Slay 100 Enemies using Melee
-Combat Style for the entire fight while Enemy Combat Level is 1-9, and Enemy is using Ranged
-Combat Style". The backend fills the template into parts (`sentence.parts`: plain text, words the
-game emphasises, linked things, numbers) and `Sentence.astro` draws them: emphasised words bold, a
-thing a link, an item's link with its picture, numbers as the site writes them. The template's
-progress ("0 / 100") is the goal's amount; its pictures are left out. Template text keeps the
-game's capitalisation and wording. A goal's conditions are joined in by the game's own joining
-template (ActiveGoal, "{0} while {1:list}") where every condition has a template; otherwise each
-condition is its own line, the game's or the explorer's. A flag no template says (a prayer spent
-at base cost) is the explorer's own line under the goal. Where no template fits, or more than one
-fits equally, the goal keeps the explorer's sentence. The data view under each sentence names the
-template's class and source file and says the explorer chose the variant, or says why the
-explorer's sentence stays. Pills in tables keep the explorer's words. A quest's goals stay pills;
-a quest goal with no drawing would use the game's sentence. *Owner approved, 4 December 2026; the
-mapping and the variant rule are the explorer's.*
+(`m2db/goaltext.py`, from the game's text catalog in `game_text`): "Spend 20,000 Prayer Points while
+fighting". The backend fills the template into parts (`sentence.parts`: plain text, words the game
+emphasises, linked things, numbers) and `Sentence.astro` draws them: emphasised words bold, a thing a
+link, an item's link with its picture, numbers as the site writes them. The template's progress ("0 /
+100") is the goal's amount; its pictures are left out. Template text keeps the game's capitalisation
+and wording. A statistic goal's template is its statistic's class ("Gain 10,000 Soot from
+Firemaking", ItemGainedStatistic).
+
+A goal's conditions follow as the game's Mastery Guild screen shows them (the owner's screenshot of the
+Prayer Mastery Guild, 5 December 2026): the game's heading "Progress Conditions:"
+(`mastery_guild_task_view`, origin game), then each condition its own bulleted line in the game's
+condition wording ("Enemy Combat Level is 10 or higher", "Enemy is using Ranged Combat Style"). The
+conditions are not joined into the goal's sentence: the catalog's ActiveGoal template ("{0} while
+{1:list}") is not what that screen shows. A flag no template says (a prayer spent at base cost) is in
+Data view only. Where no template fits, or more than one fits equally, the goal keeps the explorer's
+sentence. The data view under each sentence names the template's class and source file and says the
+explorer chose the variant (for a statistic, the class too), or says why the explorer's sentence
+stays. Pickpocket goals read "Successfully complete" for a Heist and "Successfully pickpocket" or
+"Successfully steal from" otherwise (the explorer's reading, owner agreed, 5 December 2026). Pills in
+tables keep the explorer's words. A quest's goals stay pills. *Owner approved, 4 December 2026; the
+layout of conditions the owner's screenshot, 5 December 2026; the mapping and the variant rule are the
+explorer's.*
 
 ### Time kept alive (Ranching)
 

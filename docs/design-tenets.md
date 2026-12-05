@@ -386,9 +386,10 @@ Settled on the new site:
 
 - One design: the near-black, monospace one first built as the "frontend overhaul" test. Its
   colour roles are the only ones; each states its contrast in `site/src/styles/global.css` (11,
-  50, 105). Figures, pills and labels are monospace, running text proportional at 1rem on a
-  phone: the lead developer's defaults, pending your review, set in one place at the top of
-  that file.
+  50, 105). Figures, pills and labels are monospace, running text (sentences) in the
+  proportional face at 1rem on a phone; tables keep their row numbers except nested tables; a
+  heading's count reads "Title. Count". Approved by the owner, 5 December 2026; set in one place
+  at the top of that file.
 
 - Mobile-first CSS on the 768 and 1024 breakpoints (28, 29).
 - Tables are stacked cards on a phone and ordinary tables from 768px (34).

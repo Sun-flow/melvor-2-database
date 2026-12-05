@@ -1039,7 +1039,8 @@ def _action_time(interval, raw):
 def api_skill_progression(eid):
     """A skill's by-level table, read from tags through views.PROGRESSION: "here", the skill's own things
     (owned_by the skill, in the game, of a type some of whose things need a level in it) with the
-    level each needs (its highest unlocked_by.level tag in the skill), its XP (experience tag,
+    level each needs (its highest unlocked_by.level tag in the skill, else its parent's, given in
+    level_through: Herb 1 through the Herbs plots), its XP (experience tag,
     BaseExperience) and time (interval tags); "elsewhere", the things of other skills or systems
     whose requirements of any field name a level in it."""
     from . import query, views
@@ -1069,12 +1070,26 @@ def api_skill_progression(eid):
         crit = unlock_criteria(uid, eid)
         figs = figures.get(uid, [])
         xp = next((_int(f["value"]) for f in figs if f["rel"] == "experience" and f["qualifier"] == "BaseExperience"), None)
-        row = {"level": level_of[uid], "object": summary(uid), "criteria": crit["lines"],
+        level, through = level_of[uid], None
+        if level is None:
+            # A thing with no level of its own in the skill takes its parent's (Herb 1, through the Herbs
+            # plots' Farming 5): the criteria's "through" block names the parent and draws it.
+            for blk in crit["blocks"]:
+                lv = [r["level"] for r in blk.get("reqs") or [] if blk.get("kind") == "via"
+                      and r.get("rel") == "unlocked_by.level" and r.get("entity") == eid and r.get("level") is not None]
+                if lv:
+                    level, through = _int(max(lv)), blk["via"]
+                    break
+        row = {"level": level, "object": summary(uid), "criteria": crit["lines"],
                "criteria_blocks": crit["blocks"],
-               "group": "quest" if crit["quest"] else "level" if level_of[uid] is not None else "no_level",
+               "group": "quest" if crit["quest"] else "level" if level is not None else "no_level",
                "experience": xp, "products": prods, "inputs": inputs_of(uid)}
+        if through:
+            row["level_through"] = through
         row.update(_tagged_time(figs))
         here.append(row)
+    # Rows that took a parent's level move to their place among the levels.
+    here.sort(key=lambda r: (r["level"] is None, r["level"] or 0, r["object"]["name"], r["object"]["uid"]))
     elsewhere = []
     for r in query.select(q, rel=d["elsewhere"], target=eid,
                           columns=("uid", "value", "qualifier", "id")):

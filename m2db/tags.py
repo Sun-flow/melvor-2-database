@@ -175,8 +175,10 @@ DETAIL_KEYS = {
     "statistic": "the statistic a statistic requirement counts: its Statistic field, the game's id",
     "techniques": "how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field",
     "target_ref": "the id the requirement names where that id matches no thing in the data",
-    "quest_task": "a quest step requirement's Task field, as the data writes it (its count's base is not stated)",
-    "goal_id": "a QuestTaskGoalActive requirement's GoalId field, as the data writes it",
+    "quest_task": "a quest step requirement's Task field, as the data writes it (its count's base is not stated). "
+                  "The owner's reading, probable and not settled (5 December 2026): Task is the questline",
+    "goal_id": "a QuestTaskGoalActive requirement's GoalId field, as the data writes it. The owner's reading, "
+               "probable and not settled (5 December 2026): GoalId is the step within the questline",
     "field": "a produces tag's list on the source that names the item (item_sources.detail's first part: Product, "
              "Products, RandomProductsPerHit, ...)",
 }

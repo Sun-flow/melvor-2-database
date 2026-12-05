@@ -303,10 +303,15 @@ GOAL_DISPLAY["ward_negated"] = _pill("have negated", chips=({"template": "{value
 WARD_BASIS = ("the game's own goal text, Melvor2.exe's catalog Locale/en_GB.po, ActiveDamageNegatedByWardGoal "
               "(Entities/Combat/Goals/ActiveDamageNegatedByWardGoal.cs): \"Have {Current:N0} / {Max:N0} damage be "
               "negated by an Enemy's Ward\"")
-# Goal kinds left as their words, and why: the data does not say what their fields mean.
-#   animals_at_level (HuntingMaxLevelAnimals): Level and Count, and the data does not say whether an
-#     animal counts at that level only or at that level or above.
-WORDS_ONLY = ("animals_at_level",)
+# Animals at a level (HuntingMaxLevelAnimals: Level, Count): that many animals, each at the level or
+# above (the owner, 5 December 2026; the game's text "Reach Level N for M Animals" agrees). Drawn as
+# the Agility techniques at a level are: [ Hunting picture : animals × 5  at level 10 ].
+GOAL_DISPLAY["animals_at_level"] = {"shape": "pill", "lead": None, "lead_picture": "entity",
+                                    "chips": [{"template": "animals × {value}"}, {"template": "at level {level}"}],
+                                    "value": None, "needs": ["value", "level", "entity"], "conditions": "inline",
+                                    "condition_order": CONDITION_ORDER}
+# Goal kinds left as their words, and why. None now.
+WORDS_ONLY = ()
 # Goal condition kinds drawn as one plain chip: a Slayer task.
 CONDITION_TEXT = {"slayer_task": "on_slayer_task"}
 # Condition kinds whose subject (the condition's qualifier, its Component's own Component: Enemy,
@@ -639,11 +644,11 @@ class Reader:
             out["flags"] = flags
         if conditions:
             out["conditions"] = conditions
+        # The goal's sentence alone; its conditions are listed under the game's heading, a line each, as
+        # the game's Mastery Guild screen shows them (goaltext.CONDITIONS_HEADING).
         out["sentence"] = self.sentence(self.gt.GOAL_TEMPLATES.get(det.get("type")), t["json_path"])
-        both = self.gt.joined(out["sentence"], [c["sentence"] for c in conditions], self.texts)
-        if both:
-            out["sentence"] = dict(out["sentence"], parts=both["parts"], text=both["text"],
-                                   joined={k: both[k] for k in ("template", "join_basis")})
+        if conditions:
+            out["conditions_heading"] = self.gt.conditions_heading(self.srv.q)
         return out
 
     def all(self):

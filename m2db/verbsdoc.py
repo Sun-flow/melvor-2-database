@@ -28,11 +28,6 @@ UNSURE = {
         "the owner's \"levels 1–9\"; an open range keeps \"level 100+\"",
     "lead_word:kill":
         "the game's own goal text (Melvor2.exe catalog, ActiveKillEnemyGoal) says \"Slay N Enemies\"",
-    "lead_word:have negated":
-        "whose ward from the game's own goal text (ActiveDamageNegatedByWardGoal): \"Have N damage be negated by an "
-        "Enemy's Ward\"",
-    "display_word:by_enemy_ward":
-        "the game's own goal text (ActiveDamageNegatedByWardGoal) says \"by an Enemy's Ward\"",
 }
 # Where the game's own text has a word for the same thing: key -> [(template class, the game's words
 # as they appear in one of the class's templates, "…" for a placeholder)]. A line shows the game's
@@ -135,7 +130,7 @@ def statistic_words(con):
     return out
 
 
-# The words the owner accepted or changed on 4 December 2026: ticked in the file.
+# The words the owner accepted or changed (4 and 5 December 2026): ticked in the file.
 ACCEPTED = [
     "statistic_verb:MelvorBase:FiremakingItemSpent",
     "statistic_verb:MelvorBase:CombatDungeonCompleted",
@@ -182,6 +177,9 @@ ACCEPTED = [
     "display_word:on_slayer_task",
     "display_word:prayer_cost",
     "statistic_verb:MelvorBase:EnemyTasksCompleted",
+    # Accepted on 5 December 2026: the ward pill's words.
+    "lead_word:have negated",
+    "display_word:by_enemy_ward",
 ]
 
 
