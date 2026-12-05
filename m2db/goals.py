@@ -185,6 +185,8 @@ DETAIL_KEYS = {
 #     target's ([ trap : animals × 20  in Bushlands ]).
 #   chips: {"conditions": [kinds]} the goal's conditions of those kinds, here, in that order;
 #     {"conditions": "rest"} the others, in condition_order. Conditions no chip places come last.
+#   chips: "name": "said" on a thing's chip: its picture stands for it, the name said, not shown
+#     (shown where it has no picture): [ create : 150,000 (Gold Pieces)  worth of items ].
 #   chips: "pictures": {"condition": kind, "whose": w} on a chip: the pictures of the targets of the
 #     goal's conditions of that kind and subject, before the chip's name, each said as its own
 #     words ("enemy uses Ranged"): [ kill : 100 (Ranged) monsters ].
@@ -252,7 +254,9 @@ GOAL_DISPLAY = {
     "brew": _pill("brew", chips=("target", {"named": "Potency"})),
     "trap": _pill("trap", extras=[{"flag": "using_bait", "text": "with bait"},
                                   {"flag": "without_fail", "text": "without failing"}]),
-    "pet_animal": _pill("pet", chips=(_any("animals"),), needs=()),
+    # The owner's words (5 December 2026), as the game's own text has them ("Pet N animals that want
+    # pets"): [ pet : animals × 10  that want pets ].
+    "pet_animal": _pill("pet", chips=(_any("animals"), _text("that_want_pets")), needs=()),
     "major_nodes": _pill("unlock", value={"show": "label", "template": "{value} major nodes"}),
     "minor_nodes": _pill("unlock", value={"show": "label", "template": "{value} minor nodes"}),
     "pet_unlocked": _pill("unlock", value=None),
@@ -269,8 +273,13 @@ GOAL_DISPLAY = {
     "kill_in_time": _pill("kill", chips=("target", {"template": "within {time_ms:secs}"}), needs=("target", "time_ms")),
     "spend": _pill("spend", value={"show": "amount"}, extras=[{"flag": "use_base_cost", "text": "at base cost"}],
                    needs=("target", "value")),
-    "gain_item_value": _pill("gain", chips=(_any("items"), {"named": "Currency", "word": _word("worth"), "count": True}),
-                             value={"show": "amount"}, lead_picture="entity", needs=("value", "named")),
+    # The owner's drawing (5 December 2026): the amount, the currency as its picture, then "worth of
+    # items" ([ create : 150,000 (Gold Pieces) worth of items ]); the game's own text says "Create N
+    # Gold Pieces worth of products".
+    "gain_item_value": _pill("create", chips=({"named": "Currency", "count": True, "name": "said"},
+                                               _text("worth_of_items")),
+                             value={"show": "times", "above": 0, "place": "before"}, lead_picture="entity",
+                             needs=("value", "named")),
     "complete_step": _pill("complete", chips=("target", _text("steps", count=True)), lead_picture="entity", needs=()),
     # The owner's word is "skip step", so the chips do not say "steps" again: [ skip step : × 250 ].
     "skip_step": _pill("skip", chips=("target", {"template": "× {value}"}), value=None, lead_picture="entity",

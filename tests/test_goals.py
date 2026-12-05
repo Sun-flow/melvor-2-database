@@ -67,7 +67,7 @@ class GoalTagsTest(unittest.TestCase):
                 self.assertTrue(d["lead"] or d["lead_picture"] or (d["value"] or {}).get("show") == "range"
                                 or (d["mode"] == "condition" and d["chips"] and "text" in d["chips"][0]), r["rel"])
             for chip in d["chips"]:
-                plain = chip if isinstance(chip, str) else {k: v for k, v in chip.items() if k not in ("count", "pictures")}
+                plain = chip if isinstance(chip, str) else {k: v for k, v in chip.items() if k not in ("count", "pictures", "name")}
                 self.assertTrue(plain in ("target", "constellation") or set(plain) in ({"named"}, {"named", "word"})
                                 or set(plain) == {"conditions"}
                                 or set(plain) in ({"text"}, {"template"}) or set(plain) == {"of", "word"}

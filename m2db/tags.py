@@ -262,14 +262,14 @@ LEAD_ICONS = edited("icon_word", {
 # "ward"), "points" after a guild rank's points, the labels of a quest's goal lines ("do",
 # "while"), the note under a table of level bars ("cap_note", {cap} and {origin} filled in), and the
 # plain chips and chip words of the goals that name no thing or more than one ("attacks", "steps",
-# "by" an effect, "in" a location, "worth" a currency, "on a Slayer task", "base prayer cost"
+# "by" an effect, "in" a location, "worth of items" after a currency, "on a Slayer task", "base prayer cost"
 # before the active prayers' cost).
 DISPLAY_WORDS = edited("display_word", {"or": "or", "through": "through", "level": "level", "of": "of", "none": "No requirement",
                  "none_mark": "—", "monsters": "monsters", "items": "items", "animals": "animals", "with": "with",
                  "enemy_uses": "enemy uses", "armour": "armour", "ward": "ward", "points": "points", "do": "Do",
                  "while": "While", "cap_note": "Each level's bar runs from 0 to the level cap, {cap}: {origin}.",
                  "attacks": "attacks", "rocks": "rocks", "trees": "trees", "steps": "steps", "shortcuts": "shortcuts",
-                 "rare_species": "rare species", "collectables": "collectables", "by": "by", "in": "in", "worth": "worth",
+                 "rare_species": "rare species", "collectables": "collectables", "by": "by", "in": "in", "worth_of_items": "worth of items", "that_want_pets": "that want pets",
                  "on_slayer_task": "on a Slayer task",
                  "prayer_cost": "base prayer cost", "levels": "levels", "by_enemy_ward": "by an enemy's ward"})
 # What a page says about a figure's origin where it shows one (the cap note under a level bar).

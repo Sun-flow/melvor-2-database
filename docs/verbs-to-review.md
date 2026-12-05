@@ -59,7 +59,7 @@ on, and how many tags use it.
 - [ ] `lead_word:clear` → **clear** — leads the pill of goal.clear; the game's words: “Complete …”; `[ clear : Abyssal Vault ]` on `quest/mq12`; tags: 1
 - [ ] `lead_word:complete` → **complete** — leads the pill of goal.complete_course, goal.complete_step; the game's words: “Complete” / “Complete … Agility Course”; `[ complete : Abyssal Vault Escape ]` on `quest/mq12`; tags: 89
 - [ ] `lead_word:cook` → **cook** — leads the pill of goal.cook; the game's words: “Cook”; `[ cook : Shrimp × 250 ]` on `mastery-guild-task/cooking-task7`; tags: 125
-- [x] `lead_word:create` → **create** — leads the pill of goal_while.shortcuts; the game's words: “Create”; `[ create : shortcuts ]` on `mastery-guild-task/agility-task37`; tags: 5
+- [x] `lead_word:create` → **create** — leads the pill of goal.gain_item_value, goal_while.shortcuts; the game's words: “Create”; `[ create : Gold Pieces × 150,000  worth of items ]` on `mastery-guild-task/mining-task85`; tags: 77
 - [ ] `lead_word:cut` → **cut** — leads the pill of goal.cut; the game's words: “Cut”; `[ cut : Wood Debris ]` on `quest/mq3`; tags: 50
 - [x] `lead_word:cut instantly` → **cut instantly** — leads the pill of goal.instant_cut; `[ cut instantly : trees × 250 ]` on `mastery-guild-task/woodcutting-task106`; tags: 6
 - [x] `lead_word:deal` → **deal** — leads the pill of goal.damage_dealt, goal.effect_damage, goal.tree_damage; the game's words: “Deal” / “Have … deal”; `[ deal : 2,500 damage ]` on `mastery-guild-task/woodcutting-task70`; tags: 203
@@ -67,7 +67,7 @@ on, and how many tags use it.
 - [x] `lead_word:evade` → **evade** — leads the pill of goal.evade; the game's words: “Evade”; `[ evade : attacks × 100 ]` on `mastery-guild-task/defence-task111`; tags: 71
 - [x] `lead_word:find` → **find** — leads the pill of goal_while.collectables, goal_while.rare_species; the game's words: “Trap” / “Find”; `[ find : rare species ]` on `mastery-guild-task/hunting-task13`; tags: 9
 - [ ] `lead_word:fish` → **fish** — leads the pill of goal.fish; the game's words: “Catch a Fish in …”; `[ fish : Shallow Pools × 200 ]` on `mastery-guild-task/fishing-task7`; tags: 69
-- [x] `lead_word:gain` → **gain** — leads the pill of goal.gain_item, goal.gain_item_value; the game's words: “Create” / “Gain”; `[ gain : Raw Sardine × 15 ]` on `quest/mq2`; tags: 103
+- [x] `lead_word:gain` → **gain** — leads the pill of goal.gain_item; the game's words: “Gain”; `[ gain : Raw Sardine × 15 ]` on `quest/mq2`; tags: 31
 - [ ] `lead_word:harvest` → **harvest** — leads the pill of goal.harvest; the game's words: “Harvest …”; `[ harvest : Oak Tree ]` on `mastery-guild-task/farming-task88`; tags: 51
 - [x] `lead_word:have` → **have** — leads the pill of goal_trigger.same_animal; `[ have : Chicken ]` on `mastery-guild-task/ranching-task7`; tags: 108
 - [x] `lead_word:heal` → **heal** — leads the pill of goal.auto_eat_healing; the game's words: “Heal for”; `[ heal : 20,000 by auto eat ]` on `mastery-guild-task/hitpoints-task90`; tags: 17
@@ -75,7 +75,7 @@ on, and how many tags use it.
 - [ ] `lead_word:make` → **make** — leads the pill of goal.make; the game's words: “Create”; `[ make : Climbing Hook × 6 ]` on `quest/mq4`; tags: 175
 - [ ] `lead_word:mine` → **mine** — leads the pill of goal.mine; the game's words: “Break”; `[ mine : Stone Debris ]` on `quest/mq3`; tags: 77
 - [ ] `lead_word:observe` → **observe** — leads the pill of goal.observe; the game's words: “Observe”; `[ observe : Ceedyr's Pathway ]` on `quest/mq14`; tags: 3
-- [ ] `lead_word:pet` → **pet** — leads the pill of goal.pet_animal; the game's words: “Pet”; `[ pet : animals × 10 ]` on `mastery-guild-task/ranching-task135`; tags: 6
+- [ ] `lead_word:pet` → **pet** — leads the pill of goal.pet_animal; the game's words: “Pet”; `[ pet : animals × 10  that want pets ]` on `mastery-guild-task/ranching-task135`; tags: 6
 - [ ] `lead_word:pickpocket` → **pickpocket** — leads the pill of goal.pickpocket, goal.pickpocket_type; `[ pickpocket : Capital Guard ]` on `quest/mq10`; tags: 78
 - [ ] `lead_word:plant` → **plant** — leads the pill of goal.plant; the game's words: “Plant …”; `[ plant : Corn ]` on `quest/mq16`; tags: 3
 - [ ] `lead_word:preserve` → **preserve** — leads the pill of goal.preserve; the game's words: “Preserve a total of”; `[ preserve : Adamantite Bar × 80 ]` on `mastery-guild-task/smithing-task37`; tags: 51
@@ -120,6 +120,7 @@ on, and how many tags use it.
 - [x] `display_word:collectables` → **collectables** — the chip of collectables found; the game's words: “unique Collectables”; tags: 4
 - [x] `display_word:by` → **by** — before the effect that deals damage; the game's words: “Have … deal”; tags: 15
 - [x] `display_word:in` → **in** — before the location animals are trapped in; the game's words: “Animals in”; tags: 35
-- [x] `display_word:worth` → **worth** — before the currency of the value of items gained; the game's words: “worth of”; tags: 72
+- [x] `display_word:worth_of_items` → **worth of items** — the chip after the currency of the value of items created; the game's words: “worth of”; tags: 72
+- [x] `display_word:that_want_pets` → **that want pets** — after the animals of a petting goal; the game's words: “animals that want pets”; tags: 6
 - [x] `display_word:on_slayer_task` → **on a Slayer task** — the chip of a goal counted on a Slayer task; the game's words: “Fighting against Slayer Tasks”; tags: 54
 - [x] `display_word:prayer_cost` → **base prayer cost** — before the active prayers' base cost; the game's words: “total base … cost of … or higher”; tags: 40

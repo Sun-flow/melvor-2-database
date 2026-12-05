@@ -1,21 +1,21 @@
 ---
 // A thing inside a requirement pill: its picture and name, linking to its page. With `figure`, a
 // short count after the name ("× 2", "100 hours"); with `word`, a word before it ("with" Melee);
-// with `count`, a number before the name; with `pics`, pictures before the name (ChipPics).
+// with `count`, a number before the name; with `hideName`, the picture stands for the name; with `pics`, pictures before the name (ChipPics).
 import Pic from './Pic.astro';
 import ChipPics from './ChipPics.astro';
 import { hrefUid, imageOf } from '../lib/data';
 import type { Pictured } from '../lib/req-shape';
 
 interface Props { thing: { uid: number | null; name: string } | null; figure?: string | null; word?: string | null;
-  count?: string | null; pics?: Pictured[] }
-const { thing, figure, word, count, pics } = Astro.props;
+  count?: string | null; pics?: Pictured[]; hideName?: boolean }
+const { thing, figure, word, count, pics, hideName } = Astro.props;
 const to = thing?.uid != null ? hrefUid(thing.uid) : null;
 const image = thing?.uid != null ? imageOf(thing.uid) : null;
 const Tag = to ? 'a' : 'span';
 ---
 {thing ? (
   <Tag href={to ?? undefined} class="req-chip">
-    {word ? <span class="req-chip-word">{word}</span> : null}{count ? <span class="req-chip-count">{count}</span> : null}<ChipPics pics={pics} />{image ? <Pic image={image} size={18} class="req-chip-pic" /> : null}<span>{thing.name}</span>{figure ? <span class="req-chip-figure">{figure}</span> : null}
+    {word ? <span class="req-chip-word">{word}</span> : null}{count ? <span class="req-chip-count">{count}</span> : null}<ChipPics pics={pics} />{image ? <Pic image={image} size={18} class="req-chip-pic" /> : null}<span class:list={[hideName && image && 'sr-only']}>{thing.name}</span>{figure ? <span class="req-chip-figure">{figure}</span> : null}
   </Tag>
 ) : null}

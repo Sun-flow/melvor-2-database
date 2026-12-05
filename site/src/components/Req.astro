@@ -43,7 +43,7 @@ const rel = reqs[0]?.rel;
       {d.shape === 'words' ? <span class="req-text" data-req-type={rel}>{d.text}</span> : bodies.map((chips, i) => (
         <Fragment>
           {i ? <span class="req-alt-or">{WORDS.or}</span> : null}
-          {chips.map((c) => c.thing ? <ReqChip thing={c.thing} word={c.word} figure={c.figure} count={c.count} pics={c.pics} />
+          {chips.map((c) => c.thing ? <ReqChip thing={c.thing} word={c.word} figure={c.figure} count={c.count} pics={c.pics} hideName={c.hideName} />
             : <span class="req-chip req-chip-plain">{c.count ? <span class="req-chip-count">{c.count}</span> : null}<ChipPics pics={c.pics} />{c.plain}{c.figure ? <span class="req-chip-figure">{c.figure}</span> : null}</span>)}
         </Fragment>
       ))}

@@ -54,7 +54,8 @@ GAME_WORDS = {
     "display_word:collectables": [("HuntingUniqueCollectablesFoundCondition", "unique Collectables")],
     "display_word:by": [("ActiveDamageDealtByEffectGoal", "Have … deal")],
     "display_word:in": [("ActiveTrapAnimalLocationGoal", "Animals in")],
-    "display_word:worth": [("ActiveGainItemValueGoal", "worth of")],
+    "display_word:worth_of_items": [("ActiveGainItemValueGoal", "worth of")],
+    "display_word:that_want_pets": [("ActivePetAnimalGoal", "animals that want pets")],
     "display_word:on_slayer_task": [("FightingSlayerTaskCondition", "Fighting against Slayer Tasks")],
     "display_word:prayer_cost": [("TotalPrayerCostActiveCondition", "total base … cost of … or higher")],
     "display_word:items": [("ActivePreserveItemGoal", "items while creating any product")],
@@ -156,7 +157,8 @@ ACCEPTED = [
     "display_word:collectables",
     "display_word:by",
     "display_word:in",
-    "display_word:worth",
+    "display_word:worth_of_items",
+    "display_word:that_want_pets",
     "display_word:on_slayer_task",
     "display_word:prayer_cost",
     "statistic_verb:MelvorBase:EnemyTasksCompleted",
@@ -325,8 +327,9 @@ def entries(con):
         "collectables": ("the chip of collectables found", "SELECT count(*) AS n FROM tags WHERE rel='goal_while.collectables'"),
         "by": ("before the effect that deals damage", "SELECT count(*) AS n FROM tags WHERE rel='goal.effect_damage'"),
         "in": ("before the location animals are trapped in", "SELECT count(*) AS n FROM tags WHERE rel='goal.trap_in'"),
-        "worth": ("before the currency of the value of items gained", "SELECT count(*) AS n FROM tags WHERE "
+        "worth_of_items": ("the chip after the currency of the value of items created", "SELECT count(*) AS n FROM tags WHERE "
                   "rel='goal.gain_item_value'"),
+        "that_want_pets": ("after the animals of a petting goal", "SELECT count(*) AS n FROM tags WHERE rel='goal.pet_animal'"),
         "on_slayer_task": ("the chip of a goal counted on a Slayer task", "SELECT count(*) AS n FROM tags WHERE "
                            "rel='goal_condition.slayer_task'"),
         "prayer_cost": ("before the active prayers' base cost", "SELECT count(*) AS n FROM tags WHERE "

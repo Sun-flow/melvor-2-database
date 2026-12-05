@@ -154,7 +154,7 @@ fields; a closed level range says "levels 1–9", an open one "level 100+". A go
 thing has a plain chip for what it counts ("monsters", "attacks", "rocks"; a total's noun such as
 "major nodes"), or a chip from its fields: `[ deal : 2,000 damage ]`, `[ hit : 70+ damage × 50 ]`,
 `[ kill : Kythiss, the Venom Queen  within 127.94 s ]`, `[ spend : Prayer Points 3,000  at base
-cost ]`, `[ gain : items  worth Gold Pieces 150,000 ]`, `[ trap : animals × 20  in Bushlands ]`,
+cost ]`, `[ create : 150,000 (Gold Pieces picture) worth of items ]`, `[ trap : animals × 20  in Bushlands ]`,
 `[ have : Chicken × 18  in one enclosure ]`, `[ skip step : × 250 ]`, `[ lifesteal : 5,000
 hitpoints ]`. A Slayer task is the chip "on a Slayer task", the prayers' cost "base prayer cost
 18+". The lead words are vocab kind `goal_lead` (origin explorer); the words the backend's display

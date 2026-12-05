@@ -11,7 +11,7 @@ export interface Cap { value: number; origin: string; basis?: string | null }
  * pictures before it, each with the words a screen reader hears for it. */
 export interface Pictured { thing: Thing; said: string }
 export interface Chip { thing?: Thing | null; word?: string | null; figure?: string | null; plain?: string;
-  count?: string | null; pics?: Pictured[] }
+  count?: string | null; pics?: Pictured[]; hideName?: boolean }
 /** A lead: a symbol with the word said for it, or an action word; then a qualifying picture. */
 export interface Lead { icon?: string; said?: string; word?: string; entity?: string | null; entityName?: string | null }
 export type Drawing =
@@ -24,7 +24,7 @@ interface Display {
   lead?: { icon?: string; word?: string; word_from?: string } | null;
   lead_picture?: 'entity' | 'target' | null;
   chips?: (string | { named?: string; word?: string; of?: string; or_text?: string; or_from?: string; text?: string;
-    template?: string; count?: boolean; conditions?: string[] | 'rest'; pictures?: { condition: string; whose?: string } })[];
+    template?: string; count?: boolean; name?: 'said'; conditions?: string[] | 'rest'; pictures?: { condition: string; whose?: string } })[];
   condition_order?: string[];
   extras?: { flag: string; text: string }[];
   value?: { show: string; above?: number; place?: string; template?: string; text?: string; unit_from?: string; word_from?: string;
@@ -121,7 +121,8 @@ export function drawingOf(r: any): Drawing {
     const thing = typeof c === 'string' ? r[c] : c.named ? r.named?.[c.named] : c.of ? r[c.of] : null;
     let chip: Chip | null = null;
     if (thing) chip = { thing, word: typeof c === 'object' ? c.word ?? null : null,
-      figure: isTarget && d.value?.show === 'text' ? d.value.text : null };
+      figure: isTarget && d.value?.show === 'text' ? d.value.text : null,
+      hideName: typeof c === 'object' && c.name === 'said' };
     else if (typeof c === 'object' && (c.or_text || (c.or_from && r[c.or_from]))) chip = { plain: c.or_text ?? r[c.or_from!] };
     else if (typeof c === 'object' && c.text) chip = { plain: c.text };
     else if (typeof c === 'object' && c.template) chip = { plain: fill(c.template, r) };
