@@ -92,21 +92,54 @@ def rating_column(look, kind, damage_ref):
             "group": kind, "side": "offence" if kind == "power" else "defence", "format": None, "thing": dt}, label
 
 
-def stat_cells(node, stat_cols, look, add_rating):
-    """{column key: cell} for a {Stats, PowerRatings, ProtectionRatings} node. Only stated figures."""
+# The stat families' definitions: which tags pick each comparison's rows and its figures (m2db.views).
+EQUIPMENT_BY_SLOT = views.COMPARE_SLOTS
+WEAPONS_BY_TYPE = views.COMPARE_WEAPONS
+
+
+class Figures:
+    """Each thing's figure tags (m2db.figures: stat, power_rating, protection_rating, enemy_level,
+    heals), read once through query.select, in the order they were written."""
+
+    def __init__(self, q):
+        from . import query
+        self.by_uid = {}
+        for r in query.select(q, rel=list(views.STAT_FIGURES), columns=("uid", "rel", "target_uid", "target_text", "value")):
+            self.by_uid.setdefault(r["uid"], []).append(r)
+        self.refs = {}
+
+    def of(self, uid, *rels):
+        return [r for r in self.by_uid.get(uid, []) if r["rel"] in rels]
+
+    def ref(self, q, uid):
+        if uid not in self.refs:
+            self.refs[uid] = (q("SELECT ref FROM objects WHERE uid=?", uid) or [{"ref": None}])[0]["ref"]
+        return self.refs[uid]
+
+
+def summary(q, uid):
+    """A thing's summary row (combat.SUMMARY), by uid."""
+    r = q(f"SELECT {combat.SUMMARY} FROM objects o WHERE o.uid=?", uid)
+    return r[0] if r else None
+
+
+def _value(v):
+    return int(v) if isinstance(v, float) and v.is_integer() else v
+
+
+def stat_cells(q, figures, uid, stat_cols, add_rating):
+    """{column key: cell} from a thing's stat and rating tags. Only stated figures."""
     cells = {}
-    if not isinstance(node, dict):
-        return cells
-    by_ref = {c["ref"]: c for c in stat_cols.values()}
-    for x in node.get("Stats") or []:
-        col = by_ref.get(x.get("Stat")) if isinstance(x, dict) else None
-        if col and is_number(x.get("Value")):
-            cells[col["key"]] = {"v": x["Value"], "t": combat.stat_text(x["Value"], col["format"])}
-    for kind, field in (("power", "PowerRatings"), ("protection", "ProtectionRatings")):
-        for x in node.get(field) or []:
-            if isinstance(x, dict) and is_number(x.get("Value")) and x.get("DamageType"):
-                col = add_rating(kind, x["DamageType"])
-                cells[col["key"]] = {"v": x["Value"], "t": number_text(x["Value"])}
+    by_uid = {c["thing"]["uid"]: c for c in stat_cols.values()}
+    for r in figures.of(uid, "stat", "power_rating", "protection_rating"):
+        v = _value(r["value"])
+        if r["rel"] == "stat":
+            col = by_uid.get(r["target_uid"])
+            if col:
+                cells[col["key"]] = {"v": v, "t": combat.stat_text(v, col["format"])}
+        else:
+            col = add_rating("power" if r["rel"] == "power_rating" else "protection", figures.ref(q, r["target_uid"]))
+            cells[col["key"]] = {"v": v, "t": number_text(v)}
     return cells
 
 
@@ -186,15 +219,16 @@ def level_needs(q):
     """{item uid: [skill levels it needs to be worn]}, from the Level requirements of its Equipment."""
     names = {r["id"]: r["name"] for r in q("SELECT id, name FROM entities")}
     out = {}
-    for r in q("SELECT object_uid, entity, level, is_or FROM requirements WHERE type='Level' AND json_path LIKE ? ORDER BY id",
+    from . import reqs
+    for r in q("SELECT id, object_uid, entity, level, is_or FROM requirements WHERE type='Level' AND json_path LIKE ? ORDER BY id",
                f"%{EQUIPMENT_FIELD}%"):
         if r["entity"] is None or r["level"] is None:
             continue
         need = {"key": kebab(r["entity"].split(":")[-1]), "entity": r["entity"],
                 "name": names.get(r["entity"]) or r["entity"].split(":")[-1], "level": r["level"], "or": bool(r["is_or"])}
         have = out.setdefault(r["object_uid"], [])
-        if need not in have:
-            have.append(need)
+        if need not in [{k: v for k, v in h.items() if k != "req"} for h in have]:
+            have.append(dict(need, req=reqs.brief(r["id"])))
     return out
 
 
@@ -217,16 +251,19 @@ def equipment_groups(q, look, item_tags):
         {"key": "also-fills", "kind": "text", "label": "Also fills", "short": "Also fills", "group": None},
     ]
     needs_of = level_needs(q)
+    figures = Figures(q)
+    # Rows: the items with an equipment_slot tag (one group per slot), and of those the ones with a
+    # weapon_type tag (one group per weapon type), read through the definitions.
+    slot_of = {uid: target for target, items in views.members(q, EQUIPMENT_BY_SLOT).items() for uid in items}
+    type_of = {uid: target for target, items in views.members(q, WEAPONS_BY_TYPE).items() for uid in items}
+    things = {r["uid"]: r for r in q(f"SELECT {combat.SUMMARY}, o.json FROM objects o WHERE o.type='Item' ORDER BY o.uid")}
     slots, types = {}, {}
-    weapon_all = None
-    for it in q(f"SELECT {combat.SUMMARY}, o.ref, o.json FROM objects o WHERE o.type='Item'"):
+    for uid in sorted(slot_of):
+        it = dict(things[uid])
         raw = json.loads(it.pop("json"))
-        ref = it.pop("ref")
         caps = raw.get("Capabilities") if isinstance(raw.get("Capabilities"), dict) else {}
         eq, weapon = caps.get("MelvorBase:Equipment"), caps.get("MelvorBase:Weapon")
-        if not isinstance(eq, dict) or not eq.get("Type"):
-            continue
-        cells = stat_cells(eq.get("Stats"), stat_cols, look, add_rating)
+        cells = stat_cells(q, figures, uid, stat_cols, add_rating)
         attacks = things_cell([look(a.get("Attack"), "Attack") for a in eq.get("Attacks") or [] if isinstance(a, dict)])
         also = things_cell([look(x, "EquipmentSlot") for x in eq.get("OccupiesSlots") or []])
         ammo = things_cell([look(eq["AmmoType"], "AmmoType")]) if eq.get("AmmoType") else None
@@ -239,7 +276,7 @@ def equipment_groups(q, look, item_tags):
                 cells[key] = cell
         tiers = [g for g in (item_tags or {}).get(it["uid"], []) if g["family"] == "tier"]
         needs = needs_of.get(it["uid"], [])
-        wtype = look(weapon["Type"], "WeaponType") if isinstance(weapon, dict) and weapon.get("Type") else None
+        wtype = slim(summary(q, type_of[uid])) if uid in type_of else None
         if wtype:
             cells["weapon-type"] = things_cell([wtype])
         row = {"thing": slim(it), "needs": needs, "cells": cells,
@@ -247,7 +284,7 @@ def equipment_groups(q, look, item_tags):
                          "weapon-type": [kebab(wtype["name"])] if wtype else []},
                "pick_labels": {"tier": [t["label"] for t in tiers], "needs": [n["name"] for n in needs],
                                "weapon-type": [wtype["name"]] if wtype else []}}
-        slot = look(eq["Type"], "EquipmentType")
+        slot = slim(summary(q, slot_of[uid]))
         key = "slot-" + kebab(slot["name"])
         if key not in slots:
             slots[key] = Group(key, "slot", "Equipment by slot", slot["name"], f"Equipment worn in the {slot['name']} slot.",
@@ -296,15 +333,14 @@ def monster_group(q, look):
     level_cols, rows = {}, []
     g = Group("monsters", "monster", "Monsters", "Monsters", "Every monster in the game's data.",
               "the thing is a monster (Enemy)")
-    for m in q(f"""SELECT {combat.SUMMARY}, o.json, mo.levels, mo.element FROM objects o
-                   JOIN monsters mo ON mo.object_uid = o.uid"""):
-        raw = json.loads(m.pop("json"))
-        levels = json.loads(m.pop("levels") or "{}")
-        element_ref = m.pop("element")
-        cells = stat_cells(raw.get("Stats"), stat_cols, look, add_rating)
-        for name, value in levels.items():
-            if not is_number(value):
-                continue
+    figures = Figures(q)
+    elements = {r["object_uid"]: r["element"] for r in q("SELECT object_uid, element FROM monsters")}
+    for uid in views.rows(q, views.COMPARE_MONSTERS):
+        m = q(f"SELECT {combat.SUMMARY} FROM objects o WHERE o.uid=?", uid)[0]
+        element_ref = elements.get(uid)
+        cells = stat_cells(q, figures, uid, stat_cols, add_rating)
+        for lv in figures.of(uid, "enemy_level"):
+            name, value = lv["target_text"], _value(lv["value"])
             key = "level-" + kebab(name)
             level_cols.setdefault(key, {"key": key, "kind": "level", "ref": name, "label": f"{name} level", "short": name,
                                         "group": "levels", "side": None, "format": None, "thing": None})
@@ -337,14 +373,15 @@ def monster_group(q, look):
 def food_group(q, look, item_tags):
     label, sentence, basis = USES["food"]
     g = Group("food", "food", "Food", label, sentence, basis, category_key="use-" + kebab(label))
-    for it in q(f"SELECT {combat.SUMMARY}, o.json FROM objects o WHERE o.type='Item' AND o.json LIKE '%MelvorBase:Food%'"):
-        raw = json.loads(it.pop("json"))
-        food = (raw.get("Capabilities") or {}).get("MelvorBase:Food") if isinstance(raw.get("Capabilities"), dict) else None
-        if not isinstance(food, dict):
-            continue
+    figures = Figures(q)
+    # The rows: the items views.COMPARE_FOOD's tags name (a Food capability), in tag order.
+    uids = views.rows(q, views.COMPARE_FOOD)
+    found = {r["uid"]: r for r in q(f"SELECT {combat.SUMMARY} FROM objects o WHERE o.uid IN ({','.join('?' * len(uids))})",
+                                    *uids)} if uids else {}
+    for it in (found[u] for u in uids):
         cells = {}
-        if is_number(food.get("BaseHealing")):
-            cells["heals"] = {"v": food["BaseHealing"], "t": number_text(food["BaseHealing"])}
+        for h in figures.of(it["uid"], "heals"):
+            cells["heals"] = {"v": _value(h["value"]), "t": number_text(_value(h["value"]))}
         lines = [b["text"] for b in combat.bonus_lines(q, it["uid"], "MelvorBase:Food") if b["text"]]
         if lines:
             cells["bonus"] = {"v": " ".join(lines).lower(), "t": "; ".join(lines)}
@@ -528,8 +565,15 @@ NO_OWNER = {"MelvorBase:Upgrade": "ItemUpgrade"}   # tag -> the type of thing th
 CHANCE_WAYS = {c["key"] for c in labels.CATEGORIES if any(col["key"] == "chance" for col in c["columns"])}
 
 
+# Things that belong to a tag by their type, whoever owns them: a monster or a dungeon is fought in
+# Combat, also where Slayer, Quests or the Shop lists it (the Glowing Eel, a Slayer monster).
+BY_TYPE = {"MelvorBase:Combat": ("Enemy", "Dungeon")}
+
+
 def belongs(tag, thing, owner):
     """Whether a source or use (its summary, and the entity that owns it) belongs to a bank tag."""
+    if thing.get("type") in BY_TYPE.get(tag, ()):
+        return True
     return owner == tag if tag not in NO_OWNER else thing["type"] == NO_OWNER[tag]
 
 

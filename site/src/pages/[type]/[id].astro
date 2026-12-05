@@ -22,14 +22,14 @@ import Unlocks from '../../components/Unlocks.astro';
 import Rates from '../../components/Rates.astro';
 import CompareLinks from '../../components/CompareLinks.astro';
 import ReqList from '../../components/ReqList.astro';
-import LevelPill from '../../components/LevelPill.astro';
-import { overhaul } from '../../lib/design';
+import CapNote from '../../components/CapNote.astro';
+import { capsOf, drawingOf } from '../../lib/req-shape';
 import { questGatesToc, reverseToc, tableLists } from '../../lib/reverse';
 import GuildPart from '../../components/GuildPart.astro';
 import { guildToc } from '../../lib/guild';
 import { combatMoreToc } from '../../lib/combat';
 import { skillingToc } from '../../lib/skilling';
-import { bonusOfModifier, href, hrefSkill, imageOf, index, readObject, skillImage, skillOf, typeLabel, wanted } from '../../lib/data';
+import { bonusOfModifier, href, imageOf, index, meta, readObject, rowOfUid, skillImage, typeLabel, wanted } from '../../lib/data';
 import { num, plural, qtyRange, splitWords } from '../../lib/format';
 
 export function getStaticPaths() {
@@ -54,20 +54,18 @@ const gains = (d.currencies || []).filter((c: any) => c.role === 'produce' && !(
 // first and unlabelled, then each other kind (to automate, to reroll...) under its own heading.
 const costGroups: any[] = d.cost_groups || [];
 const costCount = costGroups.reduce((a: number, g: any) => a + g.currencies.length + g.items.length, 0);
-const gating = (d.requirements || []).filter((r: any) => ['Requirements', 'UnlockRequirements', 'AccessRequirements'].includes(r.field));
+const gating = (d.requirements || []).filter((r: any) => r.gating);
 // Requirements for something besides using the thing (to automate it, to hunt without a trap), each under its own heading.
 const otherReqs: any[] = d.other_requirements || [];
 const reqCount = gating.length + otherReqs.reduce((a: number, g: any) => a + g.rows.length, 0);
-// The overhaul draws requirements as pills from their data (req_data): the gating ones as one
-// group per field, as the skill pages' unlock criteria group them, and each other kind's rows,
-// which are the thing's requirement rows in that field.
-const gatingGroups: { field: string; reqs: any[] }[] = [];
+// Requirements are pills drawn from their data (reqs.of): the gating ones as one group per field,
+// as the skill pages' unlock criteria group them; each other kind's rows under its own heading.
+const gatingGroups: { field: string; lines: any[] }[] = [];
 for (const r of gating) {
   let g = gatingGroups.find((x) => x.field === r.field);
-  if (!g) gatingGroups.push((g = { field: r.field, reqs: [] }));
-  g.reqs.push(r.req);
+  if (!g) gatingGroups.push((g = { field: r.field, lines: [] }));
+  g.lines.push(r);
 }
-const reqsIn = (field: string) => (d.requirements || []).filter((r: any) => r.field === field).map((r: any) => r.req);
 const bonuses = (d.modifiers || []).filter((m: any) => m.text);
 const levels = d.monster?.levels && typeof d.monster.levels === 'object' ? Object.entries(d.monster.levels as Record<string, number>) : [];
 
@@ -75,9 +73,16 @@ const present = new Set((guide?.groups || []).map((g: any) => g.key));
 const topGroups = (guide?.groups || []).filter((g: any) => !(g.parent && present.has(g.parent)));
 const childrenOf = (key: string) => (guide?.groups || []).filter((g: any) => g.parent === key);
 const sourceTotal = (guide?.groups || []).reduce((a: number, g: any) => a + g.count, 0);
+// A headline line whose source is not reachable in the game (the game's lists name neither it nor
+// anything in the game that refers to it) is flagged, as its row in the Acquisition table is.
+const headlineHidden = (x: any): boolean => {
+  const first = (x.parts || []).find((p: any) => p.uid != null);
+  return !!first && !x.more && rowOfUid(first.uid)?.registered === 0;
+};
 
 const features: string[] = Array.isArray(d.item?.capabilities) ? d.item.capabilities : [];
-const sf = d.source_file || {};
+// The data file the thing was read from: meta.json's source file of the object's source_file_id.
+const sf = (meta().source_files || []).find((f: any) => f.id === o.source_file_id) || {};
 const workedOut = /^(inferred|derived|loader rule)/.test(o.entity_basis || '');
 /** A monster's damage type or element: the thing it names if the data resolved it, else the bare id. */
 const named = (rel: string, raw: string | null) => {
@@ -122,29 +127,23 @@ const itemGroups: any[] = d.categories || [];
 // Tags under the title: the game's own Found in and Used in tags first, then the skills its
 // bonuses name (Boosts), then every other group.
 /** One tag: where it goes, its picture, its words, and an optional figure after them. */
-interface Tag { to: string | null; image: any; label: string; figure?: string; note?: string; source?: string; entity?: string; level?: number }
+interface Tag { to: string | null; image: any; label: string; figure?: string }
 const groupTag = (g: any): Tag => ({ to: href(g.path), image: g.thing_uid ? imageOf(g.thing_uid) : g.skill ? skillImage(g.skill) : null, label: g.label });
 const OWN_ROWS = ['found', 'used', 'boosts'];
-// Skill levels this thing needs. Each comes from a Level requirement in its own data: the
-// skill is the requirement's Entity and the figure is its Level.
-// An item can state the same level twice (to wear it, and to use it in the toolbelt); that is one tag.
-const levelTags: Tag[] = [];
-for (const r of gating.filter((x: any) => x.type === 'Level' && x.entity && x.level != null)) {
-  const label = r.entity_name || r.entity.split(':').pop();
-  const same = levelTags.find((t) => t.label === label && t.figure === num(r.level) && !t.note === !r.is_or);
-  if (same) { same.source += ', ' + r.json_path; continue; }
-  levelTags.push({
-    to: hrefSkill(r.entity), image: skillOf(r.entity)?.image ?? null, label,
-    figure: num(r.level), note: r.is_or ? 'or' : undefined, source: r.json_path, entity: r.entity, level: r.level,
-  });
-}
-const tagRows: { label: string; tags: Tag[] }[] = [
+// The levels this thing needs, as pills under the title: its gating requirements drawn as levels,
+// with the other members of any "or" run a level is in, so no "or" is left without its partner.
+// A row worded as an earlier gating row (an item's level to wear it and to use it in the
+// toolbelt) names it in `repeats` and is shown once.
+const isLevel = (r: any) => drawingOf(r.req).shape === 'level';
+const levelRuns = new Set(gating.filter(isLevel).flatMap((r: any) => r.or_group?.members ?? []));
+const levelLines = gating.filter((r: any) => (isLevel(r) || levelRuns.has(r.req.tag_id)) && r.repeats == null);
+const tagRows: { label: string; tags: Tag[]; lines?: any[] }[] = [
   { label: 'Found in', tags: itemGroups.filter((g) => g.family === 'found').map(groupTag) },
   { label: 'Used in', tags: itemGroups.filter((g) => g.family === 'used').map(groupTag) },
   { label: 'Boosts', tags: itemGroups.filter((g) => g.family === 'boosts').map(groupTag) },
-  { label: 'Requirements', tags: levelTags },
+  { label: 'Requirements', tags: [], lines: levelLines },
   { label: 'Categories', tags: itemGroups.filter((g) => !OWN_ROWS.includes(g.family)).map(groupTag) },
-].filter((r) => r.tags.length);
+].filter((r) => r.tags.length || r.lines?.length);
 const picture = imageOf(o.uid);
 const pictureSize = picture ? Math.min(d.monster ? 192 : 96, Math.max(picture.w, picture.h)) : 0;
 
@@ -203,9 +202,10 @@ const toc = [
         {o.in_game ? null : <span class="flag ml-2">not reachable in the game</span>}
         <code data-view="data"> {o.ref}</code>
       </p>
+      {picture && o.icon ? <p class="t-label mt-1 break-all" data-view="data">Picture: the one the game's data names in its Icon field, <code>{o.icon}</code></p> : null}
     </div>
   </div>
-  {o.description && !o.description_placeholder ? <p class="mt-3">{o.description}</p> : null}
+  {o.description && !o.description_placeholder ? <p class="t-body mt-3">{o.description}</p> : null}
   <CompareLinks uid={o.uid} type={o.type} />
 
   {tagRows.length ? (
@@ -214,19 +214,17 @@ const toc = [
         <div class="tag-row">
           <dt class="t-label">{row.label}</dt>
           <dd>
-            <ul class="plain tags">
-              {row.tags.map((t) => (
-                <li>
-                  {t.note ? <span class="t-label mr-1">{t.note}</span> : null}
-                  {overhaul && t.entity && t.level != null
-                    ? <LevelPill entity={t.entity} name={t.label} level={t.level} cap={skillOf(t.entity)?.level_cap} />
-                    : t.to
-                    ? <a href={t.to} class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <Fragment>{' '}<b class="tag-figure">{t.figure}</b></Fragment> : null}</a>
-                    : <span class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <Fragment>{' '}<b class="tag-figure">{t.figure}</b></Fragment> : null}</span>}
-                  {t.source ? <code class="t-label" data-view="data"> {t.source}</code> : null}
-                </li>
-              ))}
-            </ul>
+            {row.lines ? <ReqList lines={row.lines} /> : (
+              <ul class="plain tags">
+                {row.tags.map((t) => (
+                  <li>
+                    {t.to
+                      ? <a href={t.to} class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <Fragment>{' '}<b class="tag-figure">{t.figure}</b></Fragment> : null}</a>
+                      : <span class="tag tap"><Pic image={t.image} size={20} class="tag-pic" />{t.label}{t.figure ? <Fragment>{' '}<b class="tag-figure">{t.figure}</b></Fragment> : null}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </dd>
         </div>
       ))}
@@ -259,6 +257,7 @@ const toc = [
             <a href={'#cat-' + x.way} class="t-label mr-2">{x.label}</a>
             <Rich parts={x.parts} text={x.text} />
             {x.more ? <span class="t-label"> +{num(x.more)} more</span> : null}
+            {headlineHidden(x) ? <span class="flag ml-2">not reachable in the game</span> : null}
           </li>
         ))}
       </ul>
@@ -277,12 +276,12 @@ const toc = [
     <Section id="acquisition" title="Acquisition" count={guide?.unknown ? null : plural(sourceTotal, 'source')}>
       {guide?.unknown ? (
         <div class="unknown" role="note">
-          <p class="t-key">Unknown: nothing in the game's data produces this item</p>
-          <p class="t-label mt-1">No recipe, drop, shop purchase, container or reward in the game's data gives it. It may be unfinished, or handed out by game code rather than data. No guess is made here.</p>
+          <p class="t-key">Unknown: nothing in the game's data file gives this item</p>
+          <p class="t-note mt-1">Every place the data file names it was read: none is a recipe's product, a drop, a shop purchase, a container or a reward. It may be unfinished, or handed out by game code rather than data. No guess is made here.</p>
         </div>
       ) : (
         <Fragment>
-          <p class="t-label">{guide.note}</p>
+          <p class="t-note">{guide.note}</p>
           {topGroups.map((g: any) => (
             <Category group={g} rootUid={o.uid}>
               {childrenOf(g.key).map((c: any) => <Category group={c} rootUid={o.uid} nested />)}
@@ -338,31 +337,23 @@ const toc = [
 
   {gating.length || otherReqs.length ? (
     <Section id="requirements" title="Requirements" count={num(reqCount)}>
-      {gating.length ? (overhaul ? (
+      {gatingGroups.length ? (
         <ul class="plain">
-          {gatingGroups.map((g) => <li class="py-1 req-stack"><ReqList reqs={g.reqs} /><code class="t-label" data-view="data"> {g.field}</code></li>)}
+          {gatingGroups.map((g) => <li class="py-1 req-stack"><ReqList lines={g.lines} /></li>)}
         </ul>
-      ) : (
-        <ul class="plain">
-          {gating.map((r: any) => <li class="py-1">{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /><code class="t-label" data-view="data"> {r.field}</code></li>)}
-        </ul>
-      )) : null}
+      ) : null}
+      <CapNote caps={capsOf(gating.map((r: any) => r.req))} />
       {otherReqs.map((g: any) => (
         <div class="mt-6">
           <h3 class="t-key">{g.label}<code class="t-label" data-view="data"> {g.field}</code></h3>
-          {overhaul ? (
-            <ul class="plain"><li class="py-1 req-stack"><ReqList reqs={reqsIn(g.field)} /></li></ul>
-          ) : (
-            <ul class="plain">
-              {g.rows.map((r: any) => <li class="py-1">{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /></li>)}
-            </ul>
-          )}
+          <div class="py-1 req-stack"><ReqList lines={g.rows} /></div>
+          <CapNote caps={capsOf(g.rows.map((r: any) => r.req))} />
         </div>
       ))}
     </Section>
   ) : null}
 
-  <Area area={d.area} part="requirements" name={o.name} requirements={d.requirements} />
+  <Area area={d.area} part="requirements" name={o.name} />
   <GuildPart guild={d.guild} name={o.name} />
 
   {costCount ? (
@@ -437,7 +428,7 @@ const toc = [
       {uses.groups.map((g: any) => (
         <div class="mt-6" data-tools>
           <h3 class="t-key">{g.label}<span class="t-label ml-2">{num(g.count)}</span></h3>
-          <p class="t-label mb-3">{g.blurb}</p>
+          <p class="t-note mb-3">{g.blurb}</p>
           <table class="dt">
             <caption class="sr-only">{g.label}: what uses this item</caption>
             <thead><tr><th scope="col">Used by</th><th scope="col">Used in</th><th scope="col" class="num">Amount</th></tr></thead>
@@ -467,7 +458,7 @@ const toc = [
 
   {(d.memberships || []).length ? (
     <Section id="memberships" title="Lists that name this" count={num(d.memberships.length)} dataOnly>
-      <p class="t-label mb-2">The game's EntityConfig lists that name this thing. Being named in one is what makes a thing reachable in the game.</p>
+      <p class="t-note mb-2">The game's EntityConfig lists that name this thing. Being named in one is what makes a thing reachable in the game.</p>
       <table class="dt">
         <caption class="sr-only">EntityConfig lists that name {o.name}</caption>
         <thead><tr><th scope="col">Skill or system</th><th scope="col">List</th><th scope="col" class="num">Priority</th><th scope="col">Found at</th></tr></thead>
@@ -490,8 +481,8 @@ const toc = [
 
   {(d.unresolved || []).length ? (
     <Section id="unresolved" title="Names that could not be matched" count={num(d.unresolved.length)} dataOnly>
-      <p class="t-label mb-2">Names in this thing's data that could not be matched to exactly one thing. They are listed as found, not guessed.</p>
-      <table class="dt">
+      <p class="t-note mb-2">Names in this thing's data that could not be matched to exactly one thing. They are listed as found, not guessed.</p>
+      <table class="dt" data-unranked>
         <caption class="sr-only">Names in {o.name} that could not be matched</caption>
         <thead><tr><th scope="col">Value</th><th scope="col">Reason</th><th scope="col">Candidates</th><th scope="col">Relation</th><th scope="col">Path</th><th scope="col">Found at</th></tr></thead>
         <tbody>

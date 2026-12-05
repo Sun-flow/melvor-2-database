@@ -14,7 +14,7 @@ const each = (r: any) => (r.quantity_text ? r.quantity_text + ' × ' : '');
 ---
 {rates ? (
   <Section id="rates" title="Rates" count={num(rates.rows.length)}>
-    <p class="t-label mb-3">{rates.note}</p>
+    <p class="t-note mb-3">{rates.note}</p>
     <dl class="fact-grid" aria-label={'Rates for ' + name}>
       {rates.rows.map((r: any) => (
         <div class="card">
@@ -29,7 +29,7 @@ const each = (r: any) => (r.quantity_text ? r.quantity_text + ' × ' : '');
 
 {value ? (
   <Section id="sale-value" title="Sale value">
-    <p class="t-label mb-3">Compares what the recipe's output sells for with what its inputs sell for. {value.basis}</p>
+    <p class="t-note mb-3">Compares what the recipe's output sells for with what its inputs sell for. {value.basis}</p>
     {value.possible ? (
       <dl class="fact-grid">
         <div class="card"><dt class="t-label">Output sells for</dt><dd class="t-key">{value.output_total.text} <Obj of={value.currency} /><span class="t-label"> worked out</span></dd></div>
@@ -39,7 +39,7 @@ const each = (r: any) => (r.quantity_text ? r.quantity_text + ' × ' : '');
     ) : (
       <div class="unknown" role="note">
         <p class="t-key">No comparison</p>
-        <p class="t-label mt-1">{value.reason}</p>
+        <p class="t-note mt-1">{value.reason}</p>
       </div>
     )}
     {[['Output', value.outputs], ['Inputs', value.inputs]].map(([label, rows]: any) => (

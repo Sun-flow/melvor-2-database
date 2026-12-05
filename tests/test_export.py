@@ -73,3 +73,24 @@ if __name__ == "__main__":
         stealth = next(b for b in data["bonuses"] if b["label"] == "Stealth")
         self.assertEqual(stealth["item_count"], 23)
         self.assertTrue(all(r["target_entity_name"] == "Thieving" for r in stealth["rows"]))
+
+
+class SlimPageTest(unittest.TestCase):
+    """A page file leaves out null keys but keeps the game's own data whole."""
+
+    def test_nulls_go_except_in_the_game_s_data(self):
+        from m2db import export
+        page = {"object": {"uid": 1, "description": None, "json": {"Id": "X", "Media": None}},
+                "source_file": {"id": 1}, "rows": [{"a": None, "b": 2}, None]}
+        self.assertEqual(export.slim_page(page),
+                         {"object": {"uid": 1, "json": {"Id": "X", "Media": None}}, "rows": [{"b": 2}, None]})
+
+    def test_a_goal_names_its_things_by_uid_name_and_type(self):
+        from m2db import export
+        goals = [{"target": {"uid": 1, "name": "Wolf", "type": "Enemy", "registered": 1, "entity": None},
+                  "named": {"PlayerCombatStyle": {"uid": 2, "name": "Melee", "type": "CombatStyle", "id": "Melee"}},
+                  "conditions": [{"target": {"uid": 3, "name": "Ranged", "type": "CombatStyle", "entity_name": None}}]}]
+        g = export.slim_goals(goals)[0]
+        self.assertEqual(g["target"], {"uid": 1, "name": "Wolf", "type": "Enemy"})
+        self.assertEqual(g["named"]["PlayerCombatStyle"], {"uid": 2, "name": "Melee", "type": "CombatStyle"})
+        self.assertEqual(g["conditions"][0]["target"], {"uid": 3, "name": "Ranged", "type": "CombatStyle"})

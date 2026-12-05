@@ -3,7 +3,7 @@
 Usage:  python -m m2db.termmap [--db data/melvor2.db] [--out docs/term-map.md]
 
 The category trees, type names, link kinds and requirement sentences are read from the code
-that does the replacing (labels.py, server.py), so the document cannot drift from them.
+that does the replacing (labels.py, reqs.py), so the document cannot drift from them.
 The native-side descriptions and the page wording lists below are written by hand and have
 to be kept in step with labels.category_of / use_category and with web/app.js.
 """
@@ -13,7 +13,7 @@ import argparse
 import os
 import sqlite3
 
-from . import labels, server
+from . import labels, reqs, server
 
 # What the data looks like for each acquisition category (mirrors labels.category_of).
 NATIVE_ACQUISITION = {
@@ -99,7 +99,7 @@ PAGE_WORDING = [
     ("Item page", [
         ("item_sources", "Acquisition"),
         ("item_uses", "Uses"),
-        ("no rows in item_sources", "Unknown: nothing in the game's data produces this item"),
+        ("no rows in item_sources", "Unknown: nothing in the game's data file gives this item"),
         ("items.sells_for_quantity + sells_for_currency (SellsFor)", "Sells for"),
         ("items.capabilities (Equipment, Weapon, Toolbelt …)", "Item features"),
         ("qty_min / qty_max", "Amount (\"3\", \"25–100\")"),
@@ -177,7 +177,7 @@ def render(type_names):
            "explorer's own wording. Trees show how a page section is laid out: each branch is a\n"
            "sub-section, and `row:` lists the columns of its table.\n",
            "This file is generated. Regenerate it with `python -m m2db.termmap` after changing\n"
-           "`m2db/labels.py`, the requirement phrases in `m2db/server.py`, or the hand-written\n"
+           "`m2db/labels.py`, the requirement phrases in `m2db/reqs.py`, or the hand-written\n"
            "lists in `m2db/termmap.py`.\n"]
 
     out.append("## Acquisition: where an item comes from\n\n`item_sources.method` is the loader's "
@@ -203,8 +203,8 @@ def render(type_names):
                "such as \"5 times\". Every name in a sentence is a link.\n")
     pairs = [("Level", "{entity} level {level}")]
     # A tuple is phrases tried in order; the first that can be filled is used.
-    pairs += [(k, " | else: ".join(v) if isinstance(v, tuple) else v) for k, v in server.TYPE_PHRASES.items()]
-    pairs += [(f"*Statistic with Statistic = {s}", p) for s, p in server.STATISTIC_PHRASES.items()]
+    pairs += [(k, " | else: ".join(v) if isinstance(v, tuple) else v) for k, v in reqs.TYPE_PHRASES.items()]
+    pairs += [(f"*Statistic with Statistic = {s}", p) for s, p in reqs.STATISTIC_PHRASES.items()]
     pairs.append(("any other type or statistic with no phrase",
                   "<type or statistic name split into words>: {target} × {value}"))
     out.append(block(pairs))

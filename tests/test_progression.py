@@ -63,10 +63,18 @@ class SkillProgressionTest(unittest.TestCase):
         log = row("Firemaking", "Normal Log")
         self.assertEqual((log["interval"], log["interval_max"], log["phases"]), (4000, None, None))
 
+    def test_a_thing_with_no_level_of_its_own_takes_its_parent_s(self):
+        # Herb 1 has no requirement; its category, the Herbs plots, needs Farming 5 (the owner, 5 December
+        # 2026: the plot comes as soon as herb plots are unlocked). Allotments' category has none.
+        herb = row("Farming", "Herb 1")
+        self.assertEqual((herb["level"], herb["group"], herb["level_through"]["name"]), (5, "level", "Herbs"))
+        self.assertIn("Through Herbs: Farming level 5", [b["text"] for b in herb["criteria_blocks"]])
+        self.assertNotIn("level_through", row("Farming", "Allotment 1"))
+        self.assertEqual(sum(1 for r in here("Farming") if r.get("level_through")), 1)
+
     def test_things_with_no_level_requirement_are_their_own_group_after_the_levels(self):
         for skill, name in (("Slayer", "Kuren"), ("Firemaking", "Normal Bonfire"),
-                            ("Farming", "Allotment 1"), ("Farming", "Herb 1"),
-                            ("Runecrafting", "Dust Rune Pack")):
+                            ("Farming", "Allotment 1"), ("Runecrafting", "Dust Rune Pack")):
             r = row(skill, name)
             self.assertIsNone(r["level"], name)
             self.assertEqual(r["group"], "no_level", name)
@@ -190,14 +198,32 @@ class UnlockCriteriaTest(unittest.TestCase):
                 self.assertEqual(data, own, (e["id"], r["object"]["name"]))
 
     def test_a_requirement_as_data(self):
-        both = row("Firemaking", "Blessed Core")["criteria_blocks"]
-        self.assertEqual([(x["entity_name"], x["level"], x["level_cap"]) for x in both[0]["reqs"]],
-                         [("Firemaking", 72, 99), ("Smithing", 72, 99)])
-        node = [x for b in row("Smithing", "Dragonrune Bar")["criteria_blocks"] for x in b.get("reqs", [])
-                if x["type"] == "AstrologyMajorNodeUnlocked"][0]
-        self.assertEqual((node["constellation"]["name"], node["target"]["type"]), ("Iridan", "AstrologyNode"))
-        via = [b for b in row("Smithing", "Dragonrune Gloves")["criteria_blocks"] if b["kind"] == "via"][0]
-        self.assertEqual(via["via"]["name"], "Dragonrune Gear")
+        # Examples found in the data, not by name, so a game update keeps them.
+        rows = [(e["id"], r) for e in server.q("SELECT id FROM entities WHERE is_skill=1")
+                for r in server.api_skill_progression(e["id"])["here"]]
+        # An own block with two Level requirements in different skills: each as data, with the skill cap.
+        both = next(b for _, r in rows for b in r["criteria_blocks"] if b["kind"] == "own"
+                    and len({x["entity"] for x in b["reqs"] if x["type"] == "Level"}) >= 2)
+        levels = [x for x in both["reqs"] if x["type"] == "Level"]
+        cap = server.q1("SELECT value FROM facts WHERE key='skill_level_cap'")["value"]
+        for x in levels:
+            self.assertEqual((x["rel"], x["kind"], x["level_cap"]), ("unlocked_by.level", "level", cap))
+            self.assertEqual(x["entity_name"], server.entity_name(x["entity"]))
+            self.assertEqual(x["text"], f"{x['entity_name']} level {x['level']}")
+        # An Astrology node requirement names the node and its constellation.
+        node = next(x for _, r in rows for b in r["criteria_blocks"] for x in b.get("reqs", [])
+                    if x["type"] == "AstrologyMajorNodeUnlocked")
+        self.assertEqual((node["target"]["type"], node["constellation"]["type"]), ("AstrologyNode", "AstrologyConstellation"))
+        lists = server.q1("""SELECT count(*) AS n FROM edges WHERE src_uid=? AND dst_uid=? AND rel='MajorNodes'""",
+                          node["constellation"]["uid"], node["target"]["uid"])["n"]
+        self.assertEqual(lists, 1)
+        # A "via" block names the parent whose conditions apply.
+        eid, via_row = next((e, r) for e, r in rows if any(b["kind"] == "via" for b in r["criteria_blocks"]))
+        via = next(b for b in via_row["criteria_blocks"] if b["kind"] == "via")
+        parents = [p["uid"] for p in server._parents(via_row["object"]["uid"], via_row["object"]["type"])]
+        self.assertIn(via["via"]["uid"], parents)
+        self.assertTrue(via["reqs"])
+
 
 if __name__ == "__main__":
     unittest.main()

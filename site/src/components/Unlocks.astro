@@ -2,14 +2,13 @@
 // Things whose requirements name this thing (m2db/reverse.py). First the things it gates, then,
 // each under its own heading, requirements for something besides using the thing (to automate
 // it, for it to be shown).
-// The overhaul build draws each thing's requirements as requirement pills (docs/display-methods.md),
-// from their data fields, with the fields they are read from in the data view.
+// Each thing's requirements are requirement pills (docs/display-methods.md), from their data
+// fields, with the field and place each is read from in Data view.
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import Rich from './Rich.astro';
 import ReqList from './ReqList.astro';
 import { num } from '../lib/format';
-import { overhaul } from '../lib/design';
 
 interface Props { unlocks: any; name: string }
 const { unlocks, name } = Astro.props;
@@ -23,7 +22,7 @@ const textOf = (e: any) => [e.thing?.name, ...e.requirements.map((r: any) => r.t
 ---
 {unlocks.total ? (
   <Section id="unlocks" title="Unlocks" count={num(unlocks.total)}>
-    <p class="t-label mb-2">Things whose requirements name {name}, with each requirement as the Requirements list on that thing's page has it.</p>
+    <p class="t-note mb-2">Things whose requirements name {name}, with each requirement as the Requirements list on that thing's page has it.</p>
     {groups.map((g: any) => {
       const anyGives = g.rows.some((e: any) => e.gives.length);
       return (
@@ -48,16 +47,7 @@ const textOf = (e: any) => [e.thing?.name, ...e.requirements.map((r: any) => r.t
                     {e.thing && !e.thing.registered ? <span class="flag ml-2" data-view="data">not reachable in the game</span> : null}
                   </td>
                   <td data-label="Requirement">
-                    {overhaul && e.requirements.every((r: any) => r.req) ? (
-                      <div class="req-stack">
-                        <ReqList reqs={e.requirements.map((r: any) => r.req)} />
-                        <code class="t-label block" data-view="data">{[...new Set(e.requirements.map((r: any) => r.field))].join(', ')}</code>
-                      </div>
-                    ) : <ul class="plain">
-                      {e.requirements.map((r: any) => (
-                        <li>{r.is_or ? 'or ' : ''}<Rich parts={r.parts} text={r.text} /><code class="t-label" data-view="data"> {r.field}</code></li>
-                      ))}
-                    </ul>}
+                    <div class="req-stack"><ReqList lines={e.requirements} /></div>
                   </td>
                   {anyGives ? (
                     <td data-label="Gives" class:list={[!e.gives.length && 'blank']}>

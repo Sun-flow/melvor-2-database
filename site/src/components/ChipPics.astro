@@ -1,0 +1,17 @@
+---
+// Pictures inside a requirement chip, before its name: a condition drawn as its target's picture
+// (the enemy's combat style before "monsters"). A screen reader hears each one's words ("enemy
+// uses Ranged"), which are also its tooltip; a target with no picture shows those words.
+import Pic from './Pic.astro';
+import { imageOf } from '../lib/data';
+import type { Pictured } from '../lib/req-shape';
+
+interface Props { pics?: Pictured[] }
+const { pics = [] } = Astro.props;
+---
+{pics.map((p) => {
+  const image = p.thing.uid != null ? imageOf(p.thing.uid) : null;
+  return image ? (
+    <span class="req-chip-pics" title={p.said}><Pic image={image} size={18} class="req-chip-pic" /><span class="sr-only">{p.said}</span></span>
+  ) : <span class="req-chip-word">{p.said}</span>;
+})}

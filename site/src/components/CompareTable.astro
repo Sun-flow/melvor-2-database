@@ -11,9 +11,9 @@
 import Obj from './Obj.astro';
 import Pic from './Pic.astro';
 import Rich from './Rich.astro';
-import LevelPill from './LevelPill.astro';
-import { bonusOfKey, href, hrefSkill, hrefUid, itemImageOf, skillOf } from '../lib/data';
-import { overhaul } from '../lib/design';
+import Req from './Req.astro';
+import { bonusOfKey, href, hrefUid, itemImageOf } from '../lib/data';
+import { WORDS } from '../lib/req-shape';
 import { headerCells, sortChoices, UNSOURCED, type CompareGroup, type CompareRow } from '../lib/compare';
 import { num } from '../lib/format';
 
@@ -93,7 +93,7 @@ const anyTable = tables.length > 0;
   <details class="fold" data-controls hidden>
     <summary class="tap">Columns<span class="t-label" data-col-count></span></summary>
     <div class="body">
-      <p class="t-label">Pick the figures to show. Sorting by a figure shows it.</p>
+      <p class="t-note">Pick the figures to show. Sorting by a figure shows it.</p>
       <div class="mt-2 flex flex-wrap gap-2">
         <button type="button" class="btn tap" data-cols="default">Show the usual ones</button>
         <button type="button" class="btn tap" data-cols="all">Show all {num(group.columns.length)}</button>
@@ -117,7 +117,7 @@ const anyTable = tables.length > 0;
   </details>
   ) : null}
 
-  <p class="t-label mb-2" data-scroll-hint hidden>Scroll sideways to see more columns.</p>
+  <p class="t-note mb-2" data-scroll-hint hidden>Scroll sideways to see more columns.</p>
   {tables.map((t) => {
     const capId = 'cmp-caption-' + group.key + (t.key ? '-' + t.key : '');
     const table = (
@@ -158,15 +158,10 @@ const anyTable = tables.length > 0;
                     {r.thing.registered ? null : <span class="flag ml-2">not reachable in the game</span>}
                   </td>
                   {withNeeds ? (
-                    <td class:list={['wide needs', !r.needs.length && 'blank']} data-label="Needs">{r.needs.length && overhaul ? (
+                    <td class:list={['wide needs', !r.needs.length && 'blank']} data-label="Needs">{r.needs.length ? (
                       <div class="req-stack"><span class="req-list">
-                        {r.needs.map((n, i) => <Fragment>{i && n.or ? <span class="req-or">or</span> : null}<LevelPill entity={n.entity} name={n.name} level={n.level} cap={skillOf(n.entity)?.level_cap} /></Fragment>)}
+                        {r.needs.map((n, i) => <Fragment>{i && n.or ? <span class="req-or">{WORDS.or}</span> : null}<Req reqs={[n.req]} /></Fragment>)}
                       </span></div>
-                    ) : r.needs.length ? (
-                      <span>{r.needs.map((n, i) => {
-                        const to = hrefSkill(n.entity);
-                        return <Fragment>{i ? ', ' : ''}<span class="whitespace-nowrap">{n.or ? 'or ' : ''}{to ? <a href={to}>{n.name}</a> : n.name}{' ' + num(n.level)}</span></Fragment>;
-                      })}</span>
                     ) : null}</td>
                   ) : null}
                   {group.columns.map((c) => {

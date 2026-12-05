@@ -26,10 +26,10 @@ const CAP = 60;
   <p class="t-label"><a href={href('categories')}>Item categories</a> · <a href={href('categories') + '#family-' + c.family}>{c.family_label}</a>{c.parent ? <Fragment> · <a href={href(c.parent.path)}>{c.parent.label}</a></Fragment> : null}</p>
   <div class="pagehead mt-1">
     {picture ? <Pic image={picture} size={48} full class="pagehead-pic" /> : null}
-    <h1 class="t-title">{title}<span class="t-label ml-2">{plural(rows.length, 'item')}</span></h1>
+    <h1 class="t-title">{title}<span class="head-count">{plural(rows.length, 'item')}</span></h1>
   </div>
-  <p class="mt-2">{c.description}</p>
-  <p class="t-label mt-1">
+  <p class="t-body mt-2">{c.description}</p>
+  <p class="t-note mt-1">
     {c.thing ? <Fragment>Named after the game's <Obj of={c.thing} kind />.{' '}</Fragment> : null}
     {c.skill ? <Fragment>Skill: <Skill id={c.skill} name={c.skill_name} />.{' '}</Fragment> : null}
     The grouping is the explorer's.
@@ -42,13 +42,13 @@ const CAP = 60;
 
   {c.children.length ? (
     <Fragment>
-      <h2 class="t-section mt-6 mb-3" id="subgroups">Subgroups<span class="t-label ml-2">{num(c.children.length)}</span></h2>
+      <h2 class="t-section mt-6 mb-3" id="subgroups">Subgroups<span class="head-count">{num(c.children.length)}</span></h2>
       <ul class="plain grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
         {c.children.map((k) => (
           <li><a href={href(k.path)} class="entry"><b class="t-key">{k.label}</b><span class="t-label block">{plural(k.count, 'item')}</span></a></li>
         ))}
       </ul>
-      <h2 class="t-section mt-6 mb-3" id="all-items">Every item<span class="t-label ml-2">{num(rows.length)}</span></h2>
+      <h2 class="t-section mt-6 mb-3" id="all-items">Every item<span class="head-count">{num(rows.length)}</span></h2>
     </Fragment>
   ) : null}
 

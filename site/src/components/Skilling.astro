@@ -8,6 +8,7 @@
 import Section from './Section.astro';
 import Obj from './Obj.astro';
 import Rich from './Rich.astro';
+import ReqList from './ReqList.astro';
 import { num } from '../lib/format';
 import type { SkillingPart } from '../lib/skilling';
 
@@ -29,7 +30,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
         ) : null}
         {s.variant_of.length ? (
           <Fragment>
-            <p class="t-label mb-3">This variant's weight in each animal's list of variants. Share is that weight over the list's total weight, {WORKED}</p>
+            <p class="t-note mb-3">This variant's weight in each animal's list of variants. Share is that weight over the list's total weight, {WORKED}</p>
             <table class="dt">
               <caption class="sr-only">Animals that list {name} as a variant</caption>
               <thead><tr><th scope="col">Animal</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Total weight</th><th scope="col" class="num">Share</th></tr></thead>
@@ -50,8 +51,8 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
         ) : null}
         {!s.variant_of.length && !s.base_of.length ? (
           <div class="unknown" role="note">
-            <p class="t-key">Unknown: no animal in the game's data names this variant</p>
-            <p class="t-label mt-1">No animal lists it among its variants or as its base variant.</p>
+            <p class="t-key">Unknown: the explorer has not found an animal that names this variant</p>
+            <p class="t-note mt-1">No animal lists it among its variants or as its base variant.</p>
           </div>
         ) : null}
       </Section>
@@ -59,7 +60,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
 
     {has('animal') && s.species_of ? (
       <Section id="animal" title="Animal">
-        <p class="t-label mb-3">
+        <p class="t-note mb-3">
           The animal whose rare species include this one. Weight is this species' weight in the animal's list of rare species; share is that weight over the list's total weight, {WORKED} Rare species chance is the animal's own, as stated.
         </p>
         <table class="dt">
@@ -80,7 +81,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
           </tbody>
         </table>
         {!s.species_of.length ? (
-          <div class="unknown" role="note"><p class="t-key">Unknown: no animal in the game's data lists this species</p></div>
+          <div class="unknown" role="note"><p class="t-key">Unknown: the explorer has not found an animal that lists this species</p></div>
         ) : null}
       </Section>
     ) : null}
@@ -126,7 +127,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
         {s.feeding.treats.length ? (
           <div class="mt-6">
             <h3 class="t-key">Treats</h3>
-            <p class="t-label mb-3">Satisfaction as the game's data states it for each treat.</p>
+            <p class="t-note mb-3">Satisfaction as the game's data states it for each treat.</p>
             <table class="dt">
               <caption class="sr-only">Treats for {name}</caption>
               <thead><tr><th scope="col">Treat</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Satisfaction</th></tr></thead>
@@ -145,7 +146,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
         {s.feeding.pack.length ? (
           <div class="mt-6">
             <h3 class="t-key">Pack satisfaction bonuses</h3>
-            <p class="t-label mb-3">The satisfaction bonus the game's data states for each number of animals.</p>
+            <p class="t-note mb-3">The satisfaction bonus the game's data states for each number of animals.</p>
             <table class="dt">
               <caption class="sr-only">Pack satisfaction bonuses for {name}</caption>
               <thead><tr><th scope="col" class="num">Animals</th><th scope="col" class="num">Satisfaction</th></tr></thead>
@@ -166,7 +167,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
     {has('variants') ? (
       <Section id="variants" title="Variants" count={has('variants')!.count}>
         {s.variants.base ? <p class="mb-2"><span class="t-label">Base variant </span><Obj of={s.variants.base} icon /></p> : null}
-        <p class="t-label mb-3">
+        <p class="t-note mb-3">
           Weights as the game's data states them{s.variants.total != null ? <Fragment>. Share is each variant's weight over the total weight ({num(s.variants.total)}), {WORKED}</Fragment> : '.'}
         </p>
         <div data-tools>
@@ -194,7 +195,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
 
     {has('upgrade-chain') ? (
       <Section id="upgrade-chain" title="Upgrade chain" count={has('upgrade-chain')!.count}>
-        <p class="t-label mb-3">Each enclosure upgrades to the next, as each one's data states it. This page is marked.</p>
+        <p class="t-note mb-3">Each enclosure upgrades to the next, as each one's data states it. This page is marked.</p>
         <table class="dt">
           <caption class="sr-only">The upgrade chain {name} is part of, in order</caption>
           <thead><tr><th scope="col" class="num">Step</th><th scope="col">Enclosure</th><th scope="col" class="num">Ranching level</th><th scope="col">Cost</th><th scope="col" class="num">Animal limit</th></tr></thead>
@@ -221,7 +222,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
     {has('rare-species') ? (
       <Section id="rare-species" title="Rare species" count={has('rare-species')!.count}>
         {s.rare_species.base_chance_text ? <p class="mb-2"><span class="t-label">Rare species chance </span><b>{s.rare_species.base_chance_text}</b><code class="t-label" data-view="data"> BaseRareSpeciesChance</code></p> : null}
-        <p class="t-label mb-3">
+        <p class="t-note mb-3">
           Weights as the game's data states them{s.rare_species.total != null ? <Fragment>. Share is each species' weight over the total weight ({num(s.rare_species.total)}), {WORKED}</Fragment> : '.'} Extra products and their chances are each species' own, as stated.
         </p>
         <table class="dt">
@@ -253,9 +254,9 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
 
     {has('journal') ? (
       <Section id="journal" title="Journal bonuses" count={has('journal')!.count}>
-        <p class="t-label mb-3">Every hunting journal bonus in the game's data, by its unlock level. This page is marked.</p>
+        <p class="t-note mb-3">Every hunting journal bonus in the game's data, by its unlock level. This page is marked.</p>
         <div data-tools>
-          <table class="dt">
+          <table class="dt" data-unranked>
             <caption class="sr-only">Hunting journal bonuses by unlock level</caption>
             <thead><tr><th scope="col" class="num">Unlock level</th><th scope="col">Bonuses</th></tr></thead>
             <tbody>
@@ -279,7 +280,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
 
     {has('paths') || has('obstacles') ? (
       <Section id={onCourse ? 'paths' : 'obstacles'} title={onCourse ? 'Paths' : 'Obstacles'} count={(has('paths') || has('obstacles'))!.count}>
-        <p class="t-label mb-3">
+        <p class="t-note mb-3">
           Obstacles in the order the path lists them, with each one's stated technique, difficulty, time and damage. A path's total time is the sum of its obstacles' times, worked out by the explorer. XP is the path's own.
         </p>
         {paths.map((p: any) => (
@@ -305,7 +306,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
                     <td class="lead" data-label="Technique">
                       {x.technique ? <Obj of={x.technique} icon /> : null}
                       {x.trap ? <span class:list={['flag', x.technique && 'ml-2']}>trap</span> : null}
-                      {!x.technique && !x.trap ? <span class="text-muted">No technique in the game's data</span> : null}
+                      {!x.technique && !x.trap ? <span class="text-muted">No technique named</span> : null}
                     </td>
                     <td data-label="Obstacle"><Obj of={x.obstacle} /><code class="t-label break-all" data-view="data"> {x.json_path}</code></td>
                     <td data-label="Difficulty" class:list={['md:text-right md:tabular-nums', x.difficulty == null && 'blank']}>{x.difficulty != null ? num(x.difficulty) : ''}</td>
@@ -322,7 +323,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
 
     {has('nodes') ? (
       <Section id="nodes" title="Nodes" count={has('nodes')!.count}>
-        <p class="t-label mb-3">Minor nodes, then major nodes, in the order the constellation lists them, with each node's bonuses and unlock requirements.</p>
+        <p class="t-note mb-3">Minor nodes, then major nodes, in the order the constellation lists them, with each node's bonuses and unlock requirements.</p>
         <div data-tools>
           <table class="dt">
             <caption class="sr-only">Nodes of {name}</caption>
@@ -333,7 +334,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
                   <td class="lead" data-label="Node"><Obj of={r.node} icon /><code class="t-label break-all" data-view="data"> {r.json_path}</code></td>
                   <td data-label="Type">{r.list}</td>
                   <td data-label="Requirements" class:list={[!r.requirements.length && 'blank']}>
-                    <ul class="plain">{r.requirements.map((x: any) => <li>{x.is_or ? 'or ' : ''}<Rich parts={x.parts} text={x.text} /></li>)}</ul>
+                    <div class="req-stack"><ReqList lines={r.requirements} /></div>
                   </td>
                   <td data-label="Bonuses" class:list={[!r.bonuses.length && 'blank']}>
                     <ul class="plain">{r.bonuses.map((b: any) => <li><Rich parts={b.parts} text={b.text} /></li>)}</ul>
@@ -352,8 +353,8 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
 
     {has('timed-rewards') ? (
       <Section id="timed-rewards" title="Timed rewards" count={has('timed-rewards')!.count}>
-        <p class="t-label mb-3">Each entry as the game's data states it: a time, a chance and the items.</p>
-        <table class="dt">
+        <p class="t-note mb-3">Each entry as the game's data states it: a time, a chance and the items.</p>
+        <table class="dt" data-unranked>
           <caption class="sr-only">Timed completion rewards of {name}</caption>
           <thead><tr><th scope="col" class="num">Time</th><th scope="col" class="num">Chance</th><th scope="col">Items</th></tr></thead>
           <tbody>

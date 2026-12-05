@@ -35,7 +35,7 @@ const chance = (r: { parts: any[]; v: number | null }) => (r.parts.length ? null
   <p class="t-label"><a href={href('compare')}>Compare</a> · <a href={href('compare') + '#family-' + g.family}>{g.family_label}</a></p>
   <div class="pagehead mt-1">
     {picture ? <Pic image={picture} size={48} full class="pagehead-pic" /> : null}
-    <h1 class="t-title">{g.label}<span class="t-label ml-2">{plural(b.sources, 'source')}</span></h1>
+    <h1 class="t-title">{g.label}<span class="head-count">{plural(b.sources, 'source')}</span></h1>
   </div>
   <p class="mt-2">{intro}</p>
   <GroupBy group={g} current="source" />
@@ -82,8 +82,8 @@ const chance = (r: { parts: any[]; v: number | null }) => (r.parts.length ? null
   <details class="fold mt-8">
     <summary class="tap">About these figures</summary>
     <div class="body">
-      <p class="t-label">Every chance is the one the item's own page shows for that source. A source is listed once for each place the game's data puts it in.</p>
-      <p class="t-label mt-2">
+      <p class="t-note">Every chance is the one the item's own page shows for that source. A source is listed once for each place the game's data puts it in.</p>
+      <p class="t-note mt-2">
         {category ? <Fragment>The same items as the item category <a href={href(category.path)}>{categoryTitle(category)}</a>.</Fragment> : null}
         <span data-view="data"> A row is here when {g.basis}, and the source belongs to {name}.</span>
       </p>

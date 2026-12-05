@@ -8,9 +8,9 @@ const all = bonuses();
 const total = all.reduce((sum, b) => sum + b.count, 0);
 ---
 <Layout title="Bonuses" current="bonuses">
-  <h1 class="t-title">Bonuses<span class="t-label ml-2">{num(all.length)}</span></h1>
+  <h1 class="t-title">Bonuses<span class="head-count">{num(all.length)}</span></h1>
   <p class="mt-2">Pick a bonus to see everything that gives it: items, shop purchases, prayers, pets and the rest.</p>
-  <p class="t-label mt-1">The names in the first column are the explorer's wording. The example sentences are the game's own. {num(total)} bonuses in all.</p>
+  <p class="t-note mt-1">The names in the first column are the explorer's wording. The example sentences are the game's own. {num(total)} bonuses in all.</p>
 
   <div data-tools="200" class="mt-4">
     <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>

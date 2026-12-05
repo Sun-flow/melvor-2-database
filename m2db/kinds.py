@@ -32,8 +32,9 @@ goes by item names.
 """
 from __future__ import annotations
 
-import json
 import re
+
+from . import query
 
 
 def _list(x):
@@ -59,6 +60,21 @@ class Ctx:
         self.kinds = {k.label: k for k in kinds}
         self.resolved = {}
         self.skill_ids = {r["name"]: r["id"] for r in q("SELECT id, name FROM entities")}
+        self.cache = {}
+
+    def first_target(self, rel, each="target_uid"):
+        """{subject: its first target} of a relation's tags, read once."""
+        if rel not in self.cache:
+            out = {}
+            for r in query.select(self.q, rel=rel, columns=("uid", each)):
+                out.setdefault(r["uid"], r[each])
+            self.cache[rel] = out
+        return self.cache[rel]
+
+    def ref(self, uid):
+        if "refs" not in self.cache:
+            self.cache["refs"] = {r["uid"]: r["ref"] for r in self.q("SELECT uid, ref FROM objects")}
+        return self.cache["refs"].get(uid)
 
     def skill(self, name):
         if name not in self.skill_ids:
@@ -96,16 +112,22 @@ class _Recipes:
         self.categories, self.subcategories = [_ref(c) for c in _list(category)], [_ref(c) for c in _list(subcategory)]
         self.field = field
 
-    def filters(self, ctx):
-        where, args = [], []
-        ids = [ctx.skill(s) for s in self.skills]
-        where.append(f"o.entity IN ({','.join('?' * len(ids))})")
-        args += ids
-        for col, refs in (("r.category", self.categories), ("r.subcategory", self.subcategories)):
-            if refs:
-                where.append(f"{col} IN ({','.join('?' * len(refs))})")
-                args += refs
-        return " AND ".join(where), args
+    def keeps(self, ctx, source):
+        """Whether a source (a recipe, an action, an animal) is one this rule names: of one of its
+        skills (its owned_by tag), in one of its categories and subcategories (parent tags)."""
+        ids = {ctx.skill(s) for s in self.skills}
+        if ctx.first_target("owned_by", "target_entity").get(source) not in ids:
+            return False
+        for rel, refs in (("parent.category", self.categories), ("parent.subcategory", self.subcategories)):
+            if refs and ctx.ref(ctx.first_target(rel).get(source)) not in refs:
+                return False
+        return True
+
+    def matches(self, ctx, rel, field_column):
+        """The items of the tags of rel whose source is in the game and kept, and whose list is the field."""
+        rows = query.select(ctx.q, rel=rel, where={"in_game": 1}, columns=("uid", "target_uid", field_column))
+        return {r["target_uid"] for r in rows if self.keeps(ctx, r["uid"])
+                and (not self.field or _field_of(r[field_column]) == self.field)}
 
     def describe(self, ctx):
         text = f"a {_or(self.skills)} {self.what}"
@@ -129,13 +151,8 @@ class given_by(_Recipes):
     method = None
 
     def items(self, ctx):
-        where, args = self.filters(ctx)
-        if self.method:
-            where += " AND s.method = ?"
-            args.append(self.method)
-        rows = ctx.q(f"""SELECT s.item_uid, s.detail FROM item_sources s JOIN objects o ON o.uid = s.source_uid
-                         LEFT JOIN recipes r ON r.object_uid = s.source_uid WHERE o.in_game = 1 AND {where}""", *args)
-        return {r["item_uid"] for r in rows if not self.field or _field_of(r["detail"]) == self.field}
+        # The source's produces tags; the list it names the item in is the tag's "field" detail.
+        return self.matches(ctx, f"produces.{self.method}" if self.method else "produces.*", "detail.field")
 
 
 class made_by(given_by):
@@ -147,11 +164,8 @@ class used_by(_Recipes):
     verb = "uses it up"
 
     def items(self, ctx):
-        where, args = self.filters(ctx)
-        rows = ctx.q(f"""SELECT u.item_uid, u.detail FROM item_uses u JOIN objects o ON o.uid = u.object_uid
-                         LEFT JOIN recipes r ON r.object_uid = u.object_uid
-                         WHERE u.role = 'consume' AND o.in_game = 1 AND {where}""", *args)
-        return {r["item_uid"] for r in rows if not self.field or _field_of(r["detail"]) == self.field}
+        # The user's uses_up.item tags; the list it names the item in is the tag's qualifier.
+        return self.matches(ctx, "uses_up.item", "qualifier")
 
 
 class has_capability:
@@ -159,12 +173,7 @@ class has_capability:
         self.name = name
 
     def items(self, ctx):
-        found = set()
-        for r in ctx.q("SELECT uid, json FROM objects WHERE type='Item' AND json LIKE ?", f'%"{_ref(self.name)}"%'):
-            caps = json.loads(r["json"]).get("Capabilities")
-            if isinstance(caps, dict) and _ref(self.name) in caps:
-                found.add(r["uid"])
-        return found
+        return {r["uid"] for r in query.select(ctx.q, rel="capability", target=_ref(self.name))}
 
     def describe(self, ctx):
         return f"it has a {self.name} capability"

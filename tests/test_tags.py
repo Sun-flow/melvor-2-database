@@ -10,32 +10,61 @@ from m2db import boosts, categories, server, tables, tags, views
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, "data", "melvor2.db")
 
-# Rows per relation in the current game data. A game update changes these; check the new
-# counts against the source tables before pinning them again.
+# Rows per relation that no single source table holds (the explorer's groupings, edges read by
+# path, the guild and the figures), in the current game data. A game update changes these; check
+# the new counts against their rules before pinning them again. Every other relation's count is
+# read from its source table by source_counts().
 COUNTS = {
-    "type": 10948, "owned_by": 8726, "about": 42, "listed_by": 8525, "found_in": 2639, "used_in": 1005,
-    "boosts": 785, "gives_bonus": 2598,
-    "unlocked_by.level": 3361, "unlocked_by.astrology_node": 16, "unlocked_by.shop_purchase": 289,
-    "unlocked_by.guild_rank": 227, "unlocked_by.toolbelt": 28, "unlocked_by.statistic": 227,
-    "unlocked_by.quest_complete": 30, "unlocked_by.species": 7, "unlocked_by.quest_step": 36,
-    "unlocked_by.combat_style": 1, "unlocked_by.technique": 19, "unlocked_by.equipped": 25,
-    "unlocked_by.farming_recipe": 2,
-    "shown_when.quest_step": 146, "shown_when.quest_complete": 10, "shown_when.demo": 1, "shown_when.level": 1,
-    "shown_when.shop_purchase": 10,
-    "feature_needs.guild_rank": 17, "feature_needs.shop_purchase": 87, "feature_needs.level": 53,
-    "feature_needs.technique_count": 4, "feature_needs.statistic": 20, "feature_needs.action_active": 23,
-    "feature_needs.stance": 8, "feature_needs.combat_style": 2, "feature_needs.prayer_active": 1,
-    "feature_needs.slayer_task": 1,
-    "produces.craft": 1062, "produces.dungeon_reward": 14, "produces.event": 7, "produces.monster_drop": 794,
-    "produces.open_container": 325, "produces.quest_reward": 52, "produces.reward_mode": 22, "produces.shop": 167,
-    "produces.skill_action": 980, "produces.upgrade": 124,
-    "uses_up.item": 3761, "references.item": 1250, "requires.item": 200, "costs.currency": 643,
-    "gives.currency": 2054, "sells_for": 1811,
-    "parent.category": 5074, "parent.subcategory": 1310, "parent.location": 106, "parent.potion_group": 155,
-    "parent.book": 48, "element": 487, "equipment_slot": 741, "weapon_type": 218, "also_fills": 130,
-    "fits_in_slot": 481, "slot_type": 190, "ammo_type": 50, "uses_ammo": 71, "located_in": 307,
-    "heist_bonus_of": 12, "in_category": 5360,
+    "found_in": 2639, "used_in": 1005, "boosts": 785,
+    "parent.category": 5078, "parent.subcategory": 1313, "parent.location": 106, "parent.potion_group": 155,
+    "parent.book": 48, "element": 487, "equipment_slot": 741, "weapon_type": 218, "also_fills": 131,
+    "fits_in_slot": 481, "slot_type": 190, "ammo_type": 51, "uses_ammo": 71, "located_in": 307,
+    "heist_bonus_of": 12, "constellation": 48, "in_category": 5366, "level_cap": 5, "member_of": 5954,
+    # Item facts, written last (tags.item_facts)
+    "capability": 1540, "food_bonus": 34, "special_attack": 77, "in_set": 168, "potency": 155,
+    # The Mastery Guild (m2db.guild)
+    "points_required": 175, "rank_points": 175, "base_points": 6, "follows_task": 1520, "guild_skill": 3369,
+    # Combat stats, experience and time
+    "stat": 9459, "power_rating": 416, "protection_rating": 526, "number_format": 26,
+    "enemy_level": 1152, "heals": 57, "experience": 1455, "interval": 2180,
 }
+
+
+def source_counts(q):
+    """Rows per relation as the source tables and the game's own goal lists count them."""
+    from m2db import goals
+    out = collections.Counter()
+
+    def one(rel, sql, *args):
+        n = q(sql, *args)[0]["n"]
+        if n:
+            out[rel] += n
+    one("type", "SELECT count(*) AS n FROM objects")
+    one("owned_by", "SELECT count(*) AS n FROM objects WHERE entity IS NOT NULL")
+    one("about", "SELECT count(*) AS n FROM objects WHERE about_entity IS NOT NULL")
+    one("listed_by", "SELECT count(*) AS n FROM entity_members")
+    one("gives_bonus", "SELECT count(*) AS n FROM modifiers")
+    for r in q("SELECT type, field, count(*) AS n FROM requirements GROUP BY type, field"):
+        prefix = ("unlocked_by" if r["field"] in tags.GATING_FIELDS else "shown_when" if r["field"] in tags.DISPLAY_FIELDS
+                  else "feature_needs")
+        out[f"{prefix}.{tags.REQUIREMENT_KINDS[r['type']][0]}"] += r["n"]
+    for r in q("SELECT method, count(*) AS n FROM item_sources GROUP BY method"):
+        out["produces." + r["method"]] += r["n"]
+    for role, rel in (("consume", "uses_up.item"), ("reference", "references.item"), ("requirement", "requires.item")):
+        one(rel, "SELECT count(*) AS n FROM item_uses WHERE role=?", role)
+    for role, rel in (("consume", "costs.currency"), ("produce", "gives.currency")):
+        one(rel, "SELECT count(*) AS n FROM currency_amounts WHERE role=?", role)
+    one("sells_for", """SELECT count(*) AS n FROM items i JOIN objects c ON c.ref=i.sells_for_currency
+                        AND c.type='Currency' WHERE i.sells_for_quantity IS NOT NULL""")
+    for o in q("SELECT type, json, json_path FROM objects WHERE type IN ('Quest', 'MasteryGuildTask')"):
+        for field, lst, _, _ in goals.goal_lists(json.loads(o["json"]), o["json_path"], o["type"]):
+            for _, g in lst:
+                out[f"{goals.PREFIX_OF_FIELD[field]}.{goals.kind_of(g.get('Type'))['kind']}"] += 1
+                for c in (g.get("Data") or {}).get("Conditions") or []:
+                    if isinstance(c, dict):
+                        t = (c.get("Type") or "").split(":")[-1]
+                        out["goal_condition." + goals.CONDITION_KINDS.get(t, (goals.snake(t),))[0]] += 1
+    return dict(out)
 
 
 @unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
@@ -60,20 +89,31 @@ class TagsTest(unittest.TestCase):
 
     def test_rows_per_relation(self):
         got = {r["rel"]: r["n"] for r in server.q("SELECT rel, count(*) AS n FROM tags GROUP BY rel")}
-        self.assertEqual(got, COUNTS)
+        expected = {**source_counts(server.q), **COUNTS}
+        self.assertEqual(got, expected)
 
     def test_every_relation_is_registered_with_an_origin_and_a_basis(self):
         rels = {r["rel"]: r for r in server.q("SELECT * FROM relations")}
-        self.assertEqual(set(rels), set(COUNTS))
+        self.assertEqual(set(rels), {r["rel"] for r in server.q("SELECT DISTINCT rel FROM tags")})
         for r in rels.values():
-            self.assertIn(r["origin"], ("game", "explorer"), r["rel"])
-            self.assertTrue(r["label"] and r["reverse_label"] and r["basis"], r["rel"])
-            self.assertIn(r["target_kind"], ("thing", "entity", "text", "thing+entity"), r["rel"])
-        self.assertEqual({r for r, x in rels.items() if x["origin"] == "explorer"}, {"boosts", "in_category"})
+            self.assertIn(r["origin"], ("game", "explorer", "owner"), r["rel"])
+            self.assertTrue(r["label"] and r["reverse_label"] and r["basis"] and r["family"], r["rel"])
+            self.assertIn(r["target_kind"], ("thing", "entity", "text", "thing+entity", "none"), r["rel"])
+        self.assertEqual({r for r, x in rels.items() if x["origin"] == "explorer"}, {"boosts", "in_category", "guild_skill"})
 
     def test_each_row_sets_the_target_its_relation_names(self):
-        for r in server.q("SELECT rel, target_kind FROM relations"):
+        # A goal names a thing only where its data does (any monster, a total): its target_uid may be NULL.
+        for r in server.q("SELECT rel, target_kind, family FROM relations"):
             kind = r["target_kind"]
+            if r["family"] == "goal":
+                bad = server.q1("SELECT count(*) AS n FROM tags WHERE rel=? AND target_text IS NOT NULL", r["rel"])["n"]
+                self.assertEqual(bad, 0, r["rel"])
+                continue
+            if kind == "none":
+                bad = server.q1("""SELECT count(*) AS n FROM tags WHERE rel=? AND (value IS NULL OR target_uid IS NOT NULL
+                                   OR target_entity IS NOT NULL OR target_text IS NOT NULL)""", r["rel"])["n"]
+                self.assertEqual(bad, 0, r["rel"])
+                continue
             need = {"thing+entity": "target_uid"}.get(kind) or tags.TARGET_COLUMNS[kind]
             unset = [c for c in tags.TARGET_COLUMNS.values() if c != need and not (kind == "thing+entity" and c == "target_entity")]
             bad = server.q1(f"""SELECT count(*) AS n FROM tags WHERE rel=? AND ({need} IS NULL
@@ -172,11 +212,7 @@ class BoostsDefinitionTest(unittest.TestCase):
         # Hide one boosts tag: the item leaves the skill table, the category and the comparison.
         first = server.q1("SELECT id, uid, target_entity FROM tags WHERE rel='boosts' AND target_entity='MelvorBase:Herblore' ORDER BY id")
 
-        def without(sql, *args):   # server.q, less the hidden tag
-            if "FROM tags" not in sql:
-                return server.q(sql, *args)
-            rows = server.q(sql.replace("SELECT uid,", "SELECT id, uid,", 1), *args)
-            return [r for r in rows if r["id"] != first["id"]]
+        without = hiding(first["id"])   # server.q, less the hidden tag
 
         table = tables.item_boosts(without, server.summary, server.entity_name, lambda uid: None)["MelvorBase:Herblore"]
         self.assertNotIn(first["uid"], [r["thing"]["uid"] for r in table["rows"]])
@@ -194,8 +230,8 @@ def hiding(tag_id):
     def q(sql, *args):
         if "FROM tags" not in sql:
             return server.q(sql, *args)
-        rows = server.q(sql.replace("SELECT uid,", "SELECT id, uid,", 1), *args)
-        return [r for r in rows if r["id"] != tag_id]
+        rows = server.q(sql.replace("SELECT ", "SELECT id AS hidden_id, ", 1), *args)
+        return [{k: v for k, v in r.items() if k != "hidden_id"} for r in rows if r["hidden_id"] != tag_id]
     return q
 
 

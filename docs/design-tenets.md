@@ -114,9 +114,10 @@ Players looking for information about the game.
 20. **Show it as a picture where one helps, with the exact number on the label.**
     *Yours (Dashboard notes). Status: partly; the relationship graph only.*
 21. **Bars are linear, never log-scaled,** and a non-zero value is always visible. *Yours
-    (Dashboard spec). Status: no bars yet.*
+    (Dashboard spec). Status: met for chances and levels (95 to 97).*
 22. **A chosen scale or threshold carries a note saying so.** *Yours (Dashboard spec).
-    Status: met for chance estimates, which state how they were worked out.*
+    Status: met for chance estimates, which state how they were worked out, and level bars,
+    whose cap note names the cap and its source.*
 23. **A problem is flagged beside the row it concerns** as well as in any list of
     problems. *Yours (Dashboard spec). Status: partly; Data quality lists them, rows
     mostly do not.*
@@ -321,6 +322,60 @@ These have no counterpart in your other work. All are mine unless marked.
 91. **Docs that quote numbers or page text are rechecked after every build.** *Status:
     met at the last build.*
 
+## 7. Drawing requirements and other conditions
+
+How a requirement, a goal or another condition is drawn (`docs/display-methods.md` lists each
+kind's drawing). Those marked *Yours (display methods)* are the owner's guidelines of 3 and 4
+December 2026; those marked *Mine* are candidates for the owner to confirm.
+
+92. **Say the requirement, not how to meet it.** A requirement is a compact pill that names what
+    is needed; no explanation of how to unlock it. *Yours (display methods). Status: met.*
+93. **From the data, never from words.** Every pill is built from a structured field. Where the
+    data only has words, the line is listed in `backend-notes.md` for the backend to give it
+    structure. *Yours (display methods). Status: met.*
+94. **A pill is `[ lead : chips ]`.** The lead is a symbol for the kind of condition, or a word
+    where an action says it better (equip, kill, find), then any picture that qualifies it; the
+    chips are the things it names, each a picture and name linking to its page. A symbol has a
+    word for screen readers; a picture is decoration. *Yours (display methods). Status: met.*
+95. **Bars only where the scale is real:** chances (0 to 100%) and levels (0 to the cap). Never
+    against "the largest in this table". *Yours (display methods). Status: met.*
+96. **A level pill is the picture, a bar from 0 to the level's cap and the level, with no visible
+    name; the name is the link's title and is read by screen readers ("Smithing level 55 of 99"),
+    and shows only where there is no picture. A note names the cap and its source.** *Yours
+    (display methods, 4 December 2026) for the pill.* The
+    skill level cap is the owner's figure, not the game's data, and the note says so. *Mine.
+    Status: met.*
+97. **A bar's fill is never under 2px above zero, and the exact figure sits beside it.** Builds
+    on 21. *Mine. Status: met.*
+98. **Several conditions stack, one pill per line;** "and" is left unsaid. *Yours (display
+    methods). Status: met.*
+99. **A count is `× N` on the thing it counts,** left out when it is 1. *Yours (display methods),
+    with 86. Status: met.*
+100. **Alternatives of one kind share a pill:** `[ equip : A or B ]`; a thing every alternative
+    names is said once. *Yours (display methods). Status: met.*
+101. **An "or" is always written as a word, and always with its partner.** A row whose partner
+    the table leaves out draws the partner from the data; a row the data flags "or" with nothing
+    before it gets no "or", and Data view shows the flag. *Mine. Status: met.*
+102. **A kind with no drawing shows its words; nothing is dropped.** *Mine. Status: met.*
+103. **One component draws requirements everywhere.** Tables, lists, quest steps and guild tasks
+    all draw through `Req.astro`; member lists, the shop, comparisons and Global unlocks get each
+    level as requirement data (`req`), and so does an item's source table. *Mine. Status: met.*
+104. **The frontend draws from relation metadata and holds no per-type rules.** A kind's shape is
+    its relation's `display` in the backend, and so are the words around it ("or", "through",
+    the icons' words). *Mine. Status: met.*
+105. **A new look redefines colour roles, never individual components.** *Mine. Status: met: the
+    site has one design and one stylesheet.*
+106. **Keep the data's own labels** for columns and headings; pills replace sentences inside
+    cells, not the table's structure. *Yours (display methods). Status: met.*
+107. **An empty cell is left blank or shows a muted dash; a thing with no requirement shows a muted
+    dash, with "No requirement" for screen readers.** *Yours (display methods, 4 December 2026).
+    Status: met.*
+108. **Tables use pills; a thing's own page may explain in sentences.** Pills matter most where a
+    table repeats a kind of fact row after row. On a guild task's, quest's or item's own page, a
+    plain sentence built by the backend from the same data can sit beside or in place of the
+    pill. *Yours (4 December 2026). Status: met for a guild task's goals (sentences on its own
+    page, pills in the skill page's task table).*
+
 ## Open items
 
 The statuses beside each tenet above describe the old pages in `web/`. The new site in
@@ -329,11 +384,18 @@ settled there, and what is still open:
 
 Settled on the new site:
 
+- One design: the near-black, monospace one first built as the "frontend overhaul" test. Its
+  colour roles are the only ones; each states its contrast in `site/src/styles/global.css` (11,
+  50, 105). Figures, pills and labels are monospace, running text (sentences) in the
+  proportional face at 1rem on a phone; tables keep their row numbers except nested tables; a
+  heading's count reads "Title. Count". Approved by the owner, 5 December 2026; set in one place
+  at the top of that file.
+
 - Mobile-first CSS on the 768 and 1024 breakpoints (28, 29).
 - Tables are stacked cards on a phone and ordinary tables from 768px (34).
 - The contents list is a tap-open box on narrow screens and a sidebar from 1024px (35).
 - A theme toggle with a saved choice, dark by default (14).
-- Contrast measured in both themes: the weakest text pair is 4.85 to 1 (50).
+- Contrast measured in both themes: the weakest text pair is 4.8 to 1, the light theme's missing-or-unknown colour on its own tint over a raised row (50).
 - Scripts split by concern: rules in `table-tools.ts`, `search-rank.ts` and
   `graph-layout.ts`; wiring in `page.ts`, `search-box.ts`, `graph-view.ts` and
   `skill-graph.ts` (63).

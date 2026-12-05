@@ -27,30 +27,30 @@ RATE_TYPES = {
 # Kinds of thing that state an XP and a time but no rate, with what the data leaves open.
 WHY_NO_RATE = {
     "CookingRecipe": "Each recipe states a Difficulty, and Cooking has Proficiency and an input preservation "
-                     "chance on failure, so an action can fail. The data does not state the failure chance or "
-                     "whether XP is given on a failed action. Steps is 1 on 7 recipes and its meaning is not stated.",
+                     "chance on failure, so an action can fail. No field the explorer has found states the failure chance or "
+                     "whether XP is given on a failed action. Steps is 1 on 7 recipes; no field the explorer has found states its meaning.",
     "ThievingRecipe": "Each recipe states a Perception, and Thieving has Stealth, a success chance and a stun "
-                      "interval, so an action can fail. The data does not state the success chance, the stun "
+                      "interval, so an action can fail. No field the explorer has found states the success chance, the stun "
                       "time or whether XP is given on a failed action. Heists and chests state several Stages.",
-    "MiningRecipe": "Each hit gives the product only by chance (BaseProductChance, a rock break). The data does "
-                    "not state whether XP is given on every hit or only when the rock breaks.",
+    "MiningRecipe": "Each hit gives the product only by chance (BaseProductChance, a rock break). No field the explorer has found "
+                    "states whether XP is given on every hit or only when the rock breaks.",
     "WoodcuttingRecipe": "BaseInterval is per hit and a tree has BaseMaxHealth; products are given per hit or per "
-                         "cut. The data does not state the damage per hit or whether XP is given per hit or per cut.",
-    "ArtisanRecipe": "Each recipe states Steps, and the artisan skills have a step skipping chance. The data does "
-                     "not state whether BaseInterval is the time of one step or of the whole recipe.",
-    "HerbloreRecipe": "Four phase times are stated (preparing, heating, stirring, bottling). The data does not "
-                      "state how they combine into one action, or whether bottling is per potion.",
+                         "cut. No field the explorer has found states the damage per hit or whether XP is given per hit or per cut.",
+    "ArtisanRecipe": "Each recipe states Steps, and the artisan skills have a step skipping chance. No field the explorer has found "
+                     "states whether BaseInterval is the time of one step or of the whole recipe.",
+    "HerbloreRecipe": "Four phase times are stated (preparing, heating, stirring, bottling). No field the explorer has found "
+                      "states how they combine into one action, or whether bottling is per potion.",
     "FishingRecipe": "A shortest and a longest time are stated, and a catch is a fish only by chance (FishChance), "
-                     "else junk. The data does not state whether XP is given for junk.",
-    "FarmingRecipe": "BaseInterval is a growing time with no player action in it. The data does not state whether "
+                     "else junk. No field the explorer has found states whether XP is given for junk.",
+    "FarmingRecipe": "BaseInterval is a growing time with no player action in it. No field the explorer has found states whether "
                      "XP is given per harvest or per item harvested, and trees state a quantity of 0 with "
                      "separate grown and regrow times.",
     "GrainMillRecipe": "No time is stated.",
     "HuntingAnimal": "Shortest and longest tracking and trapping times, tracking steps and success chances are "
-                     "stated. The data does not state how they combine into one action.",
+                     "stated. No field the explorer has found states how they combine into one action.",
     "HuntingLocation": "A survey time and surveying XP are stated. Surveying is part of Hunting, whose structure "
                        "is worked out separately; not checked here.",
-    "RanchingAnimal": "XP is stated with a product time, a lifespan and a variant time. The data does not state "
+    "RanchingAnimal": "XP is stated with a product time, a lifespan and a variant time. No field the explorer has found states "
                       "which of them the XP is per.",
     "AgilityCoursePath": "XP is stated on the path and times on its obstacles. A path's total time and XP are "
                          "worked out separately.",

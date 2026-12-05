@@ -29,8 +29,10 @@ OVERVIEW = {
             ("together", ["Item:Stardust", ["Item:SilverBar", "Item:GoldBar"], "category:made-gems"],
              "category:tier-astral-jewellery", {"by": "skill:Crafting"}),
         ]),
-        ("[](Item:MoltenGlass) from [](skill:Smithing), for [glass items](category:made-glass-items)", [
+        ("[](Item:MoltenGlass) from [](skill:Smithing), also [](skill:Firemaking), for "
+         "[glass items](category:made-glass-items)", [
             ("takes_from", "skill:Crafting", "skill:Smithing", {"items": ["Item:MoltenGlass"]}),
+            ("takes_from", "skill:Crafting", "skill:Firemaking", {"items": ["Item:MoltenGlass"]}),
             ("used_for", "Item:MoltenGlass", "category:made-glass-items", {"by": "skill:Crafting"}),
         ]),
         ("[](Item:Stick) and [](Item:Flax) from [](skill:Woodcutting), for [traps](category:tier-hunting-traps) and "

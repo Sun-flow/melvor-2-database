@@ -340,12 +340,22 @@ def facts(q, raw, owner_type=None):
     return out
 
 
+def requirement_line(r):
+    """A requirement of a thing's page (server.requirements_for) as a line: its words, its data
+    (reqs.of) and, where it is in an "or" run, the run (reqs.or_group, made slim by the caller
+    against its list with reqs.slim_lines)."""
+    line = {"text": r["text"], "parts": r["parts"], "is_or": r["is_or"], "json_path": r["json_path"], "req": r.get("req")}
+    if r.get("or_group"):
+        line["or_group"] = r["or_group"]
+    return line
+
+
 def other_requirements(requirements):
     """Requirements for something besides using the thing, grouped as [{field, label, rows}]."""
     out = []
     for key, label in OTHER_REQUIREMENTS.items():
-        rows = [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"], "json_path": r["json_path"]}
-                for r in requirements if r["field"] == key]
+        from . import reqs
+        rows = reqs.slim_lines([requirement_line(r) for r in requirements if r["field"] == key])
         if rows:
             out.append({"field": key, "label": label, "rows": rows})
     return out
@@ -402,17 +412,29 @@ def dialogue(q, lines):
     return out
 
 
-def quest_detail(q, raw):
-    """A quest's steps, each with what to do, what to hand over and the dialogue."""
+def quest_detail(q, raw, uid=None, path=None):
+    """A quest's steps, each with what to do, what to hand over and the dialogue. Given the quest's
+    uid and json_path, each goal line also carries the goal as data (goals.of_thing: its tag)."""
     if not isinstance(raw, dict):
         return None
+    from . import goals
+    tagged = goals.of_thing(uid) if uid is not None else {}
+
+    def line(g, at):
+        out = goal_line(q, g)
+        out["json_path"] = at
+        if at in tagged:
+            out["goal"] = {k: v for k, v in tagged[at].items() if k != "json_path"}
+        return out
     steps = []
     for i, s in enumerate(raw.get("Steps") or [], 1):
         tasks = []
-        for t in s.get("TasksInOrder") or []:
+        for j, t in enumerate(s.get("TasksInOrder") or []):
+            at = f"{path}.Steps[{i - 1}].TasksInOrder[{j}]"
             tasks.append({
-                "goals": [goal_line(q, g) for g in t.get("Goals") or [] if isinstance(g, dict)],
-                "conditions": [goal_line(q, g) for g in t.get("ConditionGoals") or [] if isinstance(g, dict)],
+                "goals": [line(g, f"{at}.Goals[{k}]") for k, g in enumerate(t.get("Goals") or []) if isinstance(g, dict)],
+                "conditions": [line(g, f"{at}.ConditionGoals[{k}]") for k, g in enumerate(t.get("ConditionGoals") or [])
+                               if isinstance(g, dict)],
                 "hand_over": costs(q, t.get("Costs")),
             })
         steps.append({"n": i, "description": s.get("Description"), "completed": s.get("CompletedDescription"),

@@ -228,7 +228,7 @@ tell which is which.
 
 | Column | Meaning |
 | --- | --- |
-| `source_file_id` | Which file the row came from. It points at a row in `source_files`. There is only one file, so the value is always 1. |
+| `source_file_id` | Which file the row came from. It points at a row in `source_files`: 1 is the game's data file, 2 the game's English text catalog (`game_text` only). |
 | `json_path` | The exact location inside that file. The file is in a format called JSON, and a path is like an address in it. `$.Objects.Enemy[96].Drops.ItemTables[0].Table[0].Item` reads as: the `Objects` section, the `Enemy` list, entry number 96 (counting from 0), its `Drops`, the first item table, the first entry, the `Item` field. |
 
 Almost every table has both columns. The readable views show `json_path` under the name
@@ -286,7 +286,9 @@ Where the data came from:
 | Name | Purpose | Rows |
 | --- | --- | --- |
 | `meta` | Facts about this build: game folder, game file date, when it was built. | 13 |
-| `source_files` | The file the data was read from, with its checksum. | 1 |
+| `source_files` | The files the data was read from, with their checksums: the data file and the text catalog. | 2 |
+| `game_text` | The game's own goal and condition sentences (templates) from its English text catalog. | 327 |
+| `goal_templates` | The explorer's mapping of goal and condition types to the game's template classes. | 67 |
 
 The game's objects:
 
@@ -361,13 +363,41 @@ phrase for, with a count of each; empty in the current build) and
 | Column | Meaning |
 | --- | --- |
 | `id` | The number other tables use in `source_file_id`. |
-| `archive_path` | The file's name inside the game: `res://Data/Packages/MelvorBase.json`. |
+| `archive_path` | The file's name inside the game: `res://Data/Packages/MelvorBase.json`, or `res://Locale/en_GB.po` for the text catalog. |
 | `container` | The file on disk that holds it: the full path of `Melvor2.exe`. |
 | `container_kind` | What kind of holder that is. |
 | `byte_offset` | How far into the container the file starts, in bytes. |
 | `size` | The file's size in bytes. |
 | `sha256` | A checksum of the file. It changes whenever the game's data changes. |
 | `origin` | Always `Melvor Idle 2 game install (read-only)`. |
+
+### `game_text`
+
+The game's own sentences for goals and conditions, read from its English text catalog
+(`res://Locale/en_GB.po` inside `Melvor2.exe`). One row per entry and source file that uses it.
+
+| Column | Meaning |
+| --- | --- |
+| `source_path` | The game's source file that uses the text, as the catalog names it: `Entities/Combat/Goals/ActiveKillEnemyGoal.cs.uid`. |
+| `class` | The class that file defines: `ActiveKillEnemyGoal`. |
+| `comment` | The catalog's note for translators, where it has one. |
+| `msgctxt`, `msgid` | The text's context and the text as the game's code holds it. |
+| `msgstr` | The English text: a template with markup (`[b]`, `[color=…]`, `[img]…[/img]`) and places (`{Current:N0}`, `{EnemyName}`). |
+| `placeholders` | The names of the places, as a JSON list. |
+| `origin`, `basis` | Always `game`, and where the text was read from. |
+
+### `goal_templates`
+
+Which class of `game_text` the explorer matched to each goal and condition type, and how a
+template is chosen. Origin always `explorer`.
+
+| Column | Meaning |
+| --- | --- |
+| `kind`, `type` | `goal` or `condition`, and the type as the game's data names it: `CombatKillEnemy`. |
+| `class` | The matched class, empty where no class matches the type by name. |
+| `definition` | Which data fields fill which places, as JSON (`m2db/goaltext.py`). |
+| `templates` | How many `game_text` rows the class has. |
+| `basis` | The rule: matched by class name and by which fields the goal has; the game's own choice is in its code. |
 
 ### `objects`
 

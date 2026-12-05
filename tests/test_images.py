@@ -47,6 +47,8 @@ class ExportedImagesTest(unittest.TestCase):
     def setUpClass(cls):
         with open(os.path.join(OUT, "index.json"), encoding="utf8") as f:
             cls.index = json.load(f)
+        if not any(r["image"] for r in cls.index):
+            raise unittest.SkipTest("the export was made with --no-images")
 
     def test_every_picture_the_index_names_is_a_webp_file_on_disk(self):
         missing = []

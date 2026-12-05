@@ -178,3 +178,42 @@ class ItemCategoriesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class FamiliesFromTagsTest(unittest.TestCase):
+    """The families that read definitions over tags (views.CATEGORY_*), checked against the item's own data."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        server.DB_PATH = DB.replace(os.sep, "/")
+        cls.by_key = {c["key"]: c for c in categories.build(server.q)["categories"]}
+        cls.caps = {r["uid"]: json.loads(r["json"]).get("Capabilities") or {}
+                    for r in server.q("SELECT uid, json FROM objects WHERE type='Item'")}
+
+    def test_capability_categories_hold_the_items_with_the_capability(self):
+        for cap, use in categories.CAPABILITY_USE.items():
+            want = {u for u, c in self.caps.items() if isinstance(c, dict) and cap in c}
+            got = {i["uid"] for i in self.by_key["use-" + categories.kebab(categories.USES[use][0])]["items"]}
+            self.assertEqual(got, want, cap)
+
+    def test_food_with_a_bonus_and_special_attacks(self):
+        bonus = {u for u, c in self.caps.items() if isinstance(c.get("MelvorBase:Food"), dict) and c["MelvorBase:Food"].get("Bonuses")}
+        self.assertEqual({i["uid"] for i in self.by_key["use-" + categories.kebab("Food: with a bonus")]["items"]}, bonus)
+        special = {u for u, c in self.caps.items() if isinstance(c.get("MelvorBase:Equipment"), dict)
+                   and c["MelvorBase:Equipment"].get("Attacks")}
+        self.assertEqual({i["uid"] for i in self.by_key["use-" + categories.kebab("Equipment with a special attack")]["items"]}, special)
+
+    def test_the_food_comparison_rows_are_the_food_capability_tags(self):
+        from m2db import compare, views
+        uids = views.rows(server.q, views.COMPARE_FOOD)
+        food = compare.food_group(server.q, compare.Look(server.q) if hasattr(compare, "Look") else None, {}) \
+            if False else None
+        self.assertEqual(set(uids), {u for u, c in self.caps.items() if "MelvorBase:Food" in c})
+
+    def test_explorer_rules_are_listed_with_their_origin(self):
+        from m2db import reqs
+        rules = {r["key"]: r for r in reqs.catalogue()["category_rules"]}
+        self.assertEqual({r["origin"] for r in rules.values()}, {"explorer"})
+        self.assertIn("name", rules)

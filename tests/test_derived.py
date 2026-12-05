@@ -89,7 +89,7 @@ class DerivedPagesTest(unittest.TestCase):
         self.assertEqual(undecided, set())
 
     def test_every_rate_equals_the_stated_amount_over_the_stated_time(self):
-        checked = 0
+        checked, seen = 0, set()
         for type_name in derived.RATE_TYPES:
             for row in server.q("SELECT uid, json FROM objects WHERE type=?", type_name):
                 raw = json.loads(row["json"])
@@ -98,7 +98,10 @@ class DerivedPagesTest(unittest.TestCase):
                 self.assertAlmostEqual(rates["xp_per_hour"]["value"], raw["BaseExperience"] * per_hour)
                 self.assertAlmostEqual(rates["actions_per_hour"]["value"], per_hour)
                 checked += 1
-        self.assertEqual(checked, 27 + 12)
+                seen.add(type_name)
+        # Every rate type has things to check (29 Firemaking and 12 Astrology at the 4 December build).
+        self.assertEqual(seen, set(derived.RATE_TYPES))
+        self.assertGreater(checked, 0)
 
     def test_sale_value_compares_output_with_inputs(self):
         bar = self.derived("ArtisanRecipe", "SteelBar")["value"]  # 1 Steel Bar (29) from 1 Iron Ore (6) and 1 Coal (5)

@@ -182,6 +182,9 @@ class SkillingPagesTest(unittest.TestCase):
         self.assertEqual([n["list"] for n in s["nodes"]].count("Major"), 4)
         self.assertEqual(s["nodes"][0]["bonuses"][0]["text"], "+2% Woodcutting XP")
         self.assertEqual(len(s["minor_unlock_knowledge"]), 16)
+        lines = [x for n in s["nodes"] for x in n["requirements"]]
+        self.assertTrue(lines)
+        self.assertTrue(all(x["req"]["text"] == x["text"] for x in lines))
         node = self.page("AstrologyNode", "DeedreeMajor1")["skilling"]["node_of"]
         self.assertEqual([(n["constellation"]["name"], n["list"], n["n"], n["of"]) for n in node], [("Deedree", "Major", 1, 4)])
 

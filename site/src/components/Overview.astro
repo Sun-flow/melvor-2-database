@@ -26,7 +26,7 @@ const skillFile = ov?.module ? `m2db/overview_written/${ov.module}.py` : 'm2db/o
     {loops ? (
       <Fragment>
         <h2 id={id} tabindex="-1" class="t-section mb-1">Core gameplay loops</h2>
-        <p class="t-label mb-3">Written by the explorer from the game's data.</p>
+        <p class="t-note mb-3">Written by the explorer from the game's data.</p>
         {parts.map((p) => <p class="t-body"><Rich parts={p.parts} /></p>)}
       </Fragment>
     ) : (
@@ -96,7 +96,7 @@ const skillFile = ov?.module ? `m2db/overview_written/${ov.module}.py` : 'm2db/o
     <details class="fold mt-2" data-view="data">
       <summary class="tap">Evidence<span class="t-label">{plural(checks, 'check')}{failing ? ', ' + num(failing) + ' not holding' : ''}</span></summary>
       <div class="body">
-        <p class="t-label">{ov.note} The text and its checks are in <code>{skillFile}</code>.</p>
+        <p class="t-note">{ov.note} The text and its checks are in <code>{skillFile}</code>.</p>
         <ol class="plain">
           {evidence.map((e) => (
             <li class="mt-3">

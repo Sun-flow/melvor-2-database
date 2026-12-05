@@ -20,7 +20,7 @@ const toc = [
 <Layout title="Glossary" current="glossary" toc={toc}>
   <h1 class="t-title">Glossary</h1>
   <p class="mt-2">What the words on these pages mean.</p>
-  {lab.note ? <p class="t-label mt-1">{lab.note}</p> : null}
+  {lab.note ? <p class="t-note mt-1">{lab.note}</p> : null}
 
   <Section id="words" title="Words" count={num(terms.length)}>
     <dl class="gl">
@@ -40,7 +40,7 @@ const toc = [
   </Section>
 
   <Section id="sources" title="Where items come from" count={num(categories.length)}>
-    <p class="t-label mb-2">The Acquisition part of an item page sorts every source of the item into these categories, in this order.</p>
+    <p class="t-note mb-2">The Acquisition part of an item page sorts every source of the item into these categories, in this order.</p>
     <dl class="gl">
       {categories.map((c) => (
         <div class="gl-row">
@@ -57,7 +57,7 @@ const toc = [
   </Section>
 
   <Section id="uses" title="What items are used for" count={num(useCategories.length)}>
-    <p class="t-label mb-2">The Uses part of an item page sorts everything that needs the item into these categories.</p>
+    <p class="t-note mb-2">The Uses part of an item page sorts everything that needs the item into these categories.</p>
     <dl class="gl">
       {useCategories.map((c) => (
         <div class="gl-row">

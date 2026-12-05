@@ -1,9 +1,9 @@
 ---
-// The symbol at the front of a requirement pill: what kind of condition it is. Decorative: the
-// pill carries the condition in words for screen readers. Strokes in currentColor, 24-unit grid.
-interface Props { name: 'unlock' | 'quest' | 'shown' | 'shop' | 'pay' | 'guild' }
+// The symbol at the front of a requirement pill: what kind of condition it is (relations.json icons).
+// Decorative: the pill says the icon's word for screen readers. Strokes in currentColor, 24-unit grid.
+interface Props { name: string }
 const { name } = Astro.props;
-const PATHS: Record<Props['name'], string> = {
+const PATHS: Record<string, string> = {
   unlock: 'M7 11V8a5 5 0 0 1 9.6-2M5 11h14v10H5z M12 15v2',
   quest: 'M6 3h9l3 3v15H6z M9 9h6 M9 13h6 M9 17h3',
   shown: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
@@ -13,4 +13,4 @@ const PATHS: Record<Props['name'], string> = {
 };
 ---
 <svg class="req-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
-  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={PATHS[name] ?? PATHS.unlock} /></svg>

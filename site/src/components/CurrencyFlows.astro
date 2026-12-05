@@ -21,7 +21,7 @@ const sides = [
     {s.groups.map((g: any) => (
       <div class="mt-6" id={g.key} tabindex="-1" data-tools>
         <h3 class="t-key">{g.label}<span class="t-label ml-2">{num(g.count)}</span></h3>
-        {g.note ? <p class="t-label mb-3">{g.note}</p> : null}
+        {g.note ? <p class="t-note mb-3">{g.note}</p> : null}
         {g.rows.length >= FILTER_FROM ? (
           <div class="mb-3 flex flex-wrap items-end gap-3" data-controls hidden>
             <label class="t-label flex flex-col gap-1">Filter these {num(g.rows.length)}
@@ -41,7 +41,7 @@ const sides = [
                   {r.registered ? null : <span class="flag ml-2" data-view="data">not reachable in the game</span>}
                 </td>
                 <td data-label="Amount" class="md:text-right md:tabular-nums">
-                  {r.amount_unknown ? <span class="text-muted">Unknown: not in the game's data</span> : qtyRange(r.qty_min, r.qty_max)}
+                  {r.amount_unknown ? <span class="text-muted">Unknown</span> : qtyRange(r.qty_min, r.qty_max)}
                 </td>
                 <td data-label="Found at" data-view="data"><code class="t-label break-all">{r.json_path}</code></td>
               </tr>

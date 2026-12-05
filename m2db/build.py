@@ -19,7 +19,7 @@ import re
 import sqlite3
 import sys
 
-from . import labels, pck
+from . import gametext, labels, pck
 
 DATA_PACKAGE = "Data/Packages/MelvorBase.json"
 REF_RE = re.compile(r"^MelvorBase:(\w+)$")
@@ -1226,6 +1226,10 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
                ("res://" + DATA_PACKAGE, exe, f"Godot PCK v{info.format_version} embedded in executable",
                 entry.offset, entry.size, sha, origin))
 
+    # The game's own goal and condition text (Locale/en_GB.po in the PCK); the table is empty, and
+    # meta says why, where the catalog is missing or unreadable.
+    text = gametext.load(db, info, pck.read_file, 2)
+
     L = Loader(data, 1)
     L.build_templates()
     L.load_objects()
@@ -1255,6 +1259,10 @@ def build(game_dir: str | None, db_path: str, keep_extract: bool = True):
         "data_package_sha256": sha,
         "built_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "sourcing_rule": "Nothing comes from the original Melvor Idle, any wiki or the web.",
+        "game_text": text["status"],
+        "game_text_catalog": "res://" + gametext.CATALOG,
+        "game_text_catalog_sha256": text.get("sha256") or "",
+        "game_text_rows": text.get("rows", 0),
         "task_goal_types_without_phrase": json.dumps(dict(L.task_goal_types_without_phrase)),
         "unclassified_item_paths": json.dumps(
             [{"type": t, "path": p, "count": n} for (t, p), n in L.unclassified_item_paths.most_common()]),
@@ -1305,11 +1313,13 @@ def report(db_path):
     lines = []
     for t in ("objects", "entities", "items", "monsters", "recipes", "shop_purchases", "drop_tables",
               "item_sources", "item_uses", "requirements", "modifiers", "edges", "unresolved_refs",
-              "skill_links", "tags"):
+              "skill_links", "tags", "game_text"):
         lines.append(f"{t:18} {db.execute(f'SELECT count(*) FROM {t}').fetchone()[0]}")
     unknown = db.execute("SELECT count(*) FROM items i WHERE NOT EXISTS "
                          "(SELECT 1 FROM item_sources s WHERE s.item_uid=i.object_uid)").fetchone()[0]
-    lines.append(f"items with no acquisition source in the game files: {unknown}")
+    lines.append(f"items nothing in the game's data file gives: {unknown}")
+    status = db.execute("SELECT value FROM meta WHERE key='game_text'").fetchone()
+    lines.append(f"game text: {status[0] if status else 'not read'}")
     db.close()
     return "\n".join(lines)
 

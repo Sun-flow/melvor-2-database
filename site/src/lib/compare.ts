@@ -12,7 +12,7 @@ export interface CompareColumn {
   bonus?: string;
 }
 export interface CompareColumnGroup { key: string; label: string; bonus?: string }
-export interface CompareNeed { key: string; entity: string; name: string; level: number; or: boolean }
+export interface CompareNeed { key: string; entity: string; name: string; level: number; or: boolean; req: any }
 export interface CompareRow {
   thing: CompareThing; needs: CompareNeed[]; cells: Record<string, CompareCell>; picks: Record<string, string[]>;
   /** Found in and Used in: the row's section (a family of kinds, "other" or "unsourced") and its kind (an item category key). */

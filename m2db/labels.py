@@ -67,23 +67,6 @@ LINK_KINDS = {
         "in": "Items produced elsewhere that this skill spends."},
 }
 
-# The highest level a skill can reach. The game's data does not hold it; the owner confirmed 99
-# for the base game on 4 December 2026. An expansion may raise it: change it here.
-SKILL_LEVEL_CAP = 99
-
-# A statistic requirement's verb, for the lead of a requirement pill ("[ kill : Wolf × 3 ]"): the
-# explorer's wording, an instruction, for each statistic the game's requirements count. A statistic
-# not listed has no verb and the pill falls back to the requirement in words.
-STATISTIC_VERBS = {
-    "HerbloreItemGained": "make", "SmithingItemGained": "make", "CookingItemGained": "cook",
-    "CraftingItemGained": "make", "WoodcuttingItemGained": "cut", "FishingItemGained": "catch",
-    "MiningItemGained": "mine", "FiremakingItemSpent": "burn", "BankItemFound": "find",
-    "CombatEnemyKilled": "kill", "EnemyTasksCompleted": "task", "SlayerMasterTasksCompleted": "task",
-    "CombatDungeonCompleted": "clear", "AstrologyTimesEventObserved": "observe",
-    "HuntingAnimalSpeciesTrapped": "trap", "HuntingAnimalTrapped": "trap",
-    "AgilityCourseCompleted": "complete", "BankCurrencyFromSale": "sell for", "FarmingRecipeHarvested": "harvest",
-}
-
 OURS = "the explorer's wording, from the structure of the game's data file"
 
 GLOSSARY = [
@@ -315,6 +298,10 @@ USE_CATEGORIES = [
     {"key": "shop", "label": "Shop cost", "blurb": "Shop purchases paid for with this item."},
     {"key": "quest", "label": "Quest hand-in", "blurb": "Quests that take this item from you."},
     {"key": "spell", "label": "Spell cost", "blurb": "Spells and imbuements that spend this item."},
+    {"key": "bait", "label": "Bait", "blurb": "The skill this item is bait for, and animals that prefer it as bait."},
+    {"key": "trap", "label": "Trap", "blurb": "The trap type this item is."},
+    {"key": "compost", "label": "Compost", "blurb": "The skill this item is compost for."},
+    {"key": "toolbelt", "label": "Toolbelt slot", "blurb": "The toolbelt slot this item fits in."},
     {"key": "feed", "label": "Animal feed", "blurb": "Ranch animals that eat this item."},
     {"key": "build", "label": "Building cost", "blurb": "Enclosures and upgrades built with this item."},
     {"key": "entry", "label": "Entry cost", "blurb": "Courses and shortcuts that charge this item."},
@@ -329,9 +316,20 @@ USE_CATEGORIES = [
 ]
 
 
+# Uses of an item read from its own capabilities (server.capability_uses): capability -> use
+# category. A Toolbelt or HuntingTrap capability names the slot or trap type (an edge); a FishingBait
+# or Compost one names the skill its bonuses are for (their LocalContext's Entity).
+CAPABILITY_USES = {"MelvorBase:Toolbelt": "toolbelt", "MelvorBase:HuntingTrap": "trap", "MelvorBase:FishingBait": "bait",
+                   "MelvorBase:Compost": "compost"}
+# References that are uses: item_uses detail -> use category (an animal's PreferredBait).
+USE_REFERENCES = {"PreferredBait": "bait"}
+
+
 def use_category(role: str, object_type: str, detail: str) -> str:
     """Use category for one item_uses row."""
     d = detail or ""
+    if role == "use" or (role == "reference" and d in USE_REFERENCES):
+        return USE_REFERENCES.get(d) or next((k for cap, k in CAPABILITY_USES.items() if cap in d), "mention")
     if role == "requirement":
         return "unlock_skill" if object_type.endswith("NavigationOption") else "unlock"
     if role == "consume":
@@ -462,9 +460,10 @@ TASK_PHRASES = {
     "AstrologyMinorNodeUnlockCount": "{Constellation} minor nodes: {n}",
     "PetUnlocked": "Unlock pet {Pet}",
     "AgilityTechniqueLevel": "{Technique} technique level {Level}",
-    "AgilityNumTechniquesLevel": "{NumTechniques} techniques at level {Level}",
+    # Each of the techniques at the level or higher: the owner's reading (4 December 2026).
+    "AgilityNumTechniquesLevel": "{NumTechniques} techniques at level {Level} or higher",
     "AgilityShortcutsCreated": "Shortcuts created: {n}",
-    "HuntingMaxLevelAnimals": "Animals at level {Level}: {Count}",
+    "HuntingMaxLevelAnimals": "{Count} animals at level {Level} or higher",
     "HuntingUniqueRareSpeciesFound": "Rare species found: {n}",
     "HuntingUniqueCollectablesFound": "Collectables found: {n}",
     # --- TriggerGoal: a state that has to hold ---

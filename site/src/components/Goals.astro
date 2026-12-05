@@ -1,0 +1,48 @@
+---
+// Goals (m2db/goals.py: a Mastery Guild task's goals). In a table they are pills: the conditions a
+// goal is counted under are chips of its pill where its display says so (inline), else a pill each
+// under it, and a goal whose relation has no drawing shows its words. On the task's own page
+// (`explain`), each goal is its sentence, as the game's Mastery Guild screen shows it: the game's
+// own template where one fits (m2db/goaltext.py), else the explorer's sentence; then the game's
+// heading "Progress Conditions:" and each condition its own bulleted line. A flag no template says
+// (a prayer spent at base cost) is in Data view only.
+import Req from './Req.astro';
+import Sentence from './Sentence.astro';
+import { conditionsInline } from '../lib/req-shape';
+
+interface Props { goals: any[]; explain?: boolean }
+const { goals, explain = false } = Astro.props;
+const listed = (g: any) => (g.conditions || []).length && (explain || !conditionsInline(g));
+---
+{goals.length ? (
+  <ul class="plain goals">
+    {goals.map((g) => (
+      <li>
+        {explain ? <Sentence of={g.sentence} text={g.text} rel={g.rel} /> : <Req reqs={[g]} />}
+        {explain && listed(g) ? (
+          <Fragment>
+            {g.conditions_heading ? (
+              <p class="goal-conditions-heading" data-origin={g.conditions_heading.origin}>{g.conditions_heading.text}</p>
+            ) : null}
+            <ul class="goal-conditions goal-bullets">
+              {g.conditions.map((c: any) => <li><Sentence of={c.sentence} text={c.text} rel={c.rel} /></li>)}
+            </ul>
+            {g.conditions_heading ? (
+              <span class="t-label block" data-view="data">{g.conditions_heading.origin === 'game'
+                ? g.conditions_heading.template.class + ' (' + g.conditions_heading.template.source_path + "): the game's heading; "
+                : "The owner's words: "}{g.conditions_heading.basis}</span>
+            ) : null}
+          </Fragment>
+        ) : !explain && listed(g) ? (
+          <ul class="plain goal-conditions">
+            {g.conditions.map((c: any) => <li><Req reqs={[c]} /></li>)}
+          </ul>
+        ) : null}
+        {explain && (g.sentence?.notes || []).length ? (
+          <span class="t-label block" data-view="data">Not in the game's sentence, from the goal's data: {(g.sentence.notes).map((n: any) => n.text).join('; ')}</span>
+        ) : null}
+        <code class="req-source t-label" data-view="data">{[g.field, g.json_path].filter(Boolean).join(' ') || g.rel}</code>
+      </li>
+    ))}
+  </ul>
+) : null}

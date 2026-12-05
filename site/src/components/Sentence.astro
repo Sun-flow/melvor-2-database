@@ -1,0 +1,30 @@
+---
+// A goal's or condition's sentence as the backend fills it (m2db/goaltext.py): the game's own
+// template as parts (plain text, words the game emphasises, linked things, numbers), or the
+// explorer's sentence where no template fits. A link to an item carries the item's picture.
+// The data view says which it is: the template's class and source file, and that the explorer
+// chose the variant (for a statistic, the class too); or why the explorer's sentence stays.
+import Pic from './Pic.astro';
+import { hrefUid, hrefSkill, itemImageOf } from '../lib/data';
+import { num, secs } from '../lib/format';
+
+interface Props { of?: any; text?: string | null; rel?: string }
+const { of: s, text, rel } = Astro.props;
+const game = s?.origin === 'game';
+const parts = (game ? s.parts : []).map((p: any) => ({
+  t: p.n != null ? num(p.n) : p.ms != null ? secs(p.ms) : p.t,
+  em: !!p.em,
+  image: p.uid != null ? itemImageOf(p.uid) : null,
+  to: p.uid != null ? hrefUid(p.uid) : p.entity ? hrefSkill(p.entity) : null,
+}));
+const source = game
+  ? [s.template.class + ' (' + s.template.source_path + ')', s.joined ? 'joined by ' + s.joined.template.class : null]
+      .filter(Boolean).join(', ') + ': the game\'s template; the explorer chose '
+      + (s.statistic_basis ? 'the class by the statistic\'s name, the skill by its id, and the variant' : 'the variant')
+  : s?.reason ? 'The explorer\'s sentence: ' + s.reason : null;
+---
+<span class="goal-text" data-rel={rel} data-origin={game ? 'game' : 'explorer'}>{game ? parts.map((p: any) => {
+  const inner = p.to ? <Fragment>{p.image ? <Pic image={p.image} size={20} class="pic-inline pic-text" /> : null}<a href={p.to}>{p.t}</a></Fragment> : p.t;
+  return p.em ? <b>{inner}</b> : <Fragment>{inner}</Fragment>;
+}) : text}</span>
+{source ? <span class="t-label block" data-view="data">{source}{s?.uncovered?.length ? '. Not in the template: ' + s.uncovered.join(', ') : ''}</span> : null}

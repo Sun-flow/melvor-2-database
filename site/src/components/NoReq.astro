@@ -1,0 +1,7 @@
+---
+// A thing with no requirement: a muted dash, and "No requirement" for screen readers (the owner's
+// guideline of 4 December 2026, display-methods "No requirement"). Both words are the backend's
+// (relations.json words: none_mark, none).
+import { WORDS } from '../lib/req-shape';
+---
+<span class="req-none"><span aria-hidden="true">{WORDS.none_mark}</span><span class="sr-only">{WORDS.none}</span></span>

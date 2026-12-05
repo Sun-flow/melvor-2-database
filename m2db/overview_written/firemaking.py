@@ -13,13 +13,21 @@ OVERVIEW = {
             ("takes_from", "skill:Firemaking", "skill:Smithing", {"items": ["category:made-lanterns"]}),
             ("used_by", "category:made-lanterns", "RecipeCategory:Lanterns"),
         ]),
-        ("[](Item:BlessedLog), [](Item:BlessedOakLog) and [](Item:BlessedWillowLog) from [](skill:Combat)", [
+        ("[](Item:BlessedLog), [](Item:BlessedOakLog), [](Item:BlessedWillowLog), [](Item:BlessedCore) and "
+         "[](Item:BlessedIronCore) from [](skill:Combat)", [
             ("takes_from", "skill:Firemaking", "skill:Combat",
-             {"items": ["Item:BlessedLog", "Item:BlessedOakLog", "Item:BlessedWillowLog"]}),
-            ("used_by", ["Item:BlessedLog", "Item:BlessedOakLog", "Item:BlessedWillowLog"], "RecipeCategory:Prayer"),
+             {"items": ["Item:BlessedLog", "Item:BlessedOakLog", "Item:BlessedWillowLog", "Item:BlessedCore",
+                        "Item:BlessedIronCore"]}),
+            ("used_by", ["Item:BlessedLog", "Item:BlessedOakLog", "Item:BlessedWillowLog", "Item:BlessedCore",
+                         "Item:BlessedIronCore"], "RecipeCategory:Prayer"),
         ]),
     ],
     "feeds": [
+        ("[](Item:MoltenGlass) from burning [](Item:BlessedCore) and [](Item:BlessedIronCore) to [](skill:Crafting)", [
+            ("gives", "FiremakingRecipe:BlessedCore", "Item:MoltenGlass"),
+            ("gives", "FiremakingRecipe:BlessedIronCore", "Item:MoltenGlass"),
+            ("gives_to", "skill:Firemaking", "skill:Crafting", {"items": ["Item:MoltenGlass"]}),
+        ]),
         ("[](Item:Ash), [](Item:Charcoal), [](Item:Soot) and [](Item:Cinder) to [](skill:Herblore) for "
          "[Firemaking potions](category:made-firemaking-potion) and "
          "[super Firemaking potions](category:made-super-firemaking-potion)", [

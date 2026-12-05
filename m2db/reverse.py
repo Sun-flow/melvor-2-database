@@ -217,13 +217,16 @@ def _needs(uids):
     if not uids:
         return out
     names = _entity_names()
-    rows = _srv().q(f"""SELECT object_uid, entity, max(level) AS level FROM requirements
+    rows = _srv().q(f"""SELECT object_uid, entity, max(level) AS level, min(id) AS id FROM requirements r
                         WHERE type='Level' AND entity IS NOT NULL AND level IS NOT NULL
                         AND field IN {tuple(GATING_FIELDS)} AND object_uid IN ({_in(uids)})
+                        AND level = (SELECT max(level) FROM requirements x WHERE x.object_uid=r.object_uid
+                                     AND x.entity=r.entity AND x.type='Level' AND x.field IN {tuple(GATING_FIELDS)})
                         GROUP BY 1, 2 ORDER BY 1, 3 DESC""", *uids)
     for r in rows:
         out.setdefault(r["object_uid"], []).append(
-            {"entity": r["entity"], "name": names.get(r["entity"], r["entity"].split(":")[-1]), "level": r["level"]})
+            {"entity": r["entity"], "name": names.get(r["entity"], r["entity"].split(":")[-1]), "level": r["level"],
+             "req": _srv().reqs.brief(r["id"])})
     return out
 
 
@@ -241,8 +244,17 @@ def _other_needs(uids):
             c["more"] += 1
             continue
         parts = srv.req_parts(r)
-        c["lines"].append({"parts": parts, "text": srv.parts_text(parts), "is_or": r["is_or"], "req": srv.req_data(r)})
+        c["lines"].append(dict({"parts": parts, "text": srv.parts_text(parts), "is_or": r["is_or"], "req": srv.reqs.of(r["id"])},
+                               **_or_group(srv, r)))
+    for c in out.values():
+        srv.reqs.slim_lines(c["lines"])
     return out
+
+
+def _or_group(srv, r):
+    """{"or_group": ...} for a requirement in an "or" run (reqs.or_group), so its alternatives go with it; else {}."""
+    group = srv.reqs.or_group(r["id"])
+    return {"or_group": group} if group else {}
 
 
 def _costs(uids):
@@ -270,17 +282,24 @@ def _costs(uids):
 
 
 def _member_rows(spec, uid):
+    """The things a container lists, each with n, the number of its tags there (m2db.tags: the
+    parent relation or member_of tags the list reads, tags.contains_rel), through query.select."""
+    from . import query, tags
     srv = _srv()
-    paths = spec["paths"]
-    if spec.get("out"):
-        join, where = "o.uid=e.dst_uid", "e.src_uid=?"
-    else:
-        join, where = "o.uid=e.src_uid", "e.dst_uid=?"
+    rel = tags.contains_rel(spec)
+    where = {"qualifier": tags.contains_key(spec)} if rel == "member_of" else {}
+    counts = {}
+    for r in query.select(srv.q, rel=rel, target=uid, where=where, columns=("uid",)):
+        counts[r["uid"]] = counts.get(r["uid"], 0) + 1
+    if not counts:
+        return []
     members = spec["members"]
     type_filter = f"AND o.type IN ({_in(members)})" if members else ""
-    return srv.q(f"""SELECT {srv.SUMMARY}, count(*) AS n FROM edges e JOIN objects o ON {join}
-                     WHERE {where} AND e.rel=? AND e.path IN ({_in(paths)}) {type_filter}
-                     GROUP BY o.uid""", uid, spec["rel"], *paths, *(members or ()))
+    rows = srv.q(f"SELECT {srv.SUMMARY} FROM objects o WHERE o.uid IN ({_in(list(counts))}) {type_filter}",
+                 *counts, *(members or ()))
+    for r in rows:
+        r["n"] = counts[r["uid"]]
+    return rows
 
 
 def contains(uid, type_name):
@@ -357,7 +376,7 @@ def unlocks(uid):
     gating, other = {}, {}
     for r in rows:
         line = {"parts": srv.req_parts(r), "is_or": r["is_or"], "field": r["field"], "json_path": r["json_path"],
-                "req": srv.req_data(r)}
+                "req": srv.reqs.of(r["id"]), **_or_group(srv, r)}
         line["text"] = srv.parts_text(line["parts"])
         bucket = gating if r["field"] in GATING_FIELDS else other.setdefault(r["field"], {})
         entry = bucket.get(r["object_uid"])
@@ -366,6 +385,10 @@ def unlocks(uid):
                                                "gives": gives.get(r["object_uid"], []),
                                                "gives_more": gives_more.get(r["object_uid"], 0)}
         entry["requirements"].append(line)
+
+    for bucket in [gating, *other.values()]:
+        for entry in bucket.values():
+            srv.reqs.slim_lines(entry["requirements"])
 
     def ordered(bucket):
         return sorted(bucket.values(), key=lambda e: (e["thing"]["type"], e["thing"]["name"].lower()))

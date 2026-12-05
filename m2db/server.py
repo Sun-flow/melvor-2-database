@@ -28,6 +28,7 @@ from . import skilling
 from . import derived
 from . import overviews
 from . import quests
+from . import reqs
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 # `registered` in API summaries means "in the game": named by a list, or referred to by
@@ -70,61 +71,6 @@ def entity_name(eid):
     return r["name"] if r else eid.split(":")[-1]
 
 
-# Requirement lines. Keyed by the requirement's Statistic, a Statistic suffix, or its Type.
-# {target} is the object the row names, {entity} its skill or system, {n} "N times" or "once",
-# {count} "N tasks", {level} the level; any other {Name} is that field of the row's data.
-# A phrase is used only when every placeholder in it can be filled.
-STATISTIC_PHRASES = {
-    "CombatEnemyKilled": "Kill {target} {n}",
-    "CombatDungeonCompleted": "Complete {target} {n}",
-    "AgilityCourseCompleted": "Complete {target} {n}",
-    "SlayerMasterTasksCompleted": "Complete {count} for {target}",
-    "EnemyTasksCompleted": "Complete {count} of {target}",
-    "AstrologyTimesEventObserved": "Observe {target} {n}",
-    "FarmingRecipeHarvested": "Harvest {target} {n}",
-    "HuntingAnimalSpeciesTrapped": "Trap the species {target} {n}",
-    "HuntingAnimalTrapped": "Trap {target} {n}",
-    "BankItemFound": "Find {target} {n}",
-    "BankCurrencyFromSale": "Get {amount} {target} from bank sales",
-}
-STATISTIC_SUFFIX_PHRASES = {
-    "ItemGained": "Gain {target} {n}",
-    "ItemSpent": "Spend {target} {n}",
-}
-# A tuple holds phrases to try in order: the first whose placeholders can all be filled is used.
-# {step} is the quest step the row names, with its journal description; {constellation} the
-# constellation whose major nodes list the node the row names.
-TYPE_PHRASES = {
-    "QuestComplete": "Complete the quest {target}",
-    "QuestStepActive": ("During {target}{step}", "During the quest {target}"),
-    "QuestTaskGoalActive": ("During {target}{step}", "During the quest {target}"),
-    "ShopPurchase": "Buy {target} in the shop",
-    "MasteryGuildRank": "Reach the {entity} Mastery Guild rank {target}",
-    "AstrologyMajorNodeUnlocked": ("Unlock the Astrology node {target} of {constellation}",
-                                   "Unlock the Astrology node {target}"),
-    "ToolbeltItemEquipped": "Have {target} in the {entity} toolbelt",
-    "EquipmentItemEquipped": "Have {target} equipped",
-    "AgilityTechniqueLevel": "{entity} technique {target} at level {level}",
-    "AgilityNumTechniquesLevel": "{NumTechniques} {entity} techniques at level {level}",
-    # The row names the prayer; where it names none, any prayer.
-    "PrayerActive": ("Have the prayer {target} active", "Have a prayer active"),
-    # The row's type is all it states: its component (the Completion Log) is not what it is about.
-    "DemoLocked": "Locked in the demo",
-    "HuntingAnimalSpecies": "Trap the species {target}",
-    "CharacterUsingStance": "Use the stance {target}",
-    "CharacterUsingCombatStyle": "Use the combat style {target}",
-    "ActionIsActive": "{entity} action active",
-    "FightingSlayerTask": "On a Slayer task",
-}
-
-
-def times(v):
-    if v is None:
-        return ""
-    n = int(v) if float(v).is_integer() else v
-    return "once" if n == 1 else f"{n:,} times" if isinstance(n, int) else f"{n} times"
-
-
 def part_obj(o):
     """A sentence part that links to an object page."""
     return {"t": o["name"], "uid": o["uid"], "type": o["type"], "id": o["id"]}
@@ -155,104 +101,13 @@ def tidy(parts):
     return out
 
 
-def split_id(ref):
-    """'MelvorBase:IridanMajor2' -> 'Iridan Major 2': a readable form of an id that names no known object."""
-    return re.sub(r"(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Z])", " ", ref.split(":")[-1])
-
-
 def req_parts(r):
-    """A plain line, as linkable parts, built only from the requirement row's own fields."""
-    tgt = summary(r["target_uid"])
-    ent = r["entity"]
-    if r["type"] == "Level" and ent:
-        return tidy([part_ent(ent), {"t": f" level {r['level']}"}])
-    data = json.loads(r["data"]) if isinstance(r["data"], str) else (r["data"] or {})
-    stat = (data.get("Statistic") or "").split(":")[-1]
-    value = r["value"]
-    # the object the row names: a link when it is known, else its id made readable
-    if tgt:
-        target = part_obj(tgt)
-    else:
-        raw = next((v for k, v in data.items() if isinstance(v, str) and k not in ("Statistic",)
-                    and re.match(r"^MelvorBase:\w+$", v)), None)
-        target = {"t": split_id(raw)} if raw else None
-
-    def fill(name):
-        if name == "target":
-            return target
-        if name == "entity":
-            return part_ent(ent) if ent else None
-        if name == "n":
-            return {"t": times(value)} if value is not None else None
-        if name == "count":
-            if value is None:
-                return None
-            return {"t": f"{int(value):,} task" + ("" if value == 1 else "s")}
-        if name == "level":
-            return {"t": str(r["level"])} if r["level"] is not None else None
-        if name == "amount":
-            return {"t": fmt_qty(value)} if value is not None else None
-        if name == "step":
-            return quest_step_parts(r["target_uid"], data.get("Step"))
-        if name == "constellation":
-            c = constellation_of(r["target_uid"])
-            return part_obj(c) if c else None
-        v = data.get(name)
-        if isinstance(v, (int, float)) and not isinstance(v, bool):
-            return {"t": f"{int(v):,}" if float(v).is_integer() else f"{v:g}"}
-        return None
-
-    candidates = [STATISTIC_PHRASES.get(stat)]
-    candidates += [p for suffix, p in STATISTIC_SUFFIX_PHRASES.items() if stat.endswith(suffix)]
-    by_type = TYPE_PHRASES.get(r["type"])
-    candidates += list(by_type) if isinstance(by_type, tuple) else [by_type]
-    for tpl in candidates:
-        if not tpl:
-            continue
-        parts, ok = [], True
-        for chunk in re.split(r"(\{\w+\})", tpl):
-            if chunk.startswith("{"):
-                got = fill(chunk[1:-1])
-                if got is None:
-                    ok = False
-                    break
-                parts += got if isinstance(got, list) else [got]
-            else:
-                parts.append({"t": chunk})
-        if not ok:
-            continue
-        if r["type"] == "ShopPurchase" and value and value > 1:
-            parts.append({"t": f" {times(value)}"})
-        return tidy(parts)
-    # No phrase for this kind of requirement: its own name in words, then what it names.
-    words = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", stat or r["type"]).lower().capitalize()
-    parts = [{"t": words + (": " if (target or ent) else "")}]
-    if target:
-        parts.append(target)
-    elif ent:
-        parts.append(part_ent(ent))
-    if r["level"] is not None:
-        parts.append({"t": f" level {r['level']}"})
-    if value is not None and value != 1:
-        parts.append({"t": f" × {int(value):,}" if float(value).is_integer() else f" × {value}"})
-    return tidy(parts)
+    """A requirements row in words, as linkable parts (reqs.words: read from the row's tag)."""
+    return reqs.words(r["id"])
 
 
 def req_text(r):
     return parts_text(req_parts(r))
-
-
-def quest_step_parts(quest_uid, step):
-    """', step 2: "<the step's journal description>"' for a quest's step, counted from 1 as the
-    quest's page counts them. None if the row names no step or the quest has no such step."""
-    if quest_uid is None or not isinstance(step, int):
-        return None
-    row = q1("SELECT json FROM objects WHERE uid=?", quest_uid)
-    steps = (json.loads(row["json"]).get("Steps") or []) if row else []
-    if not 0 <= step < len(steps):
-        return None
-    desc = details.plain_text((steps[step] or {}).get("Description"))
-    return [{"t": f", step {step + 1}" + (f': "{desc}"' if desc else "")}]
 
 
 # --- Unlock criteria ----------------------------------------------------------------------------
@@ -290,41 +145,6 @@ def _lower_first(parts):
     return parts
 
 
-def constellation_of(node_uid):
-    """The Astrology constellation a major node belongs to."""
-    if not node_uid:
-        return None
-    return q1(f"""SELECT {SUMMARY} FROM edges e JOIN objects o ON o.uid=e.src_uid
-                  WHERE e.dst_uid=? AND e.rel='MajorNodes' AND o.type='AstrologyConstellation'
-                  ORDER BY o.in_game DESC LIMIT 1""", node_uid)
-
-
-def req_data(r):
-    """A requirement row as data, for a page that draws requirements its own way (the site's
-    requirement pills). Every field is read from the row or from the thing it names; `words` is
-    the same requirement in words (req_parts), for a reader or a kind with no drawing yet."""
-    data = json.loads(r["data"]) if isinstance(r["data"], str) else (r["data"] or {})
-    stat = (data.get("Statistic") or "").split(":")[-1] or None
-    out = {"type": r["type"], "kind": labels.requirement_group(r["type"]), "is_or": bool(r["is_or"]),
-           "entity": r["entity"], "entity_name": entity_name(r["entity"]), "level": r["level"],
-           "value": r["value"], "target": summary(r["target_uid"]),
-           "statistic": stat, "statistic_verb": labels.STATISTIC_VERBS.get(stat) if stat else None,
-           "words": req_parts(r)}
-    if r["type"] == "Level" and q1("SELECT 1 FROM entities WHERE id=? AND is_skill=1", r["entity"]):
-        out["level_cap"] = labels.SKILL_LEVEL_CAP
-    elif r["type"] == "AgilityTechniqueLevel" and r["target_uid"]:
-        raw = q1("SELECT json FROM objects WHERE uid=?", r["target_uid"])
-        cap = (json.loads(raw["json"]) if raw and raw["json"] else {}).get("LevelCap")
-        out["level_cap"] = cap if _number(cap) else None
-    elif r["type"] == "AgilityNumTechniquesLevel":
-        out["count"] = data.get("NumTechniques")
-    elif r["type"] == "AstrologyMajorNodeUnlocked":
-        out["constellation"] = constellation_of(r["target_uid"])
-    elif r["type"] in QUEST_STEP_TYPES and isinstance(data.get("Step"), int):
-        out["step"] = data["Step"] + 1
-    return out
-
-
 def _distinct(rows):
     """Requirement rows less any worded the same as an earlier one."""
     out, seen = [], set()
@@ -336,11 +156,12 @@ def _distinct(rows):
     return out
 
 
-def _joined_reqs(reqs):
-    """Requirements (req_data) as one line, each after the first joined by "or" where the data flags it, else "and"."""
+def _joined_reqs(items):
+    """Requirements (reqs.of) as one line, each after the first joined by "or" where the data flags it, else "and"."""
     parts = []
-    for i, x in enumerate(reqs):
-        parts += ([{"t": " or " if x["is_or"] else " and "}] + _lower_first(x["words"])) if i else x["words"]
+    for i, x in enumerate(items):
+        words = reqs.words_of_tag(x["tag_id"])
+        parts += ([{"t": " or " if x["is_or"] else " and "}] + _lower_first(words)) if i else words
     return tidy(parts)
 
 
@@ -356,14 +177,22 @@ def criteria_words(block):
         amount = fmt_qty(c["qty_min"]) + (f" to {fmt_qty(c['qty_max'])}" if c["qty_max"] not in (None, c["qty_min"]) else "")
         return [{"t": f"Pay {amount} "}, {"t": c["currency"]["name"], "uid": c["currency"]["uid"], "type": "Currency"}]
     if kind == "shown":
-        return tidy([{"t": "Shown "}] + _lower_first(block["reqs"][0]["words"]))
+        # "Shown during A or during B"; a member that is not a quest step reads "or after: ...".
+        parts = []
+        for i, x in enumerate(block["reqs"]):
+            words = reqs.words_of_tag(x["tag_id"])
+            step = x["type"] in QUEST_STEP_TYPES
+            parts += ([{"t": " or " if x["is_or"] else " and "}] if i else []) + (
+                _lower_first(words) if step else [{"t": "after: "}] + words)
+        return tidy([{"t": "Shown "}] + parts)
     if kind == "shown_after":
-        return tidy([{"t": "Shown after: "}] + block["reqs"][0]["words"])
+        return tidy([{"t": "Shown after: "}] + _joined_reqs(block["reqs"]))
     if kind == "quest_content":
         return [{"t": "Everything in it is quest content"}]
     if kind == "none":
         return [{"t": NO_REQUIREMENT}]
     raise ValueError(kind)
+
 
 def _gating_rows(uid):
     rows = q(f"SELECT * FROM requirements WHERE object_uid=? AND field IN {GATING_ORDER} ORDER BY id", uid)
@@ -408,13 +237,27 @@ def _only_quest_content(uid):
     return bool(kids) and all(_has_quest_step(k["uid"]) for k in kids)
 
 
+def _display_runs(rows):
+    """Display requirement rows as their "or" runs, each list's in order: a row and the rows flagged
+    "or" straight after it in the same list (reqs.or_group's runs)."""
+    runs, place = [], None
+    for r in rows:
+        at = (r["object_uid"], re.sub(r"\[\d+\]$", "", r["json_path"] or ""))
+        if r["is_or"] and runs and at == place:
+            runs[-1].append(r)
+        else:
+            runs.append([r])
+        place = at
+    return runs
+
+
 def unlock_criteria(uid, entity):
     """What it takes to unlock a thing, for the skill (or system) `entity` whose table lists it:
     {level, blocks, lines, quest}. `level` is its highest level requirement in that skill (None if
     it has none); `quest` whether it is shown only during a quest step (its own, or a parent's).
     `blocks` are the conditions as data, one block per line of the cell: {"kind": "own" | "via" |
     "pay" | "shown" | "shown_after" | "quest_content" | "none", ...}, the requirement blocks with
-    their requirements as req_data and a "via" block naming the parent. `lines` are the same blocks
+    their requirements as reqs.of and a "via" block naming the parent. `lines` are the same blocks
     in words (criteria_words), one line each."""
     o = summary(uid)
     blocks, shown, quest = [], set(), False
@@ -429,7 +272,7 @@ def unlock_criteria(uid, entity):
     for rows in lists:
         rows = _distinct([r for r in rows if r in own_level] + [r for r in rows if r not in own_level])
         if rows:
-            blocks.append({"kind": "own", "reqs": [req_data(r) for r in rows]})
+            blocks.append({"kind": "own", "reqs": [reqs.of(r["id"]) for r in rows]})
         if not any(r["is_or"] for r in rows):
             shown |= {req_text(r) for r in rows}
     # 2. A one-time payment to unlock it.
@@ -450,19 +293,24 @@ def unlock_criteria(uid, entity):
                 shown |= {req_text(r) for r in rows}
             rows = _distinct(rows)
             if rows:
-                blocks.append({"kind": "via", "via": p, "reqs": [req_data(r) for r in rows]})
+                blocks.append({"kind": "via", "via": p, "reqs": [reqs.of(r["id"]) for r in rows]})
         display_rows += q(f"SELECT * FROM requirements WHERE object_uid=? AND field=? ORDER BY id", p["uid"], DISPLAY_FIELD)
-    # 4. When it is shown: a quest step's line names the quest and the step; a step the thing's own
-    # conditions already name is not repeated.
+    # 4. When it is shown: a block per "or" run of the display requirements, the thing's own and its
+    # parents', with every member of the run. A quest step's line names the quest and the step. A run
+    # whose every member is a step the thing's own conditions already name is not repeated, nor a run
+    # worded as an earlier one. Members worded the same as an earlier member of their run are one
+    # requirement, its `rows` the number of rows it stands for.
     said = set()
-    for r in display_rows:
-        if r["type"] in QUEST_STEP_TYPES:
-            quest = True
-            if _quest_step_key(r) in steps_gated:
-                continue
-            block = {"kind": "shown", "reqs": [req_data(r)]}
-        else:
-            block = {"kind": "shown_after", "reqs": [req_data(r)]}
+    for run in _display_runs(display_rows):
+        steps = [r for r in run if r["type"] in QUEST_STEP_TYPES]
+        quest = quest or bool(steps)
+        if len(steps) == len(run) and all(_quest_step_key(r) in steps_gated for r in run):
+            continue
+        members = [x for x in (reqs.of(r["id"]) for r in run) if "same_as" not in x]
+        block = {"kind": "shown" if run[0]["type"] in QUEST_STEP_TYPES else "shown_after", "reqs": members}
+        group = reqs.or_group(run[0]["id"])
+        if group:
+            block["or_group"] = reqs.slim_group(group, {m["tag_id"] for m in members})
         text = parts_text(criteria_words(block))
         if text not in said:
             said.add(text)
@@ -473,7 +321,11 @@ def unlock_criteria(uid, entity):
     if not quest and _only_quest_content(uid):
         quest = True
         blocks.append({"kind": "quest_content"})
-    return {"level": level, "blocks": blocks, "lines": [criteria_words(b) for b in blocks], "quest": quest}
+    lines = [criteria_words(b) for b in blocks]
+    # Each block's line in words too, for a block a page draws as words (none, quest_content).
+    for b, line in zip(blocks, lines):
+        b["text"] = parts_text(line)
+    return {"level": level, "blocks": blocks, "lines": lines, "quest": quest}
 
 def requirements_for(uid, fields=None):
     rows = q("SELECT * FROM requirements WHERE object_uid=? ORDER BY id", uid)
@@ -486,13 +338,33 @@ def requirements_for(uid, fields=None):
         r["group"] = labels.requirement_group(r["type"])
         r["target"] = summary(r["target_uid"])
         r["entity_name"] = entity_name(r["entity"])
-        r["req"] = req_data(r)
+        r["req"] = reqs.of(r["id"])
+        group = reqs.or_group(r["id"])
+        if group:
+            r["or_group"] = group
         r["data"] = json.loads(r["data"])
+        # Whether it gates the thing (GATING_FIELDS), and where an earlier gating row is worded the
+        # same (an item's level to wear it and to use it in the toolbelt), that row's tag id.
+        r["gating"] = r["field"] in GATING_FIELDS
+        if r["gating"]:
+            earlier = next((x for x in out if x["gating"] and x["text"] == r["text"] and x["is_or"] == r["is_or"]), None)
+            if earlier:
+                r["repeats"] = earlier["req"]["tag_id"]
         out.append(r)
     return out
 
 
 GATING_FIELDS = {"Requirements", "UnlockRequirements", "AccessRequirements"}
+
+
+def req_line(r):
+    """A requirements row (requirements_for) cut to what a list of them shows: its words, field and
+    "or", its data (req) and, in a run, its or_group (made slim by reqs.slim_lines)."""
+    line = {"text": r["text"], "parts": r["parts"], "field": r["field"], "is_or": r["is_or"], "req": r["req"],
+            "gating": r["gating"]}
+    if r.get("or_group"):
+        line["or_group"] = r["or_group"]
+    return line
 
 
 def source_rows(item_uid):
@@ -535,8 +407,7 @@ def item_tree(item_uid, depth, path=(), max_sources=8):
         src = summary(s["source_uid"])
         s["source"] = src
         s["source_entity_name"] = entity_name(src["entity"]) if src else None
-        s["requirements"] = [{"text": r["text"], "parts": r["parts"], "field": r["field"], "is_or": r["is_or"]}
-                             for r in requirements_for(s["source_uid"], GATING_FIELDS)]
+        s["requirements"] = reqs.slim_lines([req_line(r) for r in requirements_for(s["source_uid"], GATING_FIELDS)])
         s["locations"] = locations_for(s["source_uid"]) if src and src["type"] == "Enemy" else []
         inputs = q("""SELECT item_uid, quantity, detail, json_path FROM item_uses
                       WHERE object_uid=? AND role='consume' ORDER BY id""", s["source_uid"])
@@ -658,7 +529,7 @@ def api_object(uid):
                     if not (f["key"] in ZERO_IS_NONE and o["json"].get(f["key"]) == 0)]
     out["derived"] = derived.detail(q, o)
     if o["type"] == "Quest":
-        out["quest"] = details.quest_detail(q, o["json"])
+        out["quest"] = details.quest_detail(q, o["json"], uid, o["json_path"])
     if o["type"] == "Item":
         out["combat"] = combat.item_combat(q, q1, o)
     elif o["type"] == "Enemy":
@@ -669,6 +540,7 @@ def api_object(uid):
     out["other_requirements"] = details.other_requirements(out["requirements"])
     if o["type"] in areas.TYPES:
         out["area"] = areas.detail(q, o, out["requirements"])
+    reqs.slim_lines(out["requirements"])
     if o["type"] in skilling.TYPES:
         out["skilling"] = skilling.detail(q, o)
     out["modifiers"] = q("SELECT * FROM modifiers WHERE object_uid=? ORDER BY id LIMIT 400", uid)
@@ -726,8 +598,9 @@ def api_skills(_):
     rows = q("""SELECT e.id, e.name, e.is_skill,
                   (SELECT count(*) FROM objects o WHERE o.entity=e.id) AS object_count
                   FROM entities e ORDER BY e.is_skill DESC, e.name""")
+    cap = reqs.load().facts.get("skill_level_cap")
     for r in rows:
-        r["level_cap"] = labels.SKILL_LEVEL_CAP if r["is_skill"] else None
+        r["level_cap"] = cap if r["is_skill"] else None
     return {"entities": rows}
 
 
@@ -738,7 +611,18 @@ def api_skill(eid):
     e["config_keys"] = json.loads(e["config_keys"])
     out = {"entity": e, "source_file": q1("SELECT * FROM source_files WHERE id=?", e["source_file_id"])}
     navs = q(f"SELECT {SUMMARY} FROM objects o WHERE o.about_entity=? ORDER BY o.type DESC", eid)
-    out["unlock"] = [{"option": n, "requirements": requirements_for(n["uid"])} for n in navs]
+    out["unlock"] = []
+    said = {}
+    for n in navs:
+        option = {"option": n, "requirements": reqs.slim_lines(requirements_for(n["uid"]))}
+        # An option whose unlocking requirements read as an earlier option's (a skill's menu option
+        # and its Legacy one) names that option's uid, so a page can show the requirements once.
+        words = tuple(r["text"] for r in option["requirements"] if r["field"] in GATING_FIELDS)
+        if words in said:
+            option["same_as"] = said[words]
+        else:
+            said[words] = n["uid"]
+        out["unlock"].append(option)
     out["members"] = q("""SELECT m.list_key, o.type, count(*) AS n FROM entity_members m
                           JOIN objects o ON o.uid=m.object_uid WHERE m.entity=? GROUP BY 1,2 ORDER BY n DESC""", eid)
     out["owned_types"] = q("SELECT type, count(*) AS n FROM objects WHERE entity=? GROUP BY 1 ORDER BY n DESC", eid)
@@ -1018,14 +902,17 @@ def api_item_guide(uid):
         src = summary(s["source_uid"])
         full = q1("SELECT description, json FROM objects WHERE uid=?", s["source_uid"])
         raw = json.loads(full["json"])
-        reqs = requirements_for(s["source_uid"], GATING_FIELDS)
+        own = requirements_for(s["source_uid"], GATING_FIELDS)
         level = own_level(s["source_uid"], src["entity"])
+        # The level as requirement data (reqs.brief), drawn by the page as the other tables draw a level.
+        lv = next((r for r in own if r["type"] == "Level" and r["entity"] == src["entity"] and r["level"] == level), None)
         rec = q1("SELECT base_experience, base_interval FROM recipes WHERE object_uid=?", s["source_uid"]) or {}
         cat = labels.category_of(s["method"], src["type"])
         opt = {
             "source": src, "category": cat, "method": s["method"],
             "method_label": labels.METHODS.get(s["method"], s["method"]),
             "skill": src["entity_name"], "skill_entity": src["entity"], "level": level,
+            "req": reqs.brief(lv["id"]) if lv and level is not None else None,
             "qty_min": s["qty_min"], "qty_max": s["qty_max"],
             "chance_estimate": s["chance_estimate"], "chance_basis": s["chance_basis"],
             "chance": s["chance"], "weight": s["weight"], "weight_share": s["weight_share"],
@@ -1033,9 +920,10 @@ def api_item_guide(uid):
             "list_label": s["table_label"], "list_name": labels.list_name(s["detail"]),
             "time_limit_ms": s["time_limit_ms"], "time_limit_text": exact_seconds(s["time_limit_ms"]),
             "detail": s["detail"], "json_path": s["json_path"],
-            "other_requirements": [{"text": r["text"], "parts": r["parts"], "is_or": r["is_or"],
-                                    "group": r["group"], "json_path": r["json_path"], "req": r["req"]} for r in reqs
-                                   if not (r["type"] == "Level" and r["entity"] == src["entity"])],
+            "other_requirements": reqs.slim_lines([
+                {"text": r["text"], "parts": r["parts"], "is_or": r["is_or"], "group": r["group"],
+                 "json_path": r["json_path"], "req": r["req"], **({"or_group": r["or_group"]} if "or_group" in r else {})}
+                for r in own if not (r["type"] == "Level" and r["entity"] == src["entity"])]),
             "inputs": inputs_of(s["source_uid"]), "price": price_of(s["source_uid"]),
             "automation_inputs": inputs_of(s["source_uid"], automation=True),
             "locations": locations_for(s["source_uid"]) if src["type"] == "Enemy" else [],
@@ -1078,6 +966,7 @@ def api_item_uses(uid):
                         coalesce(o.about_entity, o.entity) AS activity
                  FROM item_uses u JOIN objects o ON o.uid=u.object_uid WHERE u.item_uid=?
                  ORDER BY o.name""", uid)
+    rows += capability_uses(uid)
     by = {}
     for r in rows:
         r["activity_name"] = entity_name(r["activity"])
@@ -1085,6 +974,41 @@ def api_item_uses(uid):
     groups = [{"key": c["key"], "label": c["label"], "blurb": c["blurb"], "count": len(by[c["key"]]),
                "rows": by[c["key"]]} for c in labels.USE_CATEGORIES if c["key"] in by]
     return {"item": summary(uid), "total": len(rows), "groups": groups}
+
+
+# The field of each capability that names the thing the item is used as: the toolbelt slot type
+# it fits in, the trap type it is.
+CAPABILITY_TARGETS = {"MelvorBase:Toolbelt": "FitsInSlot", "MelvorBase:HuntingTrap": "TrapType"}
+
+
+def capability_uses(uid):
+    """Uses an item's own capabilities name (labels.CAPABILITY_USES), as rows of api_item_uses with
+    role "use": the slot type or trap type a Toolbelt or HuntingTrap capability names (its edge), in
+    that thing's skill; and, for bait or compost, the skill its bonuses' LocalContext names, with no
+    thing of its own (the capability's name, "Fishing bait"). Whether the item is used up is not read."""
+    o = q1("SELECT json, json_path FROM objects WHERE uid=? AND type='Item'", uid)
+    if not o:
+        return []
+    caps = (json.loads(o["json"]).get("Capabilities") or {})
+    out = []
+    for cap in labels.CAPABILITY_USES:
+        if not isinstance(caps.get(cap), dict):
+            continue
+        at = f"{o['json_path']}.Capabilities['{cap}']"
+        field = CAPABILITY_TARGETS.get(cap)
+        if field:
+            e = q1("SELECT dst_uid FROM edges WHERE json_path=?", f"{at}.{field}")
+            row = q1(f"SELECT {SUMMARY} FROM objects o WHERE o.uid=?", e["dst_uid"]) if e else None
+            if row:
+                out.append(dict(row, role="use", detail=f"Capabilities.{cap}.{field}", quantity=None,
+                                json_path=f"{at}.{field}", activity=row["entity"]))
+            continue
+        ent = next(iter(re.findall(r'"Entity": "([^"]+)"', json.dumps(caps[cap]))), None)
+        words = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", cap.split(":")[-1]).capitalize()
+        out.append({"uid": None, "type": None, "id": None, "name": words, "entity": ent, "registered": None,
+                    "registered_directly": None, "entity_name": entity_name(ent), "role": "use",
+                    "detail": f"Capabilities.{cap}", "quantity": None, "json_path": at, "activity": ent})
+    return out
 
 
 def _number(v):
@@ -1113,45 +1037,97 @@ def _action_time(interval, raw):
 
 
 def api_skill_progression(eid):
+    """A skill's by-level table, read from tags through views.PROGRESSION: "here", the skill's own things
+    (owned_by the skill, in the game, of a type some of whose things need a level in it) with the
+    level each needs (its highest unlocked_by.level tag in the skill, else its parent's, given in
+    level_through: Herb 1 through the Herbs plots), its XP (experience tag,
+    BaseExperience) and time (interval tags); "elsewhere", the things of other skills or systems
+    whose requirements of any field name a level in it."""
+    from . import query, views
     e = q1("SELECT id, name FROM entities WHERE id=?", eid)
     if not e:
         return None
-    gate = "('Requirements','UnlockRequirements','AccessRequirements')"
-    level_req = f"""requirements r ON r.object_uid=o.uid AND r.type='Level'
-                    AND r.entity=o.entity AND r.field IN {gate}"""
-    # The skill's things with a level requirement in it, and the things of the same kinds with
-    # none (a skill's first plots, a rune pack gated by guild rank only). Each row is in one group:
-    # "quest" (shown only during a quest step), else "level" (by its level), else "no_level".
-    # Things not in the game are left out.
-    rows = q(f"""SELECT o.uid, max(r.level) AS level, rec.base_experience, rec.base_interval, o.json
-                 FROM objects o LEFT JOIN {level_req}
-                 LEFT JOIN recipes rec ON rec.object_uid=o.uid
-                 WHERE o.entity=? AND o.in_game=1
-                   AND o.type IN (SELECT DISTINCT o.type FROM objects o JOIN {level_req} WHERE o.entity=?)
-                 GROUP BY o.uid ORDER BY level IS NULL, level, o.name""", eid, eid)
+    d = views.PROGRESSION
+    mine = {r["uid"] for r in query.select(q, rel=d["rows"]["rel"], target=eid, where={"in_game": d["rows"]["in_game"]})}
+    levels = {}
+    for r in query.select(q, rel=d["level"], target=eid, columns=("uid", "value")):
+        levels.setdefault(r["uid"], []).append(r["value"])
+    owners = {r["uid"]: r["target_entity"] for r in query.select(q, rel="owned_by", columns=("uid", "target_entity"))}
+    types = {r["uid"]: r["target_text"] for r in query.select(q, rel="type", columns=("uid", "target_text"))}
+    gated_types = {types[u] for u in levels if owners.get(u) == eid}
+    figures = {}
+    for r in query.select(q, rel=d["figures"], columns=("uid", "rel", "qualifier", "value", "value_max")):
+        if r["uid"] in mine:
+            figures.setdefault(r["uid"], []).append(r)
+    names = {r["uid"]: r["name"] for r in q("SELECT uid, name FROM objects")}
+    picked = [u for u in mine if types.get(u) in gated_types]
+    level_of = {u: (_int(max(levels[u])) if u in levels else None) for u in picked}
+    picked.sort(key=lambda u: (level_of[u] is None, level_of[u] or 0, names[u], u))
     here = []
-    for r in rows:
+    for uid in picked:
         prods = q(f"""SELECT {SUMMARY} FROM item_sources s JOIN objects o ON o.uid=s.item_uid
-                      WHERE s.source_uid=? GROUP BY o.uid ORDER BY min(s.id)""", r["uid"])
-        raw = json.loads(r["json"]) if r["json"] else {}
-        crit = unlock_criteria(r["uid"], eid)
-        row = {"level": r["level"], "object": summary(r["uid"]), "criteria": crit["lines"],
+                      WHERE s.source_uid=? GROUP BY o.uid ORDER BY min(s.id)""", uid)
+        crit = unlock_criteria(uid, eid)
+        figs = figures.get(uid, [])
+        xp = next((_int(f["value"]) for f in figs if f["rel"] == "experience" and f["qualifier"] == "BaseExperience"), None)
+        level, through = level_of[uid], None
+        if level is None:
+            # A thing with no level of its own in the skill takes its parent's (Herb 1, through the Herbs
+            # plots' Farming 5): the criteria's "through" block names the parent and draws it.
+            for blk in crit["blocks"]:
+                lv = [r["level"] for r in blk.get("reqs") or [] if blk.get("kind") == "via"
+                      and r.get("rel") == "unlocked_by.level" and r.get("entity") == eid and r.get("level") is not None]
+                if lv:
+                    level, through = _int(max(lv)), blk["via"]
+                    break
+        row = {"level": level, "object": summary(uid), "criteria": crit["lines"],
                "criteria_blocks": crit["blocks"],
-               "group": "quest" if crit["quest"] else "level" if r["level"] is not None else "no_level",
-               "experience": r["base_experience"], "products": prods, "inputs": inputs_of(r["uid"])}
-        if row["experience"] is None and _number(raw.get("BaseExperience")):
-            row["experience"] = raw["BaseExperience"]
-        row.update(_action_time(r["base_interval"], raw))
+               "group": "quest" if crit["quest"] else "level" if level is not None else "no_level",
+               "experience": xp, "products": prods, "inputs": inputs_of(uid)}
+        if through:
+            row["level_through"] = through
+        row.update(_tagged_time(figs))
         here.append(row)
-    rows = q("""SELECT r.object_uid, r.level, r.field, r.json_path,
-                       coalesce(o.about_entity, o.entity) AS belongs
-                FROM requirements r JOIN objects o ON o.uid=r.object_uid
-                WHERE r.type='Level' AND r.entity=? AND coalesce(o.about_entity, o.entity, '') <> ?
-                ORDER BY r.level, o.name""", eid, eid)
-    elsewhere = [{"level": r["level"], "object": summary(r["object_uid"]), "field": r["field"],
-                  "belongs": r["belongs"], "belongs_name": entity_name(r["belongs"]),
-                  "json_path": r["json_path"]} for r in rows]
+    # Rows that took a parent's level move to their place among the levels.
+    here.sort(key=lambda r: (r["level"] is None, r["level"] or 0, r["object"]["name"], r["object"]["uid"]))
+    elsewhere = []
+    for r in query.select(q, rel=d["elsewhere"], target=eid,
+                          columns=("uid", "value", "qualifier", "id")):
+        belongs = _belongs(r["uid"])
+        if (belongs or "") == eid:
+            continue
+        path = q1("SELECT json_path FROM tags WHERE id=?", r["id"])["json_path"]
+        elsewhere.append({"level": _int(r["value"]), "req": reqs.brief_of_tag(r["id"]), "object": summary(r["uid"]),
+                          "field": r["qualifier"],
+                          "belongs": belongs, "belongs_name": entity_name(belongs), "json_path": path,
+                          "_order": (r["value"], names[r["uid"]], r["id"])})
+    elsewhere.sort(key=lambda x: x.pop("_order"))
     return {"entity": e, "here": here, "elsewhere": elsewhere}
+
+
+def _belongs(uid):
+    o = q1("SELECT coalesce(about_entity, entity) AS b FROM objects WHERE uid=?", uid)
+    return o["b"] if o else None
+
+
+def _int(v):
+    return int(v) if isinstance(v, float) and v.is_integer() else v
+
+
+def _tagged_time(figs):
+    """What one action takes, from the thing's interval tags: one time, a shortest and longest
+    time, or a time per phase (PHASES), as _action_time reads them from the data."""
+    by = {f["qualifier"]: f for f in figs if f["rel"] == "interval"}
+    out = {"interval": None, "interval_max": None, "phases": None}
+    if "BaseInterval" in by:
+        out["interval"] = _int(by["BaseInterval"]["value"])
+    elif "BaseMinInterval/BaseMaxInterval" in by:
+        f = by["BaseMinInterval/BaseMaxInterval"]
+        out["interval"], out["interval_max"] = _int(f["value"]), _int(f["value_max"])
+    elif any(k in by for k in PHASES):
+        out["phases"] = [{"label": details.FACTS[k][0].removesuffix(" time"), "ms": _int(by[k]["value"])}
+                         for k in PHASES if k in by]
+    return out
 
 
 ROUTES = [
@@ -1174,6 +1150,7 @@ ROUTES = [
     (re.compile(r"^/api/bonuses$"), lambda m, p: api_bonuses(p)),
     (re.compile(r"^/api/categories$"), lambda m, p: api_categories(p)),
     (re.compile(r"^/api/shop$"), lambda m, p: api_shop(p)),
+    (re.compile(r"^/api/relations$"), lambda m, p: reqs.catalogue()),
 ]
 
 
