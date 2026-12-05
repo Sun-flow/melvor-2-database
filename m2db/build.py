@@ -1317,7 +1317,7 @@ def report(db_path):
         lines.append(f"{t:18} {db.execute(f'SELECT count(*) FROM {t}').fetchone()[0]}")
     unknown = db.execute("SELECT count(*) FROM items i WHERE NOT EXISTS "
                          "(SELECT 1 FROM item_sources s WHERE s.item_uid=i.object_uid)").fetchone()[0]
-    lines.append(f"items with no acquisition source in the game files: {unknown}")
+    lines.append(f"items nothing in the game's data file gives: {unknown}")
     status = db.execute("SELECT value FROM meta WHERE key='game_text'").fetchone()
     lines.append(f"game text: {status[0] if status else 'not read'}")
     db.close()

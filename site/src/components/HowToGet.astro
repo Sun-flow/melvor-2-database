@@ -14,7 +14,7 @@ const to = hrefUid(item.uid);
     <summary class="tap gap-1"><span class="q" aria-hidden="true">?</span><span class="sr-only">How to get {item.name}</span></summary>
     <div class="panel">
       <p class="t-label">How to get {item.name}</p>
-      {answer.unknown ? <p><span class="flag">unknown: nothing in the game's data produces it</span></p> : (
+      {answer.unknown ? <p><span class="flag">unknown: nothing in the game's data file gives it</span></p> : (
         <ul class="plain">
           {answer.lines.map((x) => (
             <li class="py-0.5"><span class="t-label mr-2">{x.label}</span><Rich parts={x.parts} text={x.text} />{x.more ? <span class="t-label"> +{num(x.more)} more</span> : null}</li>

@@ -18,7 +18,7 @@ const onPath = (item: any, n: any) => n.cycle || (item && ancestors.includes(ite
     <li>
       <div>
         <span class="t-label">{methods[src.method] || src.method}:</span>{' '}
-        {src.source ? <Obj of={src.source} kind /> : <span class="text-muted">(no source in the game's data)</span>}
+        {src.source ? <Obj of={src.source} kind /> : <span class="text-muted">(source not found)</span>}
         {src.source?.entity ? <Fragment> in <Skill id={src.source.entity} name={src.source_entity_name} /></Fragment> : null}
         {qtyRange(src.qty_min, src.qty_max) ? <span class="t-label"> · amount {qtyRange(src.qty_min, src.qty_max)}</span> : null}
         {src.chance_estimate != null ? <span class="t-label"> · {chanceText(src.chance_estimate).toLowerCase()}</span> : null}
@@ -44,7 +44,7 @@ const onPath = (item: any, n: any) => n.cycle || (item && ancestors.includes(ite
                   {inp.quantity != null ? <span class="whitespace-nowrap">{num(inp.quantity)} ×</span> : null}{' '}
                   {item ? <Obj of={item} /> : <span class="text-muted">(item not found in the game's data)</span>}
                   {onPath(item, inp.node) ? <span class="flag ml-2">already on this path, not expanded again</span>
-                    : inp.node?.unknown ? <span class="flag ml-2">unknown: no source in the game's data</span>
+                    : inp.node?.unknown ? <span class="flag ml-2">unknown: no source found</span>
                     : <span class="t-label"> {plural(inp.node?.source_count || 0, 'source')}{inp.node?.sources ? '' : ', listed on its own page'}</span>}
                   {!onPath(item, inp.node) && !inp.node?.unknown && inp.node?.sources
                     ? <Astro.self node={inp.node} ancestors={item ? ancestors.concat([item.uid]) : ancestors} /> : null}

@@ -51,7 +51,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
         ) : null}
         {!s.variant_of.length && !s.base_of.length ? (
           <div class="unknown" role="note">
-            <p class="t-key">Unknown: no animal in the game's data names this variant</p>
+            <p class="t-key">Unknown: the explorer has not found an animal that names this variant</p>
             <p class="t-note mt-1">No animal lists it among its variants or as its base variant.</p>
           </div>
         ) : null}
@@ -81,7 +81,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
           </tbody>
         </table>
         {!s.species_of.length ? (
-          <div class="unknown" role="note"><p class="t-key">Unknown: no animal in the game's data lists this species</p></div>
+          <div class="unknown" role="note"><p class="t-key">Unknown: the explorer has not found an animal that lists this species</p></div>
         ) : null}
       </Section>
     ) : null}
@@ -306,7 +306,7 @@ const amountsText = (list: any[]) => list.map((c: any) => ({ ...c, amount: c.qua
                     <td class="lead" data-label="Technique">
                       {x.technique ? <Obj of={x.technique} icon /> : null}
                       {x.trap ? <span class:list={['flag', x.technique && 'ml-2']}>trap</span> : null}
-                      {!x.technique && !x.trap ? <span class="text-muted">No technique in the game's data</span> : null}
+                      {!x.technique && !x.trap ? <span class="text-muted">No technique named</span> : null}
                     </td>
                     <td data-label="Obstacle"><Obj of={x.obstacle} /><code class="t-label break-all" data-view="data"> {x.json_path}</code></td>
                     <td data-label="Difficulty" class:list={['md:text-right md:tabular-nums', x.difficulty == null && 'blank']}>{x.difficulty != null ? num(x.difficulty) : ''}</td>

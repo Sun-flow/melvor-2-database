@@ -41,7 +41,7 @@ const sides = [
                   {r.registered ? null : <span class="flag ml-2" data-view="data">not reachable in the game</span>}
                 </td>
                 <td data-label="Amount" class="md:text-right md:tabular-nums">
-                  {r.amount_unknown ? <span class="text-muted">Unknown: not in the game's data</span> : qtyRange(r.qty_min, r.qty_max)}
+                  {r.amount_unknown ? <span class="text-muted">Unknown</span> : qtyRange(r.qty_min, r.qty_max)}
                 </td>
                 <td data-label="Found at" data-view="data"><code class="t-label break-all">{r.json_path}</code></td>
               </tr>

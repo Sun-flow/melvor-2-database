@@ -19,7 +19,7 @@ const { guild: g, name } = Astro.props;
     <dl class="kv">
       {(g.goals || []).length ? <Fragment><dt>Goal</dt><dd><Goals goals={g.goals} explain /></dd></Fragment> : null}
       <dt>Difficulty</dt>
-      <dd>{g.difficulty ? <Fragment><Obj of={g.difficulty} />{g.base_points != null ? <span class="t-label"> · {plural(g.base_points, 'base point')}</span> : null}</Fragment> : <span class="text-muted">Not in the game's data</span>}</dd>
+      <dd>{g.difficulty ? <Fragment><Obj of={g.difficulty} />{g.base_points != null ? <span class="t-label"> · {plural(g.base_points, 'base point')}</span> : null}</Fragment> : <span class="text-muted">Unknown</span>}</dd>
       <dt>Skill</dt>
       <dd>
         {g.skill ? <Skill id={g.skill} name={g.skill_name} /> : <span class="text-muted">Not tied to a skill</span>}

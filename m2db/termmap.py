@@ -99,7 +99,7 @@ PAGE_WORDING = [
     ("Item page", [
         ("item_sources", "Acquisition"),
         ("item_uses", "Uses"),
-        ("no rows in item_sources", "Unknown: nothing in the game's data produces this item"),
+        ("no rows in item_sources", "Unknown: nothing in the game's data file gives this item"),
         ("items.sells_for_quantity + sells_for_currency (SellsFor)", "Sells for"),
         ("items.capabilities (Equipment, Weapon, Toolbelt …)", "Item features"),
         ("qty_min / qty_max", "Amount (\"3\", \"25–100\")"),

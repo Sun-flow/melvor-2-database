@@ -157,7 +157,7 @@ const hasChance = columns.some((c) => c.key === 'chance');
                 <Fragment>{o.list_name}{o.list_label || o.detail ? <code class="t-label" data-view="data"> {o.list_label || o.detail}</code> : null}</Fragment>
               ) : c.key === 'origin' ? (
                 <Fragment>
-                  {(o.origin || []).length ? o.origin.map((x: any) => x.label).join(', ') : <span class="text-muted">No source in the game's data</span>}
+                  {(o.origin || []).length ? o.origin.map((x: any) => x.label).join(', ') : <span class="text-muted">None found</span>}
                 </Fragment>
               ) : c.key === 'act' ? (o.act ? <Obj of={o.act} /> : null)
               : null}

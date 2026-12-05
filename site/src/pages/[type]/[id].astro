@@ -29,7 +29,7 @@ import GuildPart from '../../components/GuildPart.astro';
 import { guildToc } from '../../lib/guild';
 import { combatMoreToc } from '../../lib/combat';
 import { skillingToc } from '../../lib/skilling';
-import { bonusOfModifier, href, imageOf, index, meta, readObject, skillImage, typeLabel, wanted } from '../../lib/data';
+import { bonusOfModifier, href, imageOf, index, meta, readObject, rowOfUid, skillImage, typeLabel, wanted } from '../../lib/data';
 import { num, plural, qtyRange, splitWords } from '../../lib/format';
 
 export function getStaticPaths() {
@@ -73,6 +73,12 @@ const present = new Set((guide?.groups || []).map((g: any) => g.key));
 const topGroups = (guide?.groups || []).filter((g: any) => !(g.parent && present.has(g.parent)));
 const childrenOf = (key: string) => (guide?.groups || []).filter((g: any) => g.parent === key);
 const sourceTotal = (guide?.groups || []).reduce((a: number, g: any) => a + g.count, 0);
+// A headline line whose source is not reachable in the game (the game's lists name neither it nor
+// anything in the game that refers to it) is flagged, as its row in the Acquisition table is.
+const headlineHidden = (x: any): boolean => {
+  const first = (x.parts || []).find((p: any) => p.uid != null);
+  return !!first && !x.more && rowOfUid(first.uid)?.registered === 0;
+};
 
 const features: string[] = Array.isArray(d.item?.capabilities) ? d.item.capabilities : [];
 // The data file the thing was read from: meta.json's source file of the object's source_file_id.
@@ -196,6 +202,7 @@ const toc = [
         {o.in_game ? null : <span class="flag ml-2">not reachable in the game</span>}
         <code data-view="data"> {o.ref}</code>
       </p>
+      {picture && o.icon ? <p class="t-label mt-1 break-all" data-view="data">Picture: the one the game's data names in its Icon field, <code>{o.icon}</code></p> : null}
     </div>
   </div>
   {o.description && !o.description_placeholder ? <p class="t-body mt-3">{o.description}</p> : null}
@@ -250,6 +257,7 @@ const toc = [
             <a href={'#cat-' + x.way} class="t-label mr-2">{x.label}</a>
             <Rich parts={x.parts} text={x.text} />
             {x.more ? <span class="t-label"> +{num(x.more)} more</span> : null}
+            {headlineHidden(x) ? <span class="flag ml-2">not reachable in the game</span> : null}
           </li>
         ))}
       </ul>
@@ -268,8 +276,8 @@ const toc = [
     <Section id="acquisition" title="Acquisition" count={guide?.unknown ? null : plural(sourceTotal, 'source')}>
       {guide?.unknown ? (
         <div class="unknown" role="note">
-          <p class="t-key">Unknown: nothing in the game's data produces this item</p>
-          <p class="t-note mt-1">No recipe, drop, shop purchase, container or reward in the game's data gives it. It may be unfinished, or handed out by game code rather than data. No guess is made here.</p>
+          <p class="t-key">Unknown: nothing in the game's data file gives this item</p>
+          <p class="t-note mt-1">Every place the data file names it was read: none is a recipe's product, a drop, a shop purchase, a container or a reward. It may be unfinished, or handed out by game code rather than data. No guess is made here.</p>
         </div>
       ) : (
         <Fragment>

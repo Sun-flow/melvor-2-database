@@ -165,7 +165,7 @@ const anyGoals = tasks.some((r: any) => (r.goals || []).length);
             <dd>
               {p.gives.length ? (
                 <ul class="plain">{p.gives.map((m: any) => <li><Rich parts={m.parts} text={m.text} /></li>)}</ul>
-              ) : <span class="text-muted">No bonus in the game's data</span>}
+              ) : <span class="text-muted">None listed</span>}
             </dd>
             {p.tasks.length ? (
               <Fragment>
