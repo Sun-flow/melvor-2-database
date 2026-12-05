@@ -16,7 +16,16 @@ the explorer's own sentence; uncovered (Data fields) a flag no template says and
 sentence does not say either; amount, whether the template carries the goal's amount ("{Current}
 / {Max}"); entity "suffix" (a template may end "in {EntityName}", the goal's skill), "subject"
 (the template names the skill: "{EntityName} Level {Level}") or None; whose, whether the template
-says whose condition it is ("Enemy has", "You are using").
+says whose condition it is ("Enemy has", "You are using"); path, the folder of the class's source
+file where classes of one name sit in several (ItemSpentStatistic in Components/Actions and in
+Entities/Shop/Statistics); entity_id, the skill or system a template's {EntityName} names where the
+goal's data has no Component.
+
+A statistic goal (ItemStatistic, SlayerMasterStatistic, ...; STATISTIC_GOALS) counts the statistic
+its Data.Statistic names. The game's class for a statistic is found by name (statistic_class:
+MelvorBase:FiremakingItemGained -> ItemGainedStatistic, "Gain {Current} / {Max} {ItemName} from
+{EntityName}"), and the skill its {EntityName} names is the entity the statistic's id begins with
+(Firemaking). Both are the explorer's matching (STATISTIC_BASIS).
 
 sentence(...) returns the chosen template filled into parts:
     {"t": text}                     plain text
@@ -43,15 +52,26 @@ ENTITY_BASIS = ("of a class's templates with and without \"in {EntityName}\" (th
                 "taken: a guild task's page names its skill, a quest's goal pill its skill's picture; the one with "
                 "only where the class has no other")
 JOIN_CLASS = "ActiveGoal"
-IGNORED = ("Id", "Component", "Conditions", "IsOr")
+IGNORED = ("Id", "Component", "Conditions", "IsOr", "Statistic")
 AMOUNTS = ("MaxProgress", "Value", "Count", "MinimumCount")
 RECIPE = {"Recipe": "RecipeName", "Category": "CategoryName", "Subcategory": "SubcategoryName"}
 
 
 def _d(cls, fields=None, numbers=None, sub=None, markers=(), notes=None, uncovered=(), amount=True, entity="suffix",
-       whose=False):
-    return {"cls": cls, "fields": fields or {}, "numbers": numbers or {}, "sub": sub or {}, "markers": list(markers),
-            "notes": notes or {}, "uncovered": list(uncovered), "amount": amount, "entity": entity, "whose": whose}
+       whose=False, path=None, entity_id=None):
+    d = {"cls": cls, "fields": fields or {}, "numbers": numbers or {}, "sub": sub or {}, "markers": list(markers),
+         "notes": notes or {}, "uncovered": list(uncovered), "amount": amount, "entity": entity, "whose": whose}
+    if path:
+        d["path"] = path
+    if entity_id:
+        d["entity_id"] = entity_id
+    return d
+
+
+def _stat(field):
+    """A statistic goal: its template is the class of the statistic its Data.Statistic names
+    (statistic_definition); field is the Data field that names the counted thing (None: a total)."""
+    return {"cls": None, "statistic": True, "field": field}
 
 
 _ENEMY = {"Enemy": "EnemyName"}
@@ -119,13 +139,29 @@ GOAL_TEMPLATES = {
                                  amount=False, entity=None),
     "HuntingUniqueRareSpeciesFound": _d("HuntingUniqueRareSpeciesFoundCondition", entity=None),
     "HuntingUniqueCollectablesFound": _d("HuntingUniqueCollectablesFoundCondition", entity=None),
-    "ItemStatistic": None, "AgilityCourseStatistic": None, "AstrologyEventStatistic": None, "SlayerMasterStatistic": None,
-    "RanchingAnimalStatistic": None, "ValueStatistic": None, "HuntingAnimalSpecies": None,
+    "ItemStatistic": _stat("Item"), "AgilityCourseStatistic": _stat("Course"), "AstrologyEventStatistic": _stat("Event"),
+    "SlayerMasterStatistic": _stat("Master"), "RanchingAnimalStatistic": _stat("Animal"), "ValueStatistic": _stat(None),
+    "HuntingAnimalSpecies": _stat("Species"),
     # TriggerGoal: a state that sets the task off
     "EquipmentItemEquipped": _d("ItemEquippedCondition", {"Item": "ItemName"}, amount=False, entity=None),
     "ToolbeltItemEquipped": None,
     "RanchingSameAnimalCount": None,
 }
+# The statistic requirements' types (no goal has them): type -> the Data field naming the counted
+# thing. Their statistics are mapped as the goals' are, for the words to review.
+STATISTIC_REQUIREMENTS = {"CurrencyStatistic": "Currency", "DungeonStatistic": "Dungeon", "EnemyStatistic": "Enemy",
+                          "HuntingAnimalStatistic": "Animal", "FarmingRecipe": "Recipe"}
+# The place a Data field's thing fills in a statistic's template, by the names the game's templates use.
+STATISTIC_PLACES = {"Item": ("ItemName", "SingleItemName"), "Animal": ("AnimalName", "SingleAnimalName"),
+                    "Course": ("CourseName",), "Event": ("EventName",), "Master": ("MasterName",),
+                    "Species": ("SpeciesName",), "Currency": ("CurrencyName",), "Dungeon": ("DungeonName",),
+                    "Enemy": ("EnemyName",), "Recipe": ("RecipeName",)}
+STATISTIC_BASIS = ("the statistic's class matched by name: the statistic's id with \"Statistic\" added, or the "
+                   "part after the skill or system its id begins with (MelvorBase:FiremakingItemGained -> "
+                   "ItemGainedStatistic); where classes of one name sit in several folders, the one in the skill's own "
+                   "folder, else the shared one (Components/); {EntityName} is the skill or system the id begins with. "
+                   "The game's own choice is in its code")
+ONCE_BASIS = ("the class's only goal template says \"once\" and has no progress: taken only where the goal's amount is 1")
 # Data.Conditions entry type -> template definition.
 CONDITION_TEMPLATES = {
     "EnemyCombatLevelCondition": _d("EnemyCombatLevelCondition", numbers={"MinCombatLevel": "MinLevel",
@@ -146,15 +182,42 @@ CONDITION_TEMPLATES = {
 # --- Templates ------------------------------------------------------------------------------------
 
 PROGRESS_RE = re.compile(r"\{(\w+)(?::[^}]*)?\}\s*/\s*\{(\w+)(?::[^}]*)?\}")
+# A total's template names its skill as its third argument: "Unlock {0:F0} / {1:F0} Major Nodes in
+# {2.DisplayName}"; read as {EntityName}.
+ENTITY_ARG_RE = re.compile(r"\{2(?:\.Entity)?\.DisplayName\}")
 IMG_RE = re.compile(r"\[img[^\]]*\].*?\[/img\]", re.S)
 TOKEN_RE = re.compile(r"(\[/?b\]|\[color(?:=[^\]]*)?\]|\[/color\]|\{[^{}]*\})")
 SKIP = {"ProgressColor", "Color"}
 
 
+def _body(msgstr):
+    """A template with its pictures left out, the progress pair as {__amount} and a total's skill
+    argument as {EntityName}."""
+    return ENTITY_ARG_RE.sub("{EntityName}", PROGRESS_RE.sub("{__amount}", IMG_RE.sub("", msgstr)))
+
+
+def numbered(msgstr):
+    """Whether a template still has a numbered argument ({0}, {0.DisplayName}) once its progress pair
+    and skill argument are read: a name template or a part of another, not a goal's."""
+    return bool(re.search(r"\{\d", _body(msgstr)))
+
+
+def readable(msgstr):
+    """A template as words to read: pictures and BBCode left out, the progress pair "{Current} / {Max}",
+    each placeholder by its name ("Gain {Current} / {Max} {ItemName} from {EntityName}")."""
+    body = re.sub(r"\[[^\]]*\]", "", _body(msgstr).replace("{__amount}", "{Current} / {Max}"))
+    body = re.sub(r"\{(\w+)(?::[^}]*)?\}", lambda m: "{" + m.group(1) + "}", body)
+    return re.sub(r"\s+", " ", body).strip()
+
+
+def once(plain):
+    return bool(re.search(r"\bonce\b", plain))
+
+
 def shape(msgstr):
     """(placeholder names a goal must fill, whether it carries the amount, plain words) of a template:
     pictures left out, the progress pair as the amount."""
-    body = PROGRESS_RE.sub("{__amount}", IMG_RE.sub("", msgstr))
+    body = _body(msgstr)
     names = {m.group(1) for m in PLACEHOLDER_RE.finditer(body)} - SKIP
     plain = re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]|\{[^{}]*\}", " ", body)).strip()
     return names - {"__amount"}, "__amount" in names, plain
@@ -169,11 +232,17 @@ def templates(q):
         return {}
     out, seen = {}, set()
     for r in rows:
-        if (r["class"], r["msgstr"]) in seen:
+        key = (r["class"], folder(r["source_path"]), r["msgstr"])
+        if key in seen:
             continue
-        seen.add((r["class"], r["msgstr"]))
+        seen.add(key)
         out.setdefault(r["class"], []).append(r)
     return out
+
+
+def folder(source_path):
+    """The folder of a game_text row's source file (Components/Actions)."""
+    return (source_path or "").rsplit("/", 1)[0]
 
 
 def _present(v):
@@ -189,7 +258,8 @@ def choose(defn, rows, data, whose=None):
     (None, reason)."""
     if defn is None:
         return None, "no class in the game's text catalog matches this type by name"
-    rows = [r for r in rows.get(defn["cls"], []) if not re.search(r"\{\d", r["msgstr"])]
+    rows = [r for r in rows.get(defn["cls"], []) if not numbered(r["msgstr"])
+            and (not defn.get("path") or folder(r["source_path"]) == defn["path"])]
     if not rows:
         return None, f"the game's text catalog has no template of {defn['cls']}"
     want = set()
@@ -204,7 +274,8 @@ def choose(defn, rows, data, whose=None):
             want.add(ph)
     used = set(IGNORED) | set(defn["fields"]) | set(defn["numbers"]) | set(defn["sub"]) | set(defn["notes"]) \
         | set(defn["uncovered"]) | {f for _, f in defn["markers"] if f}
-    has_amount = any(_number(data.get(f)) for f in AMOUNTS if f not in defn["numbers"])
+    amounts = [data[f] for f in AMOUNTS if f not in defn["numbers"] and _number(data.get(f))]
+    has_amount = bool(amounts)
     if defn["amount"]:
         used |= set(AMOUNTS)
     left = sorted(k for k, v in data.items() if k not in used and _present(v))
@@ -212,10 +283,15 @@ def choose(defn, rows, data, whose=None):
         return None, f"the templates of {defn['cls']} have no place for {', '.join(left)}"
     if defn["entity"] == "subject":
         want.add("EntityName")
-    fits = {False: [], True: []}
+    fits, once_only = {False: [], True: []}, []
     for r in rows:
         names, amount, plain = shape(r["msgstr"])
-        if amount != (defn["amount"] and has_amount):
+        if not amount and once(plain) and defn["amount"] and has_amount:
+            # "Complete {CourseName} once": a goal of one, no other
+            if amounts[0] != 1:
+                once_only.append(readable(r["msgstr"]))
+                continue
+        elif amount != (defn["amount"] and has_amount):
             continue
         if any((lit in plain) != bool(f and data.get(f) is True) for lit, f in defn["markers"]):
             continue
@@ -228,10 +304,100 @@ def choose(defn, rows, data, whose=None):
     got = fits[False] or fits[True]
     if len(got) == 1:
         return got[0], None
+    if not got and once_only:
+        return None, (f"the only template of {defn['cls']} that fits says \"once\" (\"{once_only[0]}\"); this goal's "
+                      f"amount is {fmt_num(amounts[0])}")
     if not got:
         return None, (f"no template of {defn['cls']} has exactly the places this goal fills ("
                       + (", ".join(sorted(want)) or "none") + ")")
     return None, f"{len(got)} templates of {defn['cls']} fit equally: " + " | ".join(shape(r["msgstr"])[2] for r in got)
+
+
+# --- Statistics -----------------------------------------------------------------------------------
+
+def _camel(name):
+    return re.findall(r"[A-Z][a-z0-9]*|[a-z0-9]+", name)
+
+
+def entity_prefix(stat_id, entity_ids):
+    """The entity a statistic's id begins with (MelvorBase:FiremakingItemGained -> MelvorBase:Firemaking),
+    the longest such; None where it begins with none (EnemyTasksCompleted)."""
+    local = (stat_id or "").split(":")[-1]
+    best = None
+    for eid in entity_ids:
+        name = eid.split(":")[-1]
+        if local.startswith(name) and len(local) > len(name) and local[len(name)].isupper()                 and (best is None or len(name) > len(best.split(":")[-1])):
+            best = eid
+    return best
+
+
+def statistic_class(stat_id, rows, entity_ids):
+    """(class, folder, entity id) of the game's class for a statistic, or (None, reason, None): the id
+    with "Statistic" added (or the id, where it ends so), else the id with its leading words dropped
+    one by one (SlayerMasterTasksCompleted -> TasksCompletedStatistic); of classes of one name in
+    several folders, the one in the entity's own folder (Entities/<Entity>/), else the shared one."""
+    local = (stat_id or "").split(":")[-1]
+    if not local:
+        return None, "the goal names no statistic", None
+    eid = entity_prefix(stat_id, entity_ids)
+    words = _camel(local)
+    tries = [local if local.endswith("Statistic") else local + "Statistic"]
+    tries += ["".join(words[i:]) + "Statistic" for i in range(1, len(words))]
+    for cls in tries:
+        found = rows.get(cls)
+        if not found:
+            continue
+        dirs = sorted({folder(r["source_path"]) for r in found})
+        if len(dirs) > 1 and eid:
+            own = [d for d in dirs if d.startswith(f"Entities/{eid.split(':')[-1]}/")]
+            dirs = own or [d for d in dirs if not d.startswith("Entities/")] or dirs
+        elif len(dirs) > 1:
+            dirs = [d for d in dirs if not d.startswith("Entities/")] or dirs
+        if len(dirs) > 1:
+            return None, f"classes named {cls} sit in {len(dirs)} folders: " + ", ".join(dirs), None
+        return cls, dirs[0], eid
+    return None, f"no class in the game's text catalog matches the statistic {local} by name", None
+
+
+def goal_style(rows, cls, path):
+    """The templates of a statistic class that a goal can use: those with progress, or "once"; not
+    its name ("Times Found") or its other text."""
+    out = []
+    for r in rows.get(cls, []):
+        if folder(r["source_path"]) != path or numbered(r["msgstr"]):
+            continue
+        _, amount, plain = shape(r["msgstr"])
+        if amount or once(plain):
+            out.append(r)
+    return out
+
+
+def statistic_definition(stat_id, field, rows, entity_ids):
+    """The template definition for a goal (or requirement) counting the statistic stat_id, whose
+    Data field `field` names the counted thing: (definition, None) or (None, reason)."""
+    cls, where, eid = statistic_class(stat_id, rows, entity_ids)
+    if cls is None:
+        return None, where
+    usable = goal_style(rows, cls, where)
+    if not usable:
+        names = [readable(r["msgstr"]) for r in rows.get(cls, []) if folder(r["source_path"]) == where]
+        return None, (f"the game's class {cls} has a name (" + " | ".join(f'"{n}"' for n in names)
+                      + ") and no goal template")
+    fields = {}
+    if field:
+        have = set().union(*(shape(r["msgstr"])[0] for r in usable))
+        ph = next((p for p in STATISTIC_PLACES.get(field, ()) if p in have), None)
+        if ph is None:
+            return None, f"no template of {cls} has a place for the {field}"
+        fields[field] = ph
+    return _d(cls, fields, path=where, entity_id=eid), None
+
+
+def entity_ids(q):
+    try:
+        return [r["id"] for r in q("SELECT id FROM entities")]
+    except Exception:
+        return []
 
 
 # --- Filling --------------------------------------------------------------------------------------
@@ -253,7 +419,7 @@ def fmt_secs(ms):
 def fill(msgstr, values):
     """The template filled into parts; values {placeholder: part or [parts]}, "__amount" the
     amount. Raises KeyError for a placeholder with no value."""
-    body = PROGRESS_RE.sub("{__amount}", IMG_RE.sub("", msgstr))
+    body = _body(msgstr)
     parts, em = [], 0
     for tok in TOKEN_RE.split(body):
         if not tok:
@@ -338,6 +504,11 @@ class Resolver:
                 return {"t": names.pop()}
         return None
 
+    def entity_ids(self):
+        if getattr(self, "_entity_ids", None) is None:
+            self._entity_ids = entity_ids(self.q)
+        return self._entity_ids
+
     def entity(self, eid):
         row = self.q("SELECT name FROM entities WHERE id=?", eid) if eid else []
         return {"t": row[0]["name"], "entity": eid} if row and row[0]["name"] else None
@@ -347,6 +518,12 @@ def sentence(defn, rows, data, at, resolver, whose=None, words=None):
     """The game's sentence for a goal or condition (its Data, at its json_path): {"origin": "game",
     "parts", "text", "template": {id, class, source_path, msgid}, "variant_basis", "notes",
     "uncovered"} or {"origin": "explorer", "reason"}."""
+    stat = None
+    if defn and defn.get("statistic"):
+        stat = data.get("Statistic") if isinstance(data.get("Statistic"), str) else None
+        defn, reason = statistic_definition(stat, defn["field"], rows, resolver.entity_ids())
+        if defn is None:
+            return {"origin": "explorer", "reason": reason}
     row, reason = choose(defn, rows, data, whose)
     if row is None:
         return {"origin": "explorer", "reason": reason}
@@ -371,7 +548,7 @@ def sentence(defn, rows, data, at, resolver, whose=None, words=None):
     if amount is not None:
         values["__amount"] = {"t": fmt_num(amount), "n": amount}
     comp = data.get("Component") if isinstance(data.get("Component"), dict) else {}
-    ent = resolver.entity(comp.get("Entity"))
+    ent = resolver.entity(comp.get("Entity") or defn.get("entity_id"))
     if ent:
         values["EntityName"] = ent
     try:
@@ -381,6 +558,10 @@ def sentence(defn, rows, data, at, resolver, whose=None, words=None):
     out = {"origin": "game", "parts": parts, "text": text_of(parts),
            "template": {"id": row["id"], "class": row["class"], "source_path": row["source_path"], "msgid": row["msgid"]},
            "variant_basis": VARIANT_BASIS}
+    if stat:
+        out["statistic_basis"] = STATISTIC_BASIS
+    if not shape(row["msgstr"])[1] and once(shape(row["msgstr"])[2]) and defn["amount"]:
+        out["variant_basis"] = VARIANT_BASIS + "; " + ONCE_BASIS
     notes = [(words or {}).get(key, key.split(":", 1)[-1]) for f, key in defn["notes"].items() if data.get(f) is True]
     if notes:
         out["notes"] = [{"origin": "explorer", "text": n[:1].upper() + n[1:]} for n in notes]
@@ -434,4 +615,38 @@ def write_map(con):
             rows.append((kind, t, d["cls"] if d else None, json.dumps(d, sort_keys=True) if d else None,
                          counts.get(d["cls"], 0) if d else 0, ORIGIN,
                          VARIANT_BASIS if d else "no class in the game's text catalog matches this type by name"))
+    # Each statistic the game's goals and requirements count, mapped to its class as a goal's is.
+    q = lambda sql, *a: [dict(zip([c[0] for c in cur.description], r)) for cur in [con.execute(sql, a)] for r in cur]
+    texts, ents = templates(q), entity_ids(q)
+    for stat, field in statistics_in_data(q):
+        d, why = statistic_definition(stat, field, texts, ents)
+        rows.append(("statistic", stat, d["cls"] if d else None, json.dumps(d, sort_keys=True) if d else None,
+                     len(goal_style(texts, d["cls"], d["path"])) if d else 0, ORIGIN, STATISTIC_BASIS if d else why))
     con.executemany("INSERT INTO goal_templates VALUES (?,?,?,?,?,?,?)", rows)
+
+
+def statistics_in_data(q):
+    """[(statistic id, the Data field naming its thing)] of every goal and requirement that counts a
+    statistic, each once, sorted."""
+    types = {**{t: d["field"] for t, d in GOAL_TEMPLATES.items() if d and d.get("statistic")}, **STATISTIC_REQUIREMENTS}
+    found = {}
+    for o in q("SELECT json FROM objects WHERE json LIKE '%\"Statistic\"%'"):
+        for m in re.finditer(r'"Type":\s*"(?:\w+:)?(\w+)",\s*"Data":\s*\{[^{}]*?"Statistic":\s*"([^"]+)"', o["json"]):
+            if m.group(1) in types:
+                found.setdefault(m.group(2), types[m.group(1)])
+    return sorted(found.items())
+
+
+def statistic_template(q, stat):
+    """{class, source_path, templates: [readable]} of the game's goal templates for a statistic, as
+    goal_templates maps it; None where it has none."""
+    try:
+        row = q("SELECT class, definition FROM goal_templates WHERE kind='statistic' AND type=?", stat)
+    except Exception:
+        return None
+    if not row or not row[0]["definition"]:
+        return None
+    d = json.loads(row[0]["definition"])
+    usable = goal_style(templates(q), d["cls"], d["path"])
+    return {"class": d["cls"], "source_path": usable[0]["source_path"] if usable else None,
+            "templates": [readable(r["msgstr"]) for r in usable]}

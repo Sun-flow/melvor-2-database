@@ -3,7 +3,7 @@
 // template as parts (plain text, words the game emphasises, linked things, numbers), or the
 // explorer's sentence where no template fits. A link to an item carries the item's picture.
 // The data view says which it is: the template's class and source file, and that the explorer
-// chose the variant; or why the explorer's sentence stays.
+// chose the variant (for a statistic, the class too); or why the explorer's sentence stays.
 import Pic from './Pic.astro';
 import { hrefUid, hrefSkill, itemImageOf } from '../lib/data';
 import { num, secs } from '../lib/format';
@@ -19,7 +19,8 @@ const parts = (game ? s.parts : []).map((p: any) => ({
 }));
 const source = game
   ? [s.template.class + ' (' + s.template.source_path + ')', s.joined ? 'joined by ' + s.joined.template.class : null]
-      .filter(Boolean).join(', ') + ': the game\'s template; the explorer chose the variant'
+      .filter(Boolean).join(', ') + ': the game\'s template; the explorer chose '
+      + (s.statistic_basis ? 'the class by the statistic\'s name, the skill by its id, and the variant' : 'the variant')
   : s?.reason ? 'The explorer\'s sentence: ' + s.reason : null;
 ---
 <span class="goal-text" data-rel={rel} data-origin={game ? 'game' : 'explorer'}>{game ? parts.map((p: any) => {

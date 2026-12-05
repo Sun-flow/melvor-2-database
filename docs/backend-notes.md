@@ -32,24 +32,37 @@ game's data has a drawing; the goal below that is words is counted the same way.
   for M Animals in Hunting", which suggests at it or above (a question for the owner). Damage
   negated by ward is drawn (4 December 2026): the game's goal text says an enemy's ward negates the
   damage. On a guild task's own page each goal is its sentence.
-- **The game's own goal text** (loaded 4 December 2026): the build reads `Locale/en_GB.po` from
-  the PCK embedded in `Melvor2.exe` (`m2db/gametext.py`, a gettext reader; source file 2) and keeps
-  every entry whose source is a goal or a condition (a `.../Goals/` or `.../Conditions/` folder, or
-  a class named `...Goal` or `...Condition`) in `game_text` (origin game, one row per source
-  reference: 327 rows, of which 200 are under a `Goals` folder). Where the catalog is missing or
-  unreadable the table is empty and `meta.game_text` says why. Which template the game shows is
-  decided in its code: the explorer's mapping (`m2db/goaltext.py`, table `goal_templates`, origin
-  explorer) matches each goal type to a class by name and picks the class's template whose
-  placeholders the goal's data fills exactly; each goal and condition tag records the template
-  (`tag_details` `game_text`) or why there is none (`game_text_reason`). Types that keep the
-  explorer's sentence: the statistic goals (`ItemStatistic` and the other `...Statistic` types,
-  `HuntingAnimalSpecies`), `ToolbeltItemEquipped`, `RanchingSameAnimalCount` and
-  `WoodcuttingInstantCut` (no class of that name in the catalog); `ThievingPickpocketTarget` and
+- **The game's own goal text** (loaded 4 December 2026; statistics added 5 December 2026): the build
+  reads `Locale/en_GB.po` from the PCK embedded in `Melvor2.exe` (`m2db/gametext.py`, a gettext
+  reader; source file 2) and keeps every entry whose source is a goal, a condition or a statistic (a
+  `.../Goals/`, `.../Conditions/` or `.../Statistics/` folder, or a class named `...Goal`,
+  `...Condition` or `...Statistic`, such as `Components/Actions/ItemGainedStatistic`) in `game_text`
+  (origin game, one row per source reference: 734 rows). Where the catalog is missing or unreadable
+  the table is empty and `meta.game_text` says why. Which template the game shows is decided in its
+  code: the explorer's mapping (`m2db/goaltext.py`, table `goal_templates`, origin explorer) matches
+  each goal type to a class by name and picks the class's template whose placeholders the goal's data
+  fills exactly; each goal and condition tag records the template (`tag_details` `game_text`) or why
+  there is none (`game_text_reason`).
+  A statistic goal (`ItemStatistic` and the other `...Statistic` types, `HuntingAnimalSpecies`)
+  counts the statistic its `Data.Statistic` names; the statistic's class is matched by name (the id
+  with "Statistic" added, or the part after the skill the id begins with:
+  `MelvorBase:FiremakingItemGained` → `ItemGainedStatistic`, "Gain {Current} / {Max} {ItemName} from
+  {EntityName}"; `SlayerMasterTasksCompleted` → `TasksCompletedStatistic`), and its `{EntityName}` is
+  the skill the id begins with (Firemaking). Of two classes of one name (`ItemSpentStatistic` in
+  `Components/Actions` and in `Entities/Shop/Statistics`), the one in the skill's folder, else the
+  shared one. `goal_templates` kind `statistic` holds the 31 statistics the goals and requirements
+  count; each matches a class, and 30 have a goal template. 690 of the 734 statistic goals take the
+  game's sentence. Kept as the explorer's sentence: `AstrologyTimesEventObserved` (20 goals: its class
+  `TimesEventObservedStatistic` has only a name, "Times Observed"), `AgilityCourseCompleted` (24
+  goals: its only template, "Complete {CourseName} once in {EntityName}", says once, and every goal's
+  amount is above 1). Requirements that count a statistic keep their pills; their templates are
+  shown beside the verbs in `docs/verbs-to-review.md`.
+  Other types that keep the explorer's sentence: `ToolbeltItemEquipped`, `RanchingSameAnimalCount`
+  and `WoodcuttingInstantCut` (no class of that name in the catalog); `ThievingPickpocketTarget` and
   `ThievingPickpocketTargetType` ("Successfully pickpocket/steal from" and "Successfully complete"
   fit alike), `CombatApplyEffect` ("Apply" and "Inflict" fit alike); `CookRecipe` on a Subcategory
   (the class has no Subcategory place); one `HuntingTrapAnimal` with a Species field. The catalog
-  also holds the statistic names (`.../Statistics/`), modifier templates and other screen text,
-  not loaded.
+  also holds modifier templates and other screen text, not loaded.
 - **Goal conditions** (`goal_condition.*`): combat style and stance lead with whose they are
   (`verb`: "enemy uses", "with"), the enemy's combat level, armour and ward are ranges after their
   word (`range_word`, and `range_word_many` "levels" for a closed level range), the active

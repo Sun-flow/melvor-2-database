@@ -7,7 +7,9 @@ optional `msgctxt`, a `msgid` (the text in the game's code, maybe with `msgid_pl
 (the English). Strings may span lines ("..." continuation) and use C escapes.
 
 parse(text) reads the whole catalog into entries; load(db, info) stores the entries whose source
-is a goal or a character condition (GAME_TEXT_FAMILIES) in the game_text table, origin game. The
+is a goal, a character condition or a statistic (GAME_TEXT_FAMILIES: the statistic's name, "Times
+Buried", and its goal template, "Bury {ItemName} {Current:F0} / {Max:F0} time(s)") in the game_text
+table, origin game. The
 build still succeeds where the file is missing: the table is then empty and meta says why.
 
 Templates use BBCode ([b], [color=#..], [img height=..]{EntityIcon}[/img]) and placeholders
@@ -25,10 +27,11 @@ CATALOG = "Locale/en_GB.po"
 ORIGIN_BASIS = ("the game's English text catalog Locale/en_GB.po, embedded in Melvor2.exe; source_path is the "
                 "entry's #: reference (the game's C# file that uses the text), msgid the text in the game's code, "
                 "msgstr its English")
-# The entries stored: those whose source is a goal or a condition, by folder (.../Goals/,
-# .../Conditions/) or by class name (ActiveCreateRecipeGoal, LevelCondition).
-GAME_TEXT_FAMILIES = ("/Goals/", "/Conditions/")
-FAMILY_CLASS_RE = re.compile(r"(Goal|Condition)$")
+# The entries stored: those whose source is a goal, a condition or a statistic, by folder
+# (.../Goals/, .../Conditions/, .../Statistics/) or by class name (ActiveCreateRecipeGoal,
+# LevelCondition, Components/Actions/ItemGainedStatistic).
+GAME_TEXT_FAMILIES = ("/Goals/", "/Conditions/", "/Statistics/")
+FAMILY_CLASS_RE = re.compile(r"(Goal|Condition|Statistics?)$")
 PLACEHOLDER_RE = re.compile(r"\{([A-Za-z0-9_]+)(?::([^}]*))?\}")
 _ESC = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "a": "\a", "b": "\b", "f": "\f", "v": "\v"}
 

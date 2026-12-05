@@ -115,6 +115,26 @@ def game_words(con):
         if heads:
             out[f"lead_word:{w}"] = heads
     return out
+def statistic_words(con):
+    """{statistic_verb key: the game's words for the statistic}: its class's goal template as goal_templates
+    maps it ("Gain {Current} / {Max} {ItemName} from {EntityName}", ItemGainedStatistic), or its name where
+    the class has no goal template."""
+    from . import goaltext
+    q = lambda sql, *a: [dict(r) for r in con.execute(sql, a)]
+    if not q("SELECT 1 FROM sqlite_master WHERE name='goal_templates'"):
+        return {}
+    out = {}
+    for r in q("SELECT type, class, basis FROM goal_templates WHERE kind='statistic' ORDER BY type"):
+        got = goaltext.statistic_template(q, r["type"])
+        if got and got["templates"]:
+            once = all(goaltext.once(t) and "{Current}" not in t for t in got["templates"])
+            out[f"statistic_verb:{r['type']}"] = ("the game's words: " + " / ".join(f"“{t}”" for t in got["templates"])
+                                                 + f" ({got['class']}" + (", a goal of one" if once else "") + ")")
+        else:
+            out[f"statistic_verb:{r['type']}"] = "the game's words: none for a goal (" + r["basis"] + ")"
+    return out
+
+
 # The words the owner accepted or changed on 4 December 2026: ticked in the file.
 ACCEPTED = [
     "statistic_verb:MelvorBase:FiremakingItemSpent",
@@ -380,6 +400,7 @@ def write(con, path=PATH):
     old = read(path)
     unsure, settled = [], []
     game = game_words(con)
+    stat_words = statistic_words(con)
     for key, word, what, ex, n in entries(con):
         kind, k = key.split(":", 1)
         now = (tags.EDITS.get(kind) or {}).get(k, word)   # the owner's word where they changed it
@@ -391,6 +412,8 @@ def write(con, path=PATH):
         bits = [what + (f" ({note})" if note else "")]
         if key in game:
             bits.append("the game's words: " + " / ".join(f"“{w}”" for w in game[key]))
+        if key in stat_words:
+            bits.append(stat_words[key])
         if ex:
             bits.append(ex)
         bits.append("tags: " + (f"{n:,}" if n is not None else "not counted per tag"))

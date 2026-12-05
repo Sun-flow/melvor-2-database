@@ -170,8 +170,12 @@ class GoalSentencesTest(unittest.TestCase):
                 rendered.setdefault(t, s["text"])
         # Mapped types whose templates the data cannot tell apart, or that have no place for a field.
         two_fit = {t for t, _, s, _ in self.out if "fit equally" in s.get("reason", "")}
+        # Statistics whose class has a name only, or a template for a goal of one ("once").
+        no_goal_text = {t for t, _, s, _ in self.out if "no goal template" in s.get("reason", "")
+                        or 'says "once"' in s.get("reason", "")}
         mapped = {t for t, *_ in self.out if goaltext.GOAL_TEMPLATES.get(t)}
-        self.assertEqual(mapped - set(rendered) - two_fit, set())
+        self.assertEqual(mapped - set(rendered) - two_fit - no_goal_text, set())
+        self.assertEqual(no_goal_text, {"AgilityCourseStatistic", "AstrologyEventStatistic"})
         self.assertGreater(len(rendered), 40)
 
     def test_a_kill_with_a_style_and_conditions_reads_as_the_game_s_sentence(self):
@@ -193,6 +197,49 @@ class GoalSentencesTest(unittest.TestCase):
                WHERE d.key IN ('game_text', 'game_text_reason') AND t.rel NOT LIKE 'goal_condition.%'""")}
         for t, at, s, _ in self.out:
             self.assertEqual(by_path[at]["key"], "game_text" if s["origin"] == "game" else "game_text_reason", at)
+
+    def by_path(self, path):
+        """The goal sentences of the thing at a site path."""
+        with open(os.path.join(ROOT, "data", "export", "index.json"), encoding="utf8") as f:
+            uid = next(t["uid"] for t in json.load(f) if t["path"] == path)
+        jp = server.q("SELECT json_path FROM objects WHERE uid=?", uid)[0]["json_path"]
+        return [s for t, at, s, _ in self.out if at.startswith(jp + ".")]
+
+    def test_statistic_goals_read_as_the_game_s_statistic_templates(self):
+        if not self.has_text:
+            self.skipTest("the build found no game text")
+        cases = {"mastery-guild-task/firemaking-task57": ("Gain 10,000 Soot from Firemaking", "ItemGainedStatistic"),
+                 "mastery-guild-task/slayer-task9": ("Complete 1 Slayer Tasks from Kuren", "TasksCompletedStatistic"),
+                 "mastery-guild-task/ranching-task142": ("Have Chicken spend a total of 100 hours alive in Ranching",
+                                                         "RanchingAnimalTimeSpentAliveStatistic"),
+                 "mastery-guild-task/astrology-task7": ("Unlock 4 Major Nodes in Astrology",
+                                                        "TotalMajorNodesUnlockedStatistic"),
+                 "mastery-guild-task/hunting-task22": ("Trap 1 Tame Elk in Hunting", "HuntingAnimalSpeciesTrappedStatistic")}
+        for path, (text, cls) in cases.items():
+            s = self.by_path(path)[0]
+            self.assertEqual((s["text"], s["template"]["class"]), (text, cls), path)
+            self.assertIn("statistic_basis", s)
+        # The item is a link; the skill is the entity the statistic's id begins with.
+        parts = self.by_path("mastery-guild-task/firemaking-task57")[0]["parts"]
+        self.assertTrue(any(p.get("uid") and p["t"] == "Soot" for p in parts))
+        self.assertTrue(any(p.get("entity") == "MelvorBase:Firemaking" for p in parts))
+
+    def test_a_statistic_with_only_a_name_keeps_the_explorer_s_sentence(self):
+        s = self.by_path("mastery-guild-task/astrology-task115")[0]
+        self.assertEqual(s["origin"], "explorer")
+        self.assertIn('"Times Observed"', s["reason"])
+        s = self.by_path("mastery-guild-task/agility-task53")[0]
+        self.assertIn('says "once"', s["reason"])
+
+    def test_every_statistic_is_mapped_to_a_class_or_says_why(self):
+        rows = server.q("SELECT * FROM goal_templates WHERE kind='statistic'")
+        self.assertEqual(len(rows), 31)
+        by = {r["type"]: r for r in rows}
+        self.assertEqual(by["MelvorBase:FiremakingItemSpent"]["class"], "ItemSpentStatistic")
+        self.assertEqual(json.loads(by["MelvorBase:FiremakingItemSpent"]["definition"])["path"], "Components/Actions")
+        self.assertEqual(by["MelvorBase:BankItemFound"]["class"], "ItemFoundStatistic")
+        self.assertIsNone(by["MelvorBase:AstrologyTimesEventObserved"]["class"])
+        self.assertIn("no goal template", by["MelvorBase:AstrologyTimesEventObserved"]["basis"])
 
     def test_the_mapping_is_stored_with_its_origin(self):
         rows = server.q("SELECT * FROM goal_templates")
