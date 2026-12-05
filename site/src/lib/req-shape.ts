@@ -2,7 +2,7 @@
 // (m2db/tags.py DISPLAY, m2db/goals.py; docs/tags.md "Drawing a requirement"). Pure: no markup and
 // no rule of its own for any kind. Req.astro draws one drawing; ReqList.astro arranges a list.
 import { readJson } from './data';
-import { num, pct } from './format';
+import { num, pct, secs } from './format';
 
 export interface Thing { uid: number | null; name: string }
 export interface Cap { value: number; origin: string; basis?: string | null }
@@ -20,7 +20,8 @@ interface Display {
   shape: 'level' | 'pill' | 'words';
   lead?: { icon?: string; word?: string; word_from?: string } | null;
   lead_picture?: 'entity' | 'target' | null;
-  chips?: (string | { named?: string; word?: string; of?: string; or_text?: string; or_from?: string })[];
+  chips?: (string | { named?: string; word?: string; of?: string; or_text?: string; or_from?: string; text?: string;
+    template?: string; count?: boolean })[];
   extras?: { flag: string; text: string }[];
   value?: { show: string; above?: number; template?: string; text?: string; unit_from?: string; word_from?: string;
     cap?: { fact?: string; rel?: string } } | null;
@@ -57,10 +58,11 @@ export const skillCap = (): Cap | null => factCap('skill_level_cap');
 const has = (r: any, field: string): boolean =>
   field.split('|').some((f) => r[f] != null && r[f] !== '' && r[f] !== false);
 
-/** A template's {field} filled from the requirement; {field:percent} as a percentage. */
+/** A template's {field} filled from the requirement; {field:percent} as a percentage, {field:secs}
+ * milliseconds as seconds. */
 const fill = (template: string, r: any): string =>
   template.replace(/\{(\w+)(?::(\w+))?\}/g, (_, k, as) =>
-    as === 'percent' && typeof r[k] === 'number' ? pct(r[k]) : typeof r[k] === 'number' ? num(r[k]) : String(r[k] ?? ''));
+    typeof r[k] !== 'number' ? String(r[k] ?? '') : as === 'percent' ? pct(r[k]) : as === 'secs' ? secs(r[k]) : num(r[k]));
 
 /** A range after its word: "level 1–9", or "armour 50+" where it has no top. */
 const range = (word: string, lo: number | null, hi: number | null): string =>
@@ -96,6 +98,7 @@ export function drawingOf(r: any): Drawing {
   }
   const chips: Chip[] = [];
   let onTarget: Chip | null = null;
+  let counted: Chip | null = null;
   for (const c of d.chips ?? []) {
     const isTarget = c === 'target' || (typeof c === 'object' && c.of === 'target');
     const thing = typeof c === 'string' ? r[c] : c.named ? r.named?.[c.named] : c.of ? r[c.of] : null;
@@ -103,16 +106,21 @@ export function drawingOf(r: any): Drawing {
     if (thing) chip = { thing, word: typeof c === 'object' ? c.word ?? null : null,
       figure: isTarget && d.value?.show === 'text' ? d.value.text : null };
     else if (typeof c === 'object' && (c.or_text || (c.or_from && r[c.or_from]))) chip = { plain: c.or_text ?? r[c.or_from!] };
+    else if (typeof c === 'object' && c.text) chip = { plain: c.text };
+    else if (typeof c === 'object' && c.template) chip = { plain: fill(c.template, r) };
     if (!chip) continue;
     if (isTarget) onTarget = chip;
+    if (typeof c === 'object' && c.count) counted = chip;
     chips.push(chip);
   }
   for (const x of d.extras ?? []) if ((r.flags ?? []).includes(x.flag)) chips.push({ plain: x.text });
   const v = d.value;
   const unit = v?.unit_from ? r[v.unit_from] : null;
+  const at = counted ?? onTarget ?? [...chips].reverse().find((c) => c.thing);
   if (v?.show === 'times' && r.value != null && (unit || r.value > (v.above ?? 1))) {
-    const at = onTarget ?? [...chips].reverse().find((c) => c.thing);
     if (at) at.figure = unit ? `${num(r.value)} ${unit}` : '× ' + num(r.value);
+  } else if (v?.show === 'amount' && r.value != null) {
+    if (at) at.figure = num(r.value);
   } else if (v?.show === 'label' && v.template) chips.push({ plain: fill(v.template, r) });
   else if (v?.show === 'percent' && r.value != null) chips.push({ plain: pct(r.value) });
   else if (v?.show === 'range' && v.word_from && r[v.word_from]) chips.push({ plain: range(r[v.word_from], r.value, r.value_max) });

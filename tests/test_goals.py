@@ -62,11 +62,15 @@ class GoalTagsTest(unittest.TestCase):
             self.assertEqual(d["mode"], goals.MODES[r["rel"].split(".")[0]], r["rel"])
             self.assertIn(d["shape"], ("level", "pill", "words"), r["rel"])
             if d["shape"] == "pill":
-                # A range condition has no lead: its word is the range's ("level 1–9").
-                self.assertTrue(d["lead"] or (d["value"] or {}).get("show") == "range", r["rel"])
+                # A range condition has no lead: its word is the range's ("level 1–9"); nor has a
+                # condition drawn as one plain chip ("on a Slayer task").
+                self.assertTrue(d["lead"] or (d["value"] or {}).get("show") == "range"
+                                or (d["mode"] == "condition" and d["chips"] and "text" in d["chips"][0]), r["rel"])
             for chip in d["chips"]:
-                self.assertTrue(chip in ("target", "constellation") or set(chip) in ({"named"}, {"named", "word"})
-                            or (chip.get("of") == "target" and set(chip) & {"or_text", "or_from"}), r["rel"])
+                plain = chip if isinstance(chip, str) else {k: v for k, v in chip.items() if k != "count"}
+                self.assertTrue(plain in ("target", "constellation") or set(plain) in ({"named"}, {"named", "word"})
+                                or set(plain) in ({"text"}, {"template"}) or set(plain) == {"of", "word"}
+                                or (plain.get("of") == "target" and set(plain) & {"or_text", "or_from"}), r["rel"])
 
     def test_quest_pages_carry_each_goal_beside_its_words(self):
         n = 0
@@ -98,6 +102,94 @@ class GoalTagsTest(unittest.TestCase):
         kill = goals.of_task(task)[0]
         self.assertEqual(kill["conditions"][0]["kind"], "combat_level")
         self.assertEqual(kill["conditions"][0]["text"], "Enemy combat level 1 to 9")
+
+
+def first_goal(rel):
+    """The first goal of a relation in the data, read back, with its raw Data."""
+    t = server.q1("SELECT uid, json_path FROM tags WHERE rel=? ORDER BY id", rel)
+    if not t:
+        raise unittest.SkipTest(f"no {rel} goal in this game build")
+    g = goals.of_thing(t["uid"])[t["json_path"]]
+    return g, goals.Reader(t["uid"]).raw_at(t["json_path"])["Data"]
+
+
+@unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")
+class GoalDrawingsTest(unittest.TestCase):
+    """The guild goals drawn as pills on 4 December 2026, checked on the first example of each in the data."""
+
+    @classmethod
+    def setUpClass(cls):
+        server.DB_PATH = DB.replace(os.sep, "/")
+        cls.display = {r["rel"]: json.loads(r["display"]) for r in server.q("SELECT rel, display FROM relations WHERE family='goal'")}
+
+    def test_only_the_goals_whose_fields_are_not_explained_are_words(self):
+        words = {rel for rel, d in self.display.items() if d["shape"] == "words"}
+        self.assertEqual({rel.split(".", 1)[1] for rel in words} - set(goals.WORDS_ONLY), set())
+
+    def test_every_drawn_goal_has_the_fields_its_drawing_needs(self):
+        for rel, d in self.display.items():
+            if d["shape"] != "pill" or rel.startswith("goal_condition."):
+                continue
+            for t in server.q("SELECT uid, json_path FROM tags WHERE rel=? ORDER BY id LIMIT 3", rel):
+                g = goals.of_thing(t["uid"])[t["json_path"]]
+                for need in d["needs"]:
+                    self.assertTrue(any(g.get(f) not in (None, "", False) for f in need.split("|")), (rel, need, t["uid"]))
+
+    def test_spending_prayer_points_at_base_cost(self):
+        g, raw = first_goal("goal.spend")
+        self.assertEqual(g["target"]["id"], raw["Currency"].split(":")[-1])
+        self.assertEqual(g["value"], raw["MaxProgress"])
+        self.assertEqual("use_base_cost" in (g.get("flags") or []), raw.get("UseBaseCost") is True)
+        self.assertEqual(self.display["goal.spend"]["value"], {"show": "amount"})
+
+    def test_an_effect_two_things_share_is_named_without_a_link(self):
+        g, raw = first_goal("goal.effect_damage")
+        ident = raw["CombatEffect"].split(":")[-1]
+        names = {r["name"] for r in server.q("SELECT name FROM objects WHERE id=?", ident)}
+        if g["target"]["uid"] is None:
+            self.assertEqual((g["target"]["name"], g["target_ref"]), (names.pop(), raw["CombatEffect"]))
+        else:
+            self.assertEqual(g["target"]["id"], ident)
+
+    def test_kill_within_a_time_and_hits_of_a_damage_carry_their_numbers(self):
+        g, raw = first_goal("goal.kill_in_time")
+        self.assertEqual((g["time_ms"], g["target"]["id"]), (raw["TimeMS"], raw["Enemy"].split(":")[-1]))
+        g, raw = first_goal("goal.big_hits")
+        self.assertEqual((g["min_damage"], g["value"]), (raw["MinDamage"], raw["MaxProgress"]))
+
+    def test_animals_of_one_kind_in_one_enclosure(self):
+        t = server.q1("""SELECT t.uid, t.json_path FROM tags t JOIN tag_details d ON d.tag_id=t.id AND d.key='same_enclosure'
+                         WHERE t.rel='goal_trigger.same_animal' ORDER BY t.id""")
+        if not t:
+            self.skipTest("no same-enclosure trigger in this game build")
+        g = goals.of_thing(t["uid"])[t["json_path"]]
+        self.assertIs(goals.Reader(t["uid"]).raw_at(t["json_path"])["Data"]["SameEnclosure"], True)
+        self.assertIn("same_enclosure", g["flags"])
+        self.assertEqual([x["flag"] for x in self.display["goal_trigger.same_animal"]["extras"]], ["same_enclosure"])
+
+    def test_trap_in_a_location_counts_the_animals(self):
+        g, raw = first_goal("goal.trap_in")
+        self.assertEqual(g["target"]["id"], raw["Location"].split(":")[-1])
+        chips = self.display["goal.trap_in"]["chips"]
+        self.assertEqual(chips[0], {"text": tags.DISPLAY_WORDS["animals"], "count": True})
+
+    def test_prayer_cost_and_slayer_task_conditions(self):
+        t = server.q1("SELECT uid, json_path FROM tags WHERE rel='goal_condition.prayer_cost' ORDER BY id")
+        c = goals.Reader(t["uid"]).condition(server.q1("SELECT * FROM tags WHERE uid=? AND json_path=?", t["uid"], t["json_path"]))
+        raw = goals.Reader(t["uid"]).raw_at(t["json_path"])["Data"]
+        self.assertEqual((c["range_word"], c["value"]), (tags.DISPLAY_WORDS["prayer_cost"], raw["MinBaseTotalCost"]))
+        self.assertEqual(self.display["goal_condition.slayer_task"]["chips"], [{"text": tags.DISPLAY_WORDS["on_slayer_task"]}])
+
+    def test_lead_words_are_the_explorer_s_vocab_and_new_ones_are_unsure(self):
+        from m2db import verbsdoc
+        vocab = {r["key"]: r for r in server.q("SELECT * FROM vocab WHERE kind='goal_lead'")}
+        for rel, d in self.display.items():
+            kind = rel.split(".", 1)[1]
+            if kind in goals.GOAL_DISPLAY and (d.get("lead") or {}).get("word"):
+                self.assertEqual((vocab[kind]["word"], vocab[kind]["origin"]), (d["lead"]["word"], "explorer"), rel)
+        for kind in ("damage_dealt", "evade", "big_hits", "auto_eat_healing", "hitpoints_stolen", "spend", "skip_step",
+                     "early_break", "instant_cut", "same_animal", "shortcuts", "rare_species"):
+            self.assertIn(f"lead_word:{goals.GOAL_DISPLAY[kind]['lead']['word']}", verbsdoc.UNSURE, kind)
 
 
 @unittest.skipUnless(os.path.isfile(DB), "run python -m m2db.build first")

@@ -82,7 +82,8 @@ GOAL_KINDS = {
     "CombatDamageDealtByEffect": _k("effect_damage", ["CombatEffect"], "damage from an effect"),
     "CombatApplyEffect": _k("apply_effect", ["Effect"], "effects applied"),
     "CombatDamageNegatedByWard": _k("ward_negated", [], "damage negated by ward"),
-    "SpendPrayerCurrency": _k("spend", ["Currency"], "prayer currency spent", "quantity"),
+    "SpendPrayerCurrency": _k("spend", ["Currency"], "prayer currency spent", "quantity",
+                              flags={"UseBaseCost": "use_base_cost"}),
     "CookRecipe": _k("cook", RECIPE, "recipes cooked"),
     "MiningMineRock": _k("mine", ["Recipe", "Category"], "rocks mined"),
     "MiningEarlyBreak": _k("early_break", ["Recipe"], "early rock breaks"),
@@ -128,6 +129,8 @@ GOAL_KINDS = {
     "RanchingSameAnimalCount": _k("same_animal", ["Animal"], "animals of one kind", flags={"SameEnclosure": "same_enclosure"},
                                   numbers={"Chance": "chance"}),
 }
+# Every flag a goal kind can set (tag_details key).
+FLAG_KEYS = tuple(sorted({key for k in GOAL_KINDS.values() for key in k["flags"].values()}))
 # Data.Conditions entry type -> kind, target field, words, value fields (value, value_max).
 CONDITION_KINDS = {
     "EnemyCombatLevelCondition": ("combat_level", None, "combat level", ("MinCombatLevel", "MaxCombatLevel")),
@@ -153,6 +156,7 @@ DETAIL_KEYS = {
     "without_fail": "set to 1 where a HuntingTrapAnimal goal's WithoutFail is true",
     "same_enclosure": "set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true",
     "use_output_quantity": "set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true",
+    "use_base_cost": "set to 1 where a SpendPrayerCurrency goal's UseBaseCost is true",
     "goal_tag": "a goal condition's goal: the id of the goal's tag",
     "unit": "the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner)",
 }
@@ -167,6 +171,13 @@ DETAIL_KEYS = {
 #   value {"show": "label", "template": "{value} major nodes"}: {value} is the goal's value.
 #   value {"show": "range", "word_from": "range_word"}: a condition's value to value_max after the
 #     word ("level 1–9"), or from value up where it has no value_max.
+#   value {"show": "amount"}: the value after the counted chip's name, with no "×" (an amount of a
+#     currency: [ spend : Prayer Points 3,000 ]).
+#   chips: {"text": w} a plain chip of the word w, always drawn.
+#   chips: {"template": t} a plain chip of the goal's fields: {value}, {min_damage}; {time_ms:secs}
+#     a time in milliseconds as seconds ("82.41 s").
+#   chips: "count": true on a chip puts the "× N" or the amount on that chip rather than the
+#     target's ([ trap : animals × 20  in Bushlands ]).
 #   conditions "inline": the goal's conditions are chips of its pill, each its own drawing's lead
 #     word then its chips ([ kill : monsters × 100  with Melee  level 1–9  enemy uses Ranged ]).
 _TIMES = {"show": "times", "above": 1}
@@ -188,6 +199,11 @@ def _pill(word, chips=("target",), value=_TIMES, lead_picture=None, needs=("targ
 def _any(key):
     """The target's chip, or where the goal names no thing, the plain chip of a display word."""
     return {"of": "target", "or_text": _word(key)}
+
+
+def _text(key, count=False):
+    """A plain chip of a display word, always drawn; with count, the chip the "× N" goes on."""
+    return {"text": _word(key), **({"count": True} if count else {})}
 
 
 GOAL_DISPLAY = {
@@ -216,7 +232,41 @@ GOAL_DISPLAY = {
     "major_nodes": _pill("unlock", value={"show": "label", "template": "{value} major nodes"}),
     "minor_nodes": _pill("unlock", value={"show": "label", "template": "{value} minor nodes"}),
     "pet_unlocked": _pill("unlock", value=None),
+    # Totals with no target: each type's own measure (the damage, the attacks, the hitpoints) is the
+    # plain chip, after the explorer's action word (4 December 2026, Proposed).
+    "damage_dealt": _pill("deal", chips=({"template": "{value} damage"},), value=None, needs=("value",)),
+    "evade": _pill("evade", chips=(_any("attacks"),), needs=()),
+    "big_hits": _pill("hit", chips=({"template": "{min_damage}+ damage", "count": True},), needs=("min_damage",)),
+    "auto_eat_healing": _pill("heal", chips=({"template": "{value} by auto eat"},), value=None, needs=("value",)),
+    "hitpoints_stolen": _pill("steal", chips=({"template": "{value} hitpoints"},), value=None, needs=("value",)),
+    # The effect its CombatEffect names; Bleed matches two things of one name, so its chip has no link.
+    "effect_damage": _pill("deal", chips=({"template": "{value} damage"}, {"of": "target", "word": _word("by")}),
+                           value=None, needs=("target", "value")),
+    "kill_in_time": _pill("kill", chips=("target", {"template": "within {time_ms:secs}"}), needs=("target", "time_ms")),
+    "spend": _pill("spend", value={"show": "amount"}, extras=[{"flag": "use_base_cost", "text": "at base cost"}],
+                   needs=("target", "value")),
+    "gain_item_value": _pill("gain", chips=(_any("items"), {"named": "Currency", "word": _word("worth"), "count": True}),
+                             value={"show": "amount"}, lead_picture="entity", needs=("value", "named")),
+    "complete_step": _pill("complete", chips=("target", _text("steps", count=True)), lead_picture="entity", needs=()),
+    "skip_step": _pill("skip", chips=("target", _text("steps", count=True)), lead_picture="entity", needs=()),
+    "trap_in": _pill("trap", chips=(_text("animals", count=True), {"of": "target", "word": _word("in")})),
+    "early_break": _pill("break early", chips=(_any("rocks"),), lead_picture="entity", needs=()),
+    "instant_cut": _pill("cut instantly", chips=(_any("trees"),), lead_picture="entity", needs=()),
+    "tree_damage": _pill("deal", chips=("target", {"template": "{value} damage"}), value=None, lead_picture="entity",
+                         needs=("value",)),
+    "same_animal": _pill("have", extras=[{"flag": "same_enclosure", "text": "in one enclosure"}]),
+    "shortcuts": _pill("create", chips=(_any("shortcuts"),), lead_picture="entity", needs=()),
+    "rare_species": _pill("find", chips=(_any("rare_species"),), lead_picture="entity", needs=()),
+    "collectables": _pill("find", chips=(_any("collectables"),), lead_picture="entity", needs=()),
 }
+# Goal kinds left as their words, and why: the data does not say what their fields mean.
+#   ward_negated (CombatDamageNegatedByWard): the only condition is the enemy's ward, and the data
+#     does not say whose damage the ward negates.
+#   animals_at_level (HuntingMaxLevelAnimals): Level and Count, and the data does not say whether an
+#     animal counts at that level only or at that level or above.
+WORDS_ONLY = ("ward_negated", "animals_at_level")
+# Goal condition kinds drawn as one plain chip: a Slayer task.
+CONDITION_TEXT = {"slayer_task": "on_slayer_task"}
 # Condition kinds whose subject (the condition's qualifier, its Component's own Component: Enemy,
 # Player) leads their pill, as the word for whose it is: "enemy uses" Ranged, "with" Melee (the
 # player's). A subject not named here has no word, and the condition is drawn as its words.
@@ -224,7 +274,8 @@ CONDITION_SUBJECT_KINDS = ("combat_style", "stance")
 CONDITION_WHOSE = {"Enemy": "enemy_uses", "Player": "with"}
 # Condition kinds drawn as a range after a word, by whose condition it is: the enemy's combat level
 # ("level 1–9"), armour and ward. Another subject has no word, and the condition is its words.
-CONDITION_RANGES = {("combat_level", "Enemy"): "level", ("armour", "Enemy"): "armour", ("ward", "Enemy"): "ward"}
+CONDITION_RANGES = {("combat_level", "Enemy"): "level", ("armour", "Enemy"): "armour", ("ward", "Enemy"): "ward",
+                    ("prayer_cost", "Prayer"): "prayer_cost"}
 _RANGE = {"shape": "pill", "chips": [], "value": {"show": "range", "word_from": "range_word"},
           "needs": ["range_word", "value"]}
 # Kinds a requirement has too are drawn as the requirement is (m2db.tags.DISPLAY).
@@ -237,6 +288,8 @@ def display_of(prefix, kind):
     from . import tags
     if prefix == "goal_condition" and kind in {k for k, _ in CONDITION_RANGES}:
         d = dict(_RANGE)
+    elif prefix == "goal_condition" and kind in CONDITION_TEXT:
+        d = {"shape": "pill", "chips": [{"text": _word(CONDITION_TEXT[kind])}], "needs": []}
     elif kind in SHARED_KINDS:
         d = dict(tags.DISPLAY[kind])
     else:
@@ -253,6 +306,20 @@ def display_of(prefix, kind):
     d.setdefault("needs", [])
     d.setdefault("alternatives", "separate")
     return d
+
+
+LEAD_BASIS = ("the explorer's action word that leads a goal's pill (docs/display-methods.md, Goals); key is the "
+              "goal relation's kind")
+
+
+def lead_words():
+    """[(kind, word)]: the word that leads each goal kind's pill, with the owner's edits (vocab kind goal_lead)."""
+    from . import tags
+    out = []
+    for kind, d in GOAL_DISPLAY.items():
+        if (d.get("lead") or {}).get("word"):
+            out.append((kind, tags.with_edited_words(d)["lead"]["word"]))
+    return sorted(out)
 
 
 def snake(name):
@@ -446,6 +513,14 @@ class Reader:
             node = node[int(part[1])] if part[1] else node.get(part[0])
         return node
 
+    def unlinked(self, ref):
+        """The thing an id names where it matches more than one thing, all of one name (Bleed: a
+        DamageOverTimeEffect and a BleedEffect): that name, with no uid to link to. None otherwise."""
+        if not isinstance(ref, str) or ":" not in ref:
+            return None
+        names = {r["name"] for r in self.srv.q("SELECT name FROM objects WHERE id=?", ref.split(":", 1)[1])}
+        return {"uid": None, "name": names.pop()} if len(names) == 1 and None not in names else None
+
     def condition(self, t):
         det = self.details.get(t["id"], {})
         target = self.srv.summary(t["target_uid"])
@@ -472,7 +547,7 @@ class Reader:
                "entity": t["target_entity"], "entity_name": self.srv.entity_name(t["target_entity"]),
                "level": _int(t["value"]) if unit == "level" else det.get("level"),
                "value": None if unit == "level" else _int(t["value"]),
-               "target": self.srv.summary(t["target_uid"]), "text": words["text"]}
+               "target": self.srv.summary(t["target_uid"]) or self.unlinked(det.get("target_ref")), "text": words["text"]}
         if det.get("statistic"):
             out["statistic"] = det["statistic"]
             out["verb"] = self.verbs.get(det["statistic"])
@@ -489,7 +564,7 @@ class Reader:
                  for k, v in det.items() if k.startswith("named.")}
         if named:
             out["named"] = named
-        flags = sorted(k for k in ("using_bait", "without_fail", "same_enclosure", "use_output_quantity") if det.get(k))
+        flags = sorted(k for k in FLAG_KEYS if det.get(k))
         if flags:
             out["flags"] = flags
         if conditions:

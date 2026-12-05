@@ -54,7 +54,7 @@ Indexes: `(rel, target_uid)`, `(rel, target_entity, value)`, `(rel, target_text)
 | Column | Meaning |
 | --- | --- |
 | `tag_id` | The tag (`tags.id`). |
-| `key` | `type`: the requirement's Type in the game's data (requirements.type), such as ItemStatistic. `statistic`: the statistic a statistic requirement counts: its Statistic field, the game's id. `techniques`: how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field. `target_ref`: the id the requirement names where that id matches no thing in the data. `quest_task`: a quest step requirement's Task field, as the data writes it (its count's base is not stated). `goal_id`: a QuestTaskGoalActive requirement's GoalId field, as the data writes it. `step`: the quest step the goal is in, counted from 1 as the quest's page counts them. `task`: the task within the quest step, counted from 1. `named.<Field>`: another thing the goal's data names in that field (PlayerCombatStyle, Potency, Location, Currency, SlotCategory): value is its uid, value_text the game's id where it matches no thing. `time_ms`: a CombatKillEnemyTime goal's TimeMS, in milliseconds. `min_damage`: a CombatSingleHitDamage goal's MinDamage. `level`: a HuntingMaxLevelAnimals goal's Level. `chance`: a trigger goal's Chance, where the data gives one. `using_bait`: set to 1 where a HuntingTrapAnimal goal's UsingBait is true. `without_fail`: set to 1 where a HuntingTrapAnimal goal's WithoutFail is true. `same_enclosure`: set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true. `use_output_quantity`: set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true. `goal_tag`: a goal condition's goal: the id of the goal's tag. `unit`: the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner). |
+| `key` | `type`: the requirement's Type in the game's data (requirements.type), such as ItemStatistic. `statistic`: the statistic a statistic requirement counts: its Statistic field, the game's id. `techniques`: how many techniques an AgilityNumTechniquesLevel requirement asks for: its NumTechniques field. `target_ref`: the id the requirement names where that id matches no thing in the data. `quest_task`: a quest step requirement's Task field, as the data writes it (its count's base is not stated). `goal_id`: a QuestTaskGoalActive requirement's GoalId field, as the data writes it. `step`: the quest step the goal is in, counted from 1 as the quest's page counts them. `task`: the task within the quest step, counted from 1. `named.<Field>`: another thing the goal's data names in that field (PlayerCombatStyle, Potency, Location, Currency, SlotCategory): value is its uid, value_text the game's id where it matches no thing. `time_ms`: a CombatKillEnemyTime goal's TimeMS, in milliseconds. `min_damage`: a CombatSingleHitDamage goal's MinDamage. `level`: a HuntingMaxLevelAnimals goal's Level. `chance`: a trigger goal's Chance, where the data gives one. `using_bait`: set to 1 where a HuntingTrapAnimal goal's UsingBait is true. `without_fail`: set to 1 where a HuntingTrapAnimal goal's WithoutFail is true. `same_enclosure`: set to 1 where a RanchingSameAnimalCount goal's SameEnclosure is true. `use_output_quantity`: set to 1 where an ArtisanCreateRecipe goal's UseOutputQuantity is true. `use_base_cost`: set to 1 where a SpendPrayerCurrency goal's UseBaseCost is true. `goal_tag`: a goal condition's goal: the id of the goal's tag. `unit`: the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner). |
 | `value`, `value_text` | The fact, as a number or as text. |
 
 `vocab` holds the explorer's words for the game's ids: `kind`, `key` (the game's id), `word`,
@@ -70,6 +70,48 @@ owner gave, with the date in its basis.
 
 | Kind | Key | Word | Origin |
 | --- | --- | --- | --- |
+| goal_lead | `apply_effect` | apply | explorer |
+| goal_lead | `auto_eat_healing` | heal | explorer |
+| goal_lead | `big_hits` | hit | explorer |
+| goal_lead | `brew` | brew | explorer |
+| goal_lead | `burn` | burn | explorer |
+| goal_lead | `clear` | clear | explorer |
+| goal_lead | `collectables` | find | explorer |
+| goal_lead | `complete_course` | complete | explorer |
+| goal_lead | `complete_step` | complete | explorer |
+| goal_lead | `cook` | cook | explorer |
+| goal_lead | `cut` | cut | explorer |
+| goal_lead | `damage_dealt` | deal | explorer |
+| goal_lead | `early_break` | break early | explorer |
+| goal_lead | `effect_damage` | deal | explorer |
+| goal_lead | `evade` | evade | explorer |
+| goal_lead | `fish` | fish | explorer |
+| goal_lead | `gain_item` | gain | explorer |
+| goal_lead | `gain_item_value` | gain | explorer |
+| goal_lead | `harvest` | harvest | explorer |
+| goal_lead | `hitpoints_stolen` | steal | explorer |
+| goal_lead | `instant_cut` | cut instantly | explorer |
+| goal_lead | `kill` | kill | explorer |
+| goal_lead | `kill_in_time` | kill | explorer |
+| goal_lead | `major_nodes` | unlock | explorer |
+| goal_lead | `make` | make | explorer |
+| goal_lead | `mine` | mine | explorer |
+| goal_lead | `minor_nodes` | unlock | explorer |
+| goal_lead | `observe` | observe | explorer |
+| goal_lead | `pet_animal` | pet | explorer |
+| goal_lead | `pet_unlocked` | unlock | explorer |
+| goal_lead | `pickpocket` | pickpocket | explorer |
+| goal_lead | `pickpocket_type` | pickpocket | explorer |
+| goal_lead | `plant` | plant | explorer |
+| goal_lead | `preserve` | preserve | explorer |
+| goal_lead | `rare_species` | find | explorer |
+| goal_lead | `same_animal` | have | explorer |
+| goal_lead | `shortcuts` | create | explorer |
+| goal_lead | `skip_step` | skip | explorer |
+| goal_lead | `spend` | spend | explorer |
+| goal_lead | `trap` | trap | explorer |
+| goal_lead | `trap_in` | trap | explorer |
+| goal_lead | `tree_damage` | deal | explorer |
 | statistic_noun | `MelvorBase:AstrologyTotalMajorNodesUnlocked` | major nodes | explorer |
 | statistic_noun | `MelvorBase:AstrologyTotalMinorNodesUnlocked` | minor nodes | explorer |
 | statistic_verb | `MelvorBase:AgilityCourseCompleted` | complete | explorer |
@@ -174,32 +216,32 @@ figure's origin, as the note under a level bar names the cap's source.
 | `feature_needs.action_active` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
 | `feature_needs.slayer_task` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "feature", "needs": [], "shape": "words", "value": null}` |
 | `goal.gain_item` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "gain"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.gain_item_value` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
+| `goal.gain_item_value` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "items"}, {"count": true, "named": "Currency", "word": "worth"}], "conditions": "inline", "lead": {"word": "gain"}, "lead_picture": "entity", "mode": "goal", "needs": ["value", "named"], "shape": "pill", "value": {"show": "amount"}}` |
 | `goal.complete_course` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "complete"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.make` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "make"}, "lead_picture": "entity", "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.complete_step` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.skip_step` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
+| `goal.complete_step` | `{"alternatives": "separate", "chips": ["target", {"count": true, "text": "steps"}], "conditions": "inline", "lead": {"word": "complete"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.skip_step` | `{"alternatives": "separate", "chips": ["target", {"count": true, "text": "steps"}], "conditions": "inline", "lead": {"word": "skip"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.preserve` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "items"}], "conditions": "inline", "lead": {"word": "preserve"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.observe` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "observe"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.kill` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "monsters"}, {"named": "PlayerCombatStyle", "word": "with"}, {"named": "PlayerStance", "word": "with"}], "conditions": "inline", "lead": {"word": "kill"}, "lead_picture": null, "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.kill_in_time` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
+| `goal.kill_in_time` | `{"alternatives": "separate", "chips": ["target", {"template": "within {time_ms:secs}"}], "conditions": "inline", "lead": {"word": "kill"}, "lead_picture": null, "mode": "goal", "needs": ["target", "time_ms"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.clear` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "clear"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.damage_dealt` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.big_hits` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.evade` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.auto_eat_healing` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.hitpoints_stolen` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.effect_damage` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
+| `goal.damage_dealt` | `{"alternatives": "separate", "chips": [{"template": "{value} damage"}], "conditions": "inline", "lead": {"word": "deal"}, "lead_picture": null, "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
+| `goal.big_hits` | `{"alternatives": "separate", "chips": [{"count": true, "template": "{min_damage}+ damage"}], "conditions": "inline", "lead": {"word": "hit"}, "lead_picture": null, "mode": "goal", "needs": ["min_damage"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.evade` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "attacks"}], "conditions": "inline", "lead": {"word": "evade"}, "lead_picture": null, "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal.auto_eat_healing` | `{"alternatives": "separate", "chips": [{"template": "{value} by auto eat"}], "conditions": "inline", "lead": {"word": "heal"}, "lead_picture": null, "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
+| `goal.hitpoints_stolen` | `{"alternatives": "separate", "chips": [{"template": "{value} hitpoints"}], "conditions": "inline", "lead": {"word": "steal"}, "lead_picture": null, "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
+| `goal.effect_damage` | `{"alternatives": "separate", "chips": [{"template": "{value} damage"}, {"of": "target", "word": "by"}], "conditions": "inline", "lead": {"word": "deal"}, "lead_picture": null, "mode": "goal", "needs": ["target", "value"], "shape": "pill", "value": null}` |
 | `goal.apply_effect` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "apply"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.ward_negated` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.spend` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
+| `goal.spend` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "extras": [{"flag": "use_base_cost", "text": "at base cost"}], "lead": {"word": "spend"}, "lead_picture": null, "mode": "goal", "needs": ["target", "value"], "shape": "pill", "value": {"show": "amount"}}` |
 | `goal.cook` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "cook"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.mine` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "mine"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.early_break` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
+| `goal.early_break` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "rocks"}], "conditions": "inline", "lead": {"word": "break early"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.fish` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "fish"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.cut` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "cut"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.tree_damage` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
-| `goal.instant_cut` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
+| `goal.tree_damage` | `{"alternatives": "separate", "chips": ["target", {"template": "{value} damage"}], "conditions": "inline", "lead": {"word": "deal"}, "lead_picture": "entity", "mode": "goal", "needs": ["value"], "shape": "pill", "value": null}` |
+| `goal.instant_cut` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "trees"}], "conditions": "inline", "lead": {"word": "cut instantly"}, "lead_picture": "entity", "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.burn` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "burn"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.harvest` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "harvest"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.plant` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "plant"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
@@ -207,7 +249,7 @@ figure's origin, as the note under a level bar names the cap's source.
 | `goal.pickpocket_type` | `{"alternatives": "separate", "chips": ["target", {"named": "Location"}], "conditions": "inline", "lead": {"word": "pickpocket"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.brew` | `{"alternatives": "separate", "chips": ["target", {"named": "Potency"}], "conditions": "inline", "lead": {"word": "brew"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.trap` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "extras": [{"flag": "using_bait", "text": "with bait"}, {"flag": "without_fail", "text": "without failing"}], "lead": {"word": "trap"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal.trap_in` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "goal", "needs": [], "shape": "words", "value": null}` |
+| `goal.trap_in` | `{"alternatives": "separate", "chips": [{"count": true, "text": "animals"}, {"of": "target", "word": "in"}], "conditions": "inline", "lead": {"word": "trap"}, "lead_picture": null, "mode": "goal", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal.pet_animal` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "animals"}], "conditions": "inline", "lead": {"word": "pet"}, "lead_picture": null, "mode": "goal", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_while.level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": "entity", "mode": "while", "needs": ["entity", "level"], "shape": "level", "value": {"cap": {"fact": "skill_level_cap"}, "show": "bar"}}` |
 | `goal_while.statistic` | `{"alternatives": "separate", "chips": [{"of": "target", "or_from": "noun"}], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "while", "needs": ["target\|noun", "verb", "value"], "shape": "pill", "value": {"above": 1, "show": "times", "unit_from": "unit"}}` |
@@ -217,20 +259,20 @@ figure's origin, as the note under a level bar names the cap's source.
 | `goal_while.major_nodes` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "{value} major nodes"}}` |
 | `goal_while.minor_nodes` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": {"show": "label", "template": "{value} minor nodes"}}` |
 | `goal_while.pet_unlocked` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "lead": {"word": "unlock"}, "lead_picture": null, "mode": "while", "needs": ["target"], "shape": "pill", "value": null}` |
-| `goal_while.shortcuts` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "while", "needs": [], "shape": "words", "value": null}` |
+| `goal_while.shortcuts` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "shortcuts"}], "conditions": "inline", "lead": {"word": "create"}, "lead_picture": "entity", "mode": "while", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_while.animals_at_level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "while", "needs": [], "shape": "words", "value": null}` |
-| `goal_while.rare_species` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "while", "needs": [], "shape": "words", "value": null}` |
-| `goal_while.collectables` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "while", "needs": [], "shape": "words", "value": null}` |
+| `goal_while.rare_species` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "rare species"}], "conditions": "inline", "lead": {"word": "find"}, "lead_picture": "entity", "mode": "while", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
+| `goal_while.collectables` | `{"alternatives": "separate", "chips": [{"of": "target", "or_text": "collectables"}], "conditions": "inline", "lead": {"word": "find"}, "lead_picture": "entity", "mode": "while", "needs": [], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_trigger.equipped` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "equip"}, "lead_picture": null, "mode": "trigger", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_trigger.toolbelt` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word": "equip"}, "lead_picture": "entity", "mode": "trigger", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
-| `goal_trigger.same_animal` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "trigger", "needs": [], "shape": "words", "value": null}` |
+| `goal_trigger.same_animal` | `{"alternatives": "separate", "chips": ["target"], "conditions": "inline", "extras": [{"flag": "same_enclosure", "text": "in one enclosure"}], "lead": {"word": "have"}, "lead_picture": null, "mode": "trigger", "needs": ["target"], "shape": "pill", "value": {"above": 1, "show": "times"}}` |
 | `goal_condition.combat_level` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": ["range_word", "value"], "shape": "pill", "value": {"show": "range", "word_from": "range_word"}}` |
 | `goal_condition.combat_style` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "condition", "needs": ["target", "verb"], "shape": "pill", "value": null}` |
 | `goal_condition.stance` | `{"alternatives": "separate", "chips": ["target"], "lead": {"word_from": "verb"}, "lead_picture": null, "mode": "condition", "needs": ["target", "verb"], "shape": "pill", "value": null}` |
 | `goal_condition.armour` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": ["range_word", "value"], "shape": "pill", "value": {"show": "range", "word_from": "range_word"}}` |
 | `goal_condition.ward` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": ["range_word", "value"], "shape": "pill", "value": {"show": "range", "word_from": "range_word"}}` |
-| `goal_condition.slayer_task` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
-| `goal_condition.prayer_cost` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "words", "value": null}` |
+| `goal_condition.slayer_task` | `{"alternatives": "separate", "chips": [{"text": "on a Slayer task"}], "lead": null, "lead_picture": null, "mode": "condition", "needs": [], "shape": "pill", "value": null}` |
+| `goal_condition.prayer_cost` | `{"alternatives": "separate", "chips": [], "lead": null, "lead_picture": null, "mode": "condition", "needs": ["range_word", "value"], "shape": "pill", "value": {"show": "range", "word_from": "range_word"}}` |
 | `points_required` | `{"chips": [], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "guild", "needs": ["value"], "shape": "pill", "value": {"show": "percent"}}` |
 | `rank_points` | `{"chips": [], "lead": {"icon": "guild"}, "lead_picture": "entity", "mode": "guild", "needs": ["value", "total"], "shape": "pill", "value": {"show": "label", "template": "{share:percent} · {value} of {total} points"}}` |
 | `base_points` | `{"chips": [], "lead": {"icon": "guild"}, "mode": "guild", "needs": ["value"], "shape": "pill", "value": {"show": "label", "template": "{value} base points"}}` |
@@ -582,7 +624,7 @@ query page and for build-time queries: one array per column, `rel`, `target_enti
 `tag_details` alongside. A column no row fills is left out, and a column most rows leave null is
 sparse: `{"gaps": [...], "v": [...]}`, the rows it fills as distances from the row before, and
 their values (`query.column` reads either). Things (uid to name, type, path, entity, in_game, picture) are
-`index.json`. In this build it is 3.3 MB, 360 kB gzipped, for 99,642 tags and 13,982 details.
+`index.json`. In this build it is 3.3 MB, 360 kB gzipped, for 99,642 tags and 14,033 details.
 
 ```json
 {

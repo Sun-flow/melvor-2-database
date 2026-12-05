@@ -40,7 +40,34 @@ UNSURE = {
     "display_word:with": "also before the goal's own PlayerCombatStyle and PlayerStance chips",
     "lead_word:use": "a combat style or stance in use, where the data does not say whose",
     "lead_word:techniques": "",
-    "lead_word:gain": "items gained by any means in a skill",
+    "lead_word:gain": "items gained by any means in a skill; also the value of the items gained, in a currency",
+    # Goals drawn as pills on 4 December 2026: the words are the explorer's, over each goal type's name.
+    "lead_word:deal": "damage dealt in combat, by an effect, and to trees in Woodcutting",
+    "lead_word:evade": "",
+    "lead_word:hit": "hits of at least a damage",
+    "lead_word:heal": "healing by auto eat",
+    "lead_word:steal": "hitpoints stolen in combat",
+    "lead_word:spend": "Prayer Points spent",
+    "lead_word:skip": "recipe steps skipped",
+    "lead_word:break early": "rocks that break early in Mining",
+    "lead_word:cut instantly": "instant cuts in Woodcutting; the data does not say whether a cut fells the tree",
+    "lead_word:have": "a Ranching trigger: animals of one kind",
+    "lead_word:create": "Agility shortcuts created",
+    "lead_word:find": "rare species and collectables found in Hunting",
+    "display_word:attacks": "",
+    "display_word:rocks": "",
+    "display_word:trees": "",
+    "display_word:steps": "",
+    "display_word:shortcuts": "",
+    "display_word:rare_species": "",
+    "display_word:collectables": "",
+    "display_word:by": "",
+    "display_word:in": "",
+    "display_word:worth": "",
+    "chip_word:at base cost": "from the goal's UseBaseCost field",
+    "chip_word:in one enclosure": "from the goal's SameEnclosure field",
+    "display_word:on_slayer_task": "",
+    "display_word:prayer_cost": "from the condition's MinBaseTotalCost field",
 }
 
 
@@ -72,9 +99,53 @@ def entries(con):
     counts = {r["rel"]: r["n"] for r in q("SELECT rel, count(*) AS n FROM tags GROUP BY rel")}
     out = []
 
+    def drawn(tag, d):
+        """The chips of a goal drawn with plain chips, templates or an amount, as the site draws them."""
+        det = {r["key"]: (r["value_text"] if r["value"] is None else r["value"])
+               for r in q("SELECT key, value, value_text FROM tag_details WHERE tag_id=?", tag["id"])}
+        fields = dict(det, value=tag["value"])
+        chips, at, on_target = [], None, None
+        for c in d.get("chips") or []:
+            c = {"of": "target"} if c == "target" else c
+            if not isinstance(c, dict):
+                continue
+            text = None
+            if c.get("of") == "target":
+                text = names.get(tag["target_uid"]) or c.get("or_text")
+            elif c.get("named"):
+                hit = det.get(f"named.{c['named']}")
+                text = names.get(int(hit)) if isinstance(hit, float) else hit
+            elif c.get("text"):
+                text = c["text"]
+            elif c.get("template"):
+                text = re.sub(r"\{(\w+)(?::(\w+))?\}", lambda m: (
+                    f"{fields[m[1]] / 1000:g} s" if m[2] == "secs" else _num(fields[m[1]])) if fields.get(m[1]) is not None
+                    else "", c["template"])
+            if not text:
+                continue
+            text = f"{c['word']} {text}" if c.get("word") else text
+            chips.append(text)
+            if c.get("of") == "target":
+                on_target = len(chips) - 1
+            if c.get("count"):
+                at = len(chips) - 1
+        at = at if at is not None else on_target
+        show = (d.get("value") or {}).get("show")
+        if at is not None and tag["value"] is not None:
+            if show == "times" and tag["value"] > 1:
+                chips[at] += f" × {_num(tag['value'])}"
+            elif show == "amount":
+                chips[at] += f" {_num(tag['value'])}"
+        return "  ".join(chips)
+
     def example(tag, lead, value_text=None, instead=None):
         if not tag:
             return ""
+        d = rels.get(tag["rel"]) or {}
+        if "id" in tag and value_text is None and ((d.get("value") or {}).get("show") == "amount" or any(
+                isinstance(c, dict) and ({"text", "template", "named"} & set(c)) for c in d.get("chips") or [])):
+            page = paths.get(tag["uid"])
+            return f"`[ {lead} : {drawn(tag, d) or '…'} ]`" + (f" on `{page}`" if page else "")
         target = names.get(tag["target_uid"]) if tag.get("target_uid") is not None else instead
         if target is None:
             d = rels.get(tag["rel"]) or {}
@@ -115,14 +186,14 @@ def entries(con):
         now = tags.with_edited_words({"lead": {"word": w}})["lead"]["word"]
         using = [rel for rel, d in rels.items() if (d.get("lead") or {}).get("word") == now]
         n = sum(counts.get(rel, 0) for rel in using)
-        tag = q(f"SELECT uid, rel, target_uid, value FROM tags WHERE rel IN ({','.join('?' * len(using))}) "
+        tag = q(f"SELECT id, uid, rel, target_uid, value FROM tags WHERE rel IN ({','.join('?' * len(using))}) "
                 "ORDER BY target_uid IS NULL, id LIMIT 1", *using)[0] if using else None
         out.append((f"lead_word:{w}", w, "leads the pill of " + ", ".join(sorted(set(using)) or where), example(tag, now), n))
 
     # Plain chip words of goal flags.
     for d in goals.GOAL_DISPLAY.values():
         for x in d.get("extras") or []:
-            rows = q("SELECT t.uid, t.rel, t.target_uid, t.value FROM tags t JOIN tag_details dd ON dd.tag_id=t.id "
+            rows = q("SELECT t.id, t.uid, t.rel, t.target_uid, t.value FROM tags t JOIN tag_details dd ON dd.tag_id=t.id "
                      "WHERE dd.key=? ORDER BY t.id", x["flag"])
             out.append((f"chip_word:{x['text']}", x["text"], f"a chip where the goal's `{x['flag']}` flag is set",
                         example(rows[0], d["lead"]["word"]) if rows else "", len(rows)))
@@ -148,6 +219,24 @@ def entries(con):
         "armour": ("before the enemy's armour range", "SELECT count(*) AS n FROM tags WHERE rel='goal_condition.armour'"),
         "ward": ("before the enemy's ward range", "SELECT count(*) AS n FROM tags WHERE rel='goal_condition.ward'"),
         "points": ("after a guild rank's points", "SELECT count(*) AS n FROM tags WHERE rel='rank_points'"),
+        "attacks": ("the chip of attacks evaded", "SELECT count(*) AS n FROM tags WHERE rel='goal.evade' AND target_uid IS NULL"),
+        "rocks": ("the chip of early breaks of any rock", "SELECT count(*) AS n FROM tags WHERE rel='goal.early_break' "
+                  "AND target_uid IS NULL"),
+        "trees": ("the chip of instant cuts of any tree", "SELECT count(*) AS n FROM tags WHERE rel='goal.instant_cut' "
+                  "AND target_uid IS NULL"),
+        "steps": ("the chip of recipe steps completed or skipped", "SELECT count(*) AS n FROM tags WHERE rel IN "
+                  "('goal.complete_step', 'goal.skip_step')"),
+        "shortcuts": ("the chip of Agility shortcuts created", "SELECT count(*) AS n FROM tags WHERE rel='goal_while.shortcuts'"),
+        "rare_species": ("the chip of rare species found", "SELECT count(*) AS n FROM tags WHERE rel='goal_while.rare_species'"),
+        "collectables": ("the chip of collectables found", "SELECT count(*) AS n FROM tags WHERE rel='goal_while.collectables'"),
+        "by": ("before the effect that deals damage", "SELECT count(*) AS n FROM tags WHERE rel='goal.effect_damage'"),
+        "in": ("before the location animals are trapped in", "SELECT count(*) AS n FROM tags WHERE rel='goal.trap_in'"),
+        "worth": ("before the currency of the value of items gained", "SELECT count(*) AS n FROM tags WHERE "
+                  "rel='goal.gain_item_value'"),
+        "on_slayer_task": ("the chip of a goal counted on a Slayer task", "SELECT count(*) AS n FROM tags WHERE "
+                           "rel='goal_condition.slayer_task'"),
+        "prayer_cost": ("before the active prayers' base cost", "SELECT count(*) AS n FROM tags WHERE "
+                        "rel='goal_condition.prayer_cost'"),
     }
     for key, word in tags.DISPLAY_WORDS.items():
         what, sql = word_use.get(key, ({"through": "before the parent a condition comes through",

@@ -25,7 +25,8 @@ m2db.build runs build() at its end, so every database has these tables:
                A requirement's game type, the statistic it counts, the number of techniques it
                asks for, and the id it names where that id matches no thing (DETAIL_KEYS).
     vocab      the explorer's words for the game's ids: (kind, key, word, origin, basis). Kind
-               "statistic_verb" is the verb that leads a statistic requirement's pill.
+               "statistic_verb" is the verb that leads a statistic requirement's pill, "goal_lead"
+               the word that leads a goal's pill (keyed by the goal relation's kind).
     facts      figures the game's data does not hold: (key, subject, value, value_text, origin,
                basis), such as the skill level cap the owner gave.
 
@@ -84,7 +85,7 @@ def with_edited_words(display):
         d["lead"]["word"] = leads[d["lead"]["word"]]
     for c in d.get("chips") or []:
         if isinstance(c, dict):
-            for k in ("word", "or_text"):
+            for k in ("word", "or_text", "text"):
                 if c.get(k) in chips:
                     c[k] = chips[c[k]]
     for x in d.get("extras") or []:
@@ -254,11 +255,18 @@ LEAD_ICONS = edited("icon_word", {
 # the plain chips of a goal that names no thing ("monsters", "items", "animals"), whose condition
 # it is ("with" the player's, "enemy uses" the enemy's), the ranges of goal conditions ("armour",
 # "ward"), "points" after a guild rank's points, the labels of a quest's goal lines ("do",
-# "while") and the note under a table of level bars ("cap_note", {cap} and {origin} filled in).
+# "while"), the note under a table of level bars ("cap_note", {cap} and {origin} filled in), and the
+# plain chips and chip words of the goals that name no thing or more than one ("attacks", "steps",
+# "by" an effect, "in" a location, "worth" a currency, "on a Slayer task", "base prayer cost"
+# before the active prayers' cost).
 DISPLAY_WORDS = edited("display_word", {"or": "or", "through": "through", "level": "level", "of": "of", "none": "No requirement",
                  "none_mark": "—", "monsters": "monsters", "items": "items", "animals": "animals", "with": "with",
                  "enemy_uses": "enemy uses", "armour": "armour", "ward": "ward", "points": "points", "do": "Do",
-                 "while": "While", "cap_note": "Each level's bar runs from 0 to the level cap, {cap}: {origin}."})
+                 "while": "While", "cap_note": "Each level's bar runs from 0 to the level cap, {cap}: {origin}.",
+                 "attacks": "attacks", "rocks": "rocks", "trees": "trees", "steps": "steps", "shortcuts": "shortcuts",
+                 "rare_species": "rare species", "collectables": "collectables", "by": "by", "in": "in", "worth": "worth",
+                 "on_slayer_task": "on a Slayer task",
+                 "prayer_cost": "base prayer cost"})
 # What a page says about a figure's origin where it shows one (the cap note under a level bar).
 ORIGIN_WORDS = {
     "game": "from the game's data",
@@ -752,7 +760,8 @@ def build(con):
     con.executemany("INSERT INTO tag_details VALUES (?,?,?,?)", w.details)
     con.executemany("INSERT INTO vocab VALUES (?,?,?,?,?)",
                     [("statistic_verb", k, v, "explorer", VERB_BASIS) for k, v in sorted(STATISTIC_VERBS.items())]
-                    + [("statistic_noun", k, v, "explorer", NOUN_BASIS) for k, v in sorted(STATISTIC_NOUNS.items())])
+                    + [("statistic_noun", k, v, "explorer", NOUN_BASIS) for k, v in sorted(STATISTIC_NOUNS.items())]
+                    + [("goal_lead", k, v, "explorer", goals.LEAD_BASIS) for k, v in goals.lead_words()])
     con.executemany("INSERT INTO facts VALUES (?,?,?,?,?,?)", FACTS)
     con.executescript(INDEXES)
     con.row_factory = old_factory
