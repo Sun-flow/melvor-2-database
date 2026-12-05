@@ -159,6 +159,11 @@ DETAIL_KEYS = {
     "use_base_cost": "set to 1 where a SpendPrayerCurrency goal's UseBaseCost is true",
     "goal_tag": "a goal condition's goal: the id of the goal's tag",
     "unit": "the unit of a statistic goal's value where the owner gave one (facts statistic_unit, origin owner)",
+    "game_text": "the game_text row (the game's own template) the explorer chose for the goal's or condition's "
+                 "sentence (m2db.goaltext: matched by class name and by which fields the goal has; the game's own "
+                 "choice is in its code)",
+    "game_text_reason": "why the goal or condition keeps the explorer's sentence: no template class, none fits, or "
+                        "more than one fits",
 }
 
 # --- Drawing a goal -------------------------------------------------------------------------------
@@ -280,12 +285,19 @@ GOAL_DISPLAY = {
     "rare_species": _pill("find", chips=(_any("rare_species"),), lead_picture="entity", needs=()),
     "collectables": _pill("find", chips=(_any("collectables"),), lead_picture="entity", needs=()),
 }
+# Damage negated by ward: the data's only condition is the enemy's ward; whose ward negates the
+# damage is from the game's own goal text (game_text, ActiveDamageNegatedByWardGoal: "Have N damage be
+# negated by an Enemy's Ward"). The explorer's action word ([ have negated : 40,000 damage  by an
+# enemy's ward  ward 1–10 ]), 4 December 2026, Unsure.
+GOAL_DISPLAY["ward_negated"] = _pill("have negated", chips=({"template": "{value} damage"}, _text("by_enemy_ward")),
+                                     value=None, needs=("value",))
+WARD_BASIS = ("the game's own goal text, Melvor2.exe's catalog Locale/en_GB.po, ActiveDamageNegatedByWardGoal "
+              "(Entities/Combat/Goals/ActiveDamageNegatedByWardGoal.cs): \"Have {Current:N0} / {Max:N0} damage be "
+              "negated by an Enemy's Ward\"")
 # Goal kinds left as their words, and why: the data does not say what their fields mean.
-#   ward_negated (CombatDamageNegatedByWard): the only condition is the enemy's ward, and the data
-#     does not say whose damage the ward negates.
 #   animals_at_level (HuntingMaxLevelAnimals): Level and Count, and the data does not say whether an
 #     animal counts at that level only or at that level or above.
-WORDS_ONLY = ("ward_negated", "animals_at_level")
+WORDS_ONLY = ("animals_at_level",)
 # Goal condition kinds drawn as one plain chip: a Slayer task.
 CONDITION_TEXT = {"slayer_task": "on_slayer_task"}
 # Condition kinds whose subject (the condition's qualifier, its Component's own Component: Enemy,
@@ -331,6 +343,10 @@ def display_of(prefix, kind):
 
 LEAD_BASIS = ("the explorer's action word that leads a goal's pill (docs/display-methods.md, Goals); key is the "
               "goal relation's kind")
+
+
+# A lead word whose reading rests on more than the goal's data: kind -> basis.
+LEAD_BASES = {"ward_negated": LEAD_BASIS + "; whose ward: " + WARD_BASIS}
 
 
 def lead_words():
@@ -413,9 +429,16 @@ def goal_lists(raw, path, type_):
 
 def tag_goals(q, w, entities):
     """Write every goal of every quest and Mastery Guild task, and its conditions, as tags (Writer w)."""
-    from . import tags
+    from . import goaltext, tags
     edges = {r["json_path"]: r["dst_uid"] for r in q("SELECT json_path, dst_uid FROM edges ORDER BY id")}
     units = tags.statistic_units()
+    texts, resolver = goaltext.templates(q), goaltext.Resolver(q, edges=edges)
+
+    def game_text(defn, data, at, whose=None):
+        """The game_text detail of a goal or condition: the template chosen, or why there is none."""
+        got = goaltext.sentence(defn, texts, data, at, resolver, whose)
+        return ({"game_text": got["template"]["id"]} if got["origin"] == "game"
+                else {"game_text_reason": got["reason"]})
     rows, conditions = [], []
     for o in q("SELECT uid, type, json, json_path FROM objects WHERE type IN ('Quest', 'MasteryGuildTask') ORDER BY uid"):
         raw = json.loads(o["json"])
@@ -447,6 +470,7 @@ def tag_goals(q, w, entities):
                 for f, key in k["flags"].items():
                     if data.get(f) is True:
                         details[key] = 1
+                details.update(game_text(goaltext.GOAL_TEMPLATES.get(details["type"]), data, at))
                 row = dict(uid=o["uid"], rel=f"{prefix}.{k['kind']}", src_table="objects", src_id=o["uid"], json_path=at,
                            target_uid=target_uid, target_entity=ent, value=value if _number(value) else None,
                            qualifier=field, list_no=list_no,
@@ -471,7 +495,9 @@ def tag_goals(q, w, entities):
               is_or=int(data["IsOr"]) if isinstance(data.get("IsOr"), bool) else None,
               details={"type": t, "goal_tag": goal_ids[n],
                        "target_ref": data.get(field) if field and target_uid is None and isinstance(data.get(field), str)
-                       else None})
+                       else None,
+                       **game_text(goaltext.CONDITION_TEMPLATES.get(t), data, at,
+                                   comp.get("Component") if isinstance(comp.get("Component"), str) else None)})
 
 
 # --- Reading goals back ---------------------------------------------------------------------------
@@ -527,6 +553,17 @@ class Reader:
         row = server.q1("SELECT json FROM objects WHERE uid=?", uid)
         self.raw = json.loads(row["json"]) if row else {}
         self.path = (server.q1("SELECT json_path FROM objects WHERE uid=?", uid) or {}).get("json_path") or ""
+        from . import goaltext, tags
+        self.gt = goaltext
+        self.texts = goaltext.templates(q)
+        self.resolver = goaltext.Resolver(q, src_uid=uid)
+        self.chip_words = {f"chip_word:{k}": v for k, v in (tags.EDITS.get("chip_word") or {}).items()}
+
+    def sentence(self, defn, json_path, whose=None):
+        """The game's sentence for the goal or condition at json_path, or why it keeps the explorer's."""
+        raw = self.raw_at(json_path)
+        data = raw.get("Data") if isinstance(raw, dict) and isinstance(raw.get("Data"), dict) else {}
+        return self.gt.sentence(defn, self.texts, data, json_path, self.resolver, whose, self.chip_words)
 
     def raw_at(self, json_path):
         node = self.raw
@@ -557,6 +594,7 @@ class Reader:
             out["range_word"] = _word(CONDITION_RANGES[(out["kind"], t["qualifier"])])
             if out["kind"] == "combat_level":
                 out["range_word_many"] = _word("levels")   # "levels 1–9", but "level 100+"
+        out["sentence"] = self.sentence(self.gt.CONDITION_TEMPLATES.get(det.get("type")), t["json_path"], t["qualifier"])
         return out
 
     def goal(self, t, conditions):
@@ -592,6 +630,11 @@ class Reader:
             out["flags"] = flags
         if conditions:
             out["conditions"] = conditions
+        out["sentence"] = self.sentence(self.gt.GOAL_TEMPLATES.get(det.get("type")), t["json_path"])
+        both = self.gt.joined(out["sentence"], [c["sentence"] for c in conditions], self.texts)
+        if both:
+            out["sentence"] = dict(out["sentence"], parts=both["parts"], text=both["text"],
+                                   joined={k: both[k] for k in ("template", "join_basis")})
         return out
 
     def all(self):

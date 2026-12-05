@@ -271,7 +271,7 @@ DISPLAY_WORDS = edited("display_word", {"or": "or", "through": "through", "level
                  "attacks": "attacks", "rocks": "rocks", "trees": "trees", "steps": "steps", "shortcuts": "shortcuts",
                  "rare_species": "rare species", "collectables": "collectables", "by": "by", "in": "in", "worth": "worth",
                  "on_slayer_task": "on a Slayer task",
-                 "prayer_cost": "base prayer cost", "levels": "levels"})
+                 "prayer_cost": "base prayer cost", "levels": "levels", "by_enemy_ward": "by an enemy's ward"})
 # What a page says about a figure's origin where it shows one (the cap note under a level bar).
 ORIGIN_WORDS = {
     "game": "from the game's data",
@@ -813,7 +813,8 @@ def build(con):
             w.add(o["uid"], "level_cap", "objects", o["uid"], f"{o['json_path']}.LevelCap", value=cap)
 
     # Added after every tag above, so those keep their ids.
-    from . import figures, goals, guild
+    from . import figures, goals, goaltext, guild
+    goaltext.write_map(con)
     goals.tag_goals(q, w, entities)
     guild.tag_guild(q, w)
     figures.tag_figures(q, w)
@@ -832,7 +833,8 @@ def build(con):
     con.executemany("INSERT INTO vocab VALUES (?,?,?,?,?)",
                     [("statistic_verb", k, v, "explorer", VERB_BASIS) for k, v in sorted(STATISTIC_VERBS.items())]
                     + [("statistic_noun", k, v, "explorer", NOUN_BASIS) for k, v in sorted(STATISTIC_NOUNS.items())]
-                    + [("goal_lead", k, v, "explorer", goals.LEAD_BASIS) for k, v in goals.lead_words()])
+                    + [("goal_lead", k, v, "explorer", goals.LEAD_BASES.get(k, goals.LEAD_BASIS))
+                       for k, v in goals.lead_words()])
     con.executemany("INSERT INTO facts VALUES (?,?,?,?,?,?)", FACTS)
     con.executescript(INDEXES)
     con.row_factory = old_factory

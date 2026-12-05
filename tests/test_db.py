@@ -94,9 +94,12 @@ class DatabaseMatchesGameFile(unittest.TestCase):
                                          WHERE weight_share IS NOT NULL GROUP BY 1"""):
             self.assertAlmostEqual(total, 1.0, places=6, msg=f"drop table {table_id}")
 
-    def test_single_source_file_and_no_outside_data(self):
-        files = self.q("SELECT archive_path, origin FROM source_files")
-        self.assertEqual(files, [("res://Data/Packages/MelvorBase.json", "Melvor Idle 2 game install (read-only)")])
+    def test_source_files_are_the_game_install_and_no_outside_data(self):
+        # The data package, and the game's English text catalog where the build found it (game_text).
+        files = self.q("SELECT archive_path, origin FROM source_files ORDER BY id")
+        self.assertEqual(files[0], ("res://Data/Packages/MelvorBase.json", "Melvor Idle 2 game install (read-only)"))
+        self.assertIn(files[1:], ([], [("res://Locale/en_GB.po", "Melvor Idle 2 game install (read-only)")]))
+        self.assertEqual(self.q("SELECT count(*) FROM game_text WHERE source_file_id IS NOT 2 OR origin != 'game'")[0][0], 0)
         for table in ("objects", "item_sources", "item_uses", "requirements", "modifiers", "edges",
                       "drop_tables", "items", "monsters", "recipes", "shop_purchases", "entity_members"):
             bad = self.q(f"SELECT count(*) FROM {table} WHERE source_file_id IS NOT 1 OR json_path IS NULL")[0][0]
